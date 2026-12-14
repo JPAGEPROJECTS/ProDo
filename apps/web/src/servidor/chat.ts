@@ -11,7 +11,12 @@ import {
 } from "@prodo/core";
 
 export const MAX_PASOS = 8;
-const MODELO = process.env.GEMINI_MODELO || "gemini-flash-latest";
+// Si el modelo principal está saturado (503) o al límite (429), se prueba el siguiente Flash gratuito
+const MODELOS = [
+  process.env.GEMINI_MODELO || "gemini-flash-latest",
+  "gemini-flash-lite-latest",
+  "gemini-3.1-flash-lite",
+].filter((m, i, l) => l.indexOf(m) === i);
 
 export interface MensajeChat {
   rol: "usuario" | "modelo";
@@ -40,6 +45,11 @@ export async function contextoDesdeToken(token: string | null): Promise<Contexto
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) throw new ErrorHttp(401, "La sesión venció. Vuelve a entrar.");
   return { supabase, usuarioId: data.user.id, origen: "ia" };
+}
+
+function esSaturado(e: unknown) {
+  const err = e as { status?: number; code?: number; message?: string };
+  return err?.status === 503 || err?.code === 503 || /503|UNAVAILABLE|overloaded|high demand/i.test(err?.message ?? "");
 }
 
 function esLimite(e: unknown) {
@@ -73,23 +83,31 @@ export async function conversar(mensajes: MensajeChat[], ctx: Contexto, zonaHora
 
   for (let paso = 0; paso < MAX_PASOS; paso++) {
     let respuesta;
-    try {
-      respuesta = await ai.models.generateContent({
-        model: MODELO,
-        contents,
-        config: {
-          systemInstruction,
-          tools: [{ functionDeclarations: functionDeclarationsGemini() }],
-        },
-      });
-    } catch (e) {
-      if (esLimite(e)) {
+    let ultimoError: unknown = null;
+    for (const modelo of MODELOS) {
+      try {
+        respuesta = await ai.models.generateContent({
+          model: modelo,
+          contents,
+          config: {
+            systemInstruction,
+            tools: [{ functionDeclarations: functionDeclarationsGemini() }],
+          },
+        });
+        break;
+      } catch (e) {
+        ultimoError = e;
+        if (!esLimite(e) && !esSaturado(e)) throw e;
+      }
+    }
+    if (!respuesta) {
+      if (esLimite(ultimoError)) {
         throw new ErrorHttp(
           429,
           "Se alcanzó el límite gratuito de Gemini por ahora. Espera un minuto e inténtalo de nuevo 🙏",
         );
       }
-      throw e;
+      throw new ErrorHttp(503, "Gemini está muy ocupado en este momento. Inténtalo de nuevo en un rato 🙏");
     }
 
     const llamadas = respuesta.functionCalls ?? [];
