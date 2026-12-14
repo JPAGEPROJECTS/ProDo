@@ -49,7 +49,11 @@ export async function contextoDesdeToken(token: string | null): Promise<Contexto
 
 function esSaturado(e: unknown) {
   const err = e as { status?: number; code?: number; message?: string };
-  return err?.status === 503 || err?.code === 503 || /503|UNAVAILABLE|overloaded|high demand/i.test(err?.message ?? "");
+  return (
+    err?.status === 503 || err?.code === 503 ||
+    /503|UNAVAILABLE|overloaded|high demand|timeout|timed out|abort/i.test(err?.message ?? "") ||
+    (e as Error)?.name === "AbortError"
+  );
 }
 
 function esLimite(e: unknown) {
@@ -65,7 +69,11 @@ export async function conversar(mensajes: MensajeChat[], ctx: Contexto, zonaHora
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new ErrorHttp(500, "El servidor no tiene configurada la API key de Gemini.");
   // v1beta: los alias "-latest" de Gemini no existen en la API v1 (la que usa el SDK por defecto)
-  const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1beta" } });
+  // Sin reintentos internos y con tiempo máximo: si un modelo está saturado pasamos al siguiente
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { apiVersion: "v1beta", timeout: 20_000, retryOptions: { attempts: 1 } },
+  });
 
   const ahora = new Date().toLocaleString("es", {
     timeZone: zonaHoraria,
