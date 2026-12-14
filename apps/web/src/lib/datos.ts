@@ -2,7 +2,6 @@
 // Hooks de datos (TanStack Query) construidos sobre las acciones del núcleo.
 import {
   ESQUEMA,
-  ejecutarAccion,
   listarNotificaciones,
   misAsignadas,
   miPerfil,
@@ -18,6 +17,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import type { Ruta } from "./ruta";
 import { useCtx, useSesion } from "./sesion";
+import { ejecutarConRespaldo } from "./sinConexion";
 import { supabase } from "./supabase";
 
 export type TareaDetalle = TareaConEtiquetas & {
@@ -35,11 +35,15 @@ export const claves = {
   notificaciones: ["notificaciones"] as const,
 };
 
-/** Ejecuta una acción del núcleo con la sesión actual. */
+/**
+ * Ejecuta una acción del núcleo con la sesión actual.
+ * Las escrituras funcionan sin conexión: se encolan y se sincronizan al volver la red (sinConexion.ts).
+ */
 export function useAccion() {
   const ctx = useCtx();
+  const qc = useQueryClient();
   return <T = unknown>(nombre: string, args: unknown) =>
-    ejecutarAccion(nombre, args, ctx) as Promise<T>;
+    ejecutarConRespaldo<T>(nombre, args, ctx, qc);
 }
 
 export function useGrupos() {

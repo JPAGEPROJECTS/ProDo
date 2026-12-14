@@ -159,6 +159,7 @@ export const crearTarea = definirAccion({
     "Si tiene fecha límite y no das recordatorio, se recuerda 1 hora antes. " +
     "Para asignarla a alguien, esa persona debe tener acceso al grupo.",
   entrada: z.object({
+    id: z.guid().optional().describe("Opcional: id propio para la tarea (normalmente se omite)"),
     titulo: z.string().min(1).describe("Título de la tarea"),
     grupo_id: zId("el grupo donde va").optional(),
     color: zColor.optional(),
@@ -169,7 +170,8 @@ export const crearTarea = definirAccion({
   }),
   async ejecutar(a, ctx) {
     const { supabase, usuarioId, origen } = ctx;
-    const id = nuevoId();
+    // La app sin conexión genera el id en el equipo para poder seguir editando la tarea
+    const id = a.id ?? nuevoId();
     const asignado = a.asignado_a ? await resolverUsuario(supabase, a.asignado_a) : null;
     // Al principio de la lista
     let q = supabase.from("tareas").select("posicion").order("posicion").limit(1);
@@ -195,6 +197,7 @@ export const crearTarea = definirAccion({
       revisar(
         await supabase.from("bloques").insert(
           a.bloques.map((b, i) => ({
+            ...(b.id ? { id: b.id } : {}),
             tarea_id: id,
             tipo: b.tipo,
             contenido: b.tipo === "separador" ? "" : (b.contenido ?? ""),

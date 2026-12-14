@@ -1,11 +1,31 @@
 "use client";
-import { Bell, CalendarDays, Download, Inbox, ListChecks, Menu, Sparkles, Sun, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  Bell,
+  CalendarDays,
+  CircleAlert,
+  CloudOff,
+  Download,
+  Inbox,
+  ListChecks,
+  Menu,
+  RefreshCw,
+  Sparkles,
+  Sun,
+  X,
+} from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { descargarActualizacion, useActualizacion } from "@/lib/actualizacion";
 import { leerConfig } from "@/lib/config";
 import { useNotificaciones, useTiempoRealGeneral } from "@/lib/datos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
-import { ProveedorSesion, useSesion } from "@/lib/sesion";
+import { ProveedorSesion, useCtx, useSesion } from "@/lib/sesion";
+import {
+  descartarError,
+  iniciarSincronizacion,
+  useEnLinea,
+  useEstadoSync,
+} from "@/lib/sinConexion";
 import { Ajustes } from "./Ajustes";
 import { BarraLateral } from "./BarraLateral";
 import { Chat } from "./Chat";
@@ -56,6 +76,7 @@ function Principal() {
   const { data: notificaciones = [] } = useNotificaciones();
   const sinLeer = notificaciones.filter((n) => !n.leida).length;
   useTiempoRealGeneral();
+  useSincronizacion();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);
@@ -97,6 +118,7 @@ function Principal() {
           <button className="boton-icono lg:invisible" aria-label="Menú" onClick={() => setMenu(true)}>
             <Menu size={20} strokeWidth={1.8} />
           </button>
+          <IndicadorConexion />
           <div className="flex gap-1">
             <button
               className="boton-icono hidden lg:inline-grid"
@@ -188,4 +210,53 @@ function AvisoActualizacion() {
       </button>
     </div>
   );
+}
+
+/** Envía los cambios hechos sin conexión cuando vuelve la red. */
+function useSincronizacion() {
+  const ctx = useCtx();
+  const qc = useQueryClient();
+  const ref = useRef(ctx);
+  useEffect(() => {
+    ref.current = ctx;
+  });
+  const uid = ctx.usuarioId;
+  useEffect(() => {
+    if (!uid) return;
+    return iniciarSincronizacion(() => ref.current, qc);
+  }, [uid, qc]);
+}
+
+/** Estado de la conexión en la cabecera: solo aparece si hay algo que contar. */
+function IndicadorConexion() {
+  const enLinea = useEnLinea();
+  const { pendientes, sincronizando, error } = useEstadoSync();
+  const n = pendientes > 0 ? ` · ${pendientes} por sincronizar` : "";
+  if (error)
+    return (
+      <button
+        className="chip animar-aparecer h-8 max-w-[62%] !bg-overdue-soft !text-overdue"
+        onClick={descartarError}
+        title="Ocultar"
+        role="status"
+      >
+        <CircleAlert size={14} strokeWidth={2} className="shrink-0" />
+        <span className="truncate">{error}</span>
+      </button>
+    );
+  if (!enLinea)
+    return (
+      <span className="chip animar-aparecer h-8 max-w-[62%]" role="status">
+        <CloudOff size={14} strokeWidth={2} className="shrink-0" />
+        <span className="truncate">Sin conexión{n}</span>
+      </span>
+    );
+  if (pendientes > 0 || sincronizando)
+    return (
+      <span className="chip animar-aparecer h-8 max-w-[62%]" role="status">
+        <RefreshCw size={14} strokeWidth={2} className="shrink-0 motion-safe:animate-spin" />
+        <span className="truncate">Sincronizando{pendientes ? ` ${pendientes}` : ""}</span>
+      </span>
+    );
+  return null;
 }

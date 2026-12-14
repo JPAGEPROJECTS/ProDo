@@ -1,13 +1,31 @@
 "use client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
+import { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useState, type ReactNode } from "react";
+
+const SEMANA = 7 * 24 * 60 * 60 * 1000;
+export const CLAVE_CACHE = "prodo-cache";
 
 export function Proveedores({ children }: { children: ReactNode }) {
   const [qc] = useState(
     () =>
       new QueryClient({
-        defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: true, retry: 1 } },
+        defaultOptions: {
+          // gcTime largo: lo que se guarda en el equipo debe seguir vivo para verse sin conexión
+          queries: { staleTime: 30_000, gcTime: SEMANA, refetchOnWindowFocus: true, retry: 1 },
+          // Las escrituras deciden solas qué hacer sin red (sinConexion.ts), no se pausan
+          mutations: { networkMode: "always" },
+        },
       }),
+  );
+  // Caché en localStorage: las vistas ya abiertas se ven sin conexión
+  const [persistidor] = useState(() =>
+    createSyncStoragePersister({
+      storage: typeof window !== "undefined" ? window.localStorage : undefined,
+      key: CLAVE_CACHE,
+      throttleTime: 1000,
+    }),
   );
   useEffect(() => {
     // Service worker de la PWA (solo web; en el APK no hace falta)
@@ -19,5 +37,12 @@ export function Proveedores({ children }: { children: ReactNode }) {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
   }, []);
-  return <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return (
+    <PersistQueryClientProvider
+      client={qc}
+      persistOptions={{ persister: persistidor, maxAge: SEMANA, buster: "v1" }}
+    >
+      {children}
+    </PersistQueryClientProvider>
+  );
 }

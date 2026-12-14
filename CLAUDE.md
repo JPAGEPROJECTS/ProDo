@@ -25,6 +25,7 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 - La web es una sola página con el estado en la URL (`?vista=`, `?grupo=`, `?tarea=`, `?chat=1`). En Vercel, `/tareas/:id` y `/grupos/:id` (URLs de las notificaciones) redirigen a `/?tarea=` / `/?grupo=`.
 - `BUILD_ESTATICO=1` exporta la web estática para el APK (`pageExtensions: ["tsx"]` deja fuera las rutas `route.ts`). En el APK el chat llama a `NEXT_PUBLIC_API_URL/api/chat` (CORS abierto, auth por Bearer).
 - MCP: OAuth 2.1 con **Supabase Auth como servidor OAuth** (registro dinámico activado). La pantalla de consentimiento es `apps/web/src/app/oauth/consent`. El MCP es sin estado (Streamable HTTP, `enableJsonResponse`).
+- **Sin conexión** (`apps/web/src/lib/sinConexion.ts`): la caché de TanStack Query se persiste en localStorage (`prodo-cache`, 7 días). `useAccion()` pasa por `ejecutarConRespaldo`: sin red (o con cola pendiente, para respetar el orden) las escrituras encolables se guardan en `prodo-pendientes` y se aplican en la caché; se envían al volver la red. `crear_tarea` acepta `id` opcional (y bloques con id) para que reintentar no duplique. Compartir, asignar y crear grupo necesitan conexión. Al cerrar sesión se borran cola y caché.
 - Gemini: modelo por `GEMINI_MODELO` (por defecto `gemini-flash-latest`), ciclo de herramientas con tope de 8 pasos, 429 → mensaje amable.
 
 ## Comandos
@@ -34,4 +35,4 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 - `pnpm test` (Vitest: core con integración contra Supabase local, MCP de punta a punta)
 - `pnpm dev` (web en :3000), `pnpm --filter @prodo/mcp dev` (MCP en :3001)
 - `pnpm apk` → `entregables/ProDo.apk` (necesita Android SDK y JDK 21). También lo copia a `apps/web/public/descargas/ProDo.apk` (ignorado por git; el export estático lo saca del propio APK).
-- `pnpm publicar` → APK + deploy de producción en Vercel. **Regla: después de cualquier cambio, correr `pnpm publicar`** para que la web y el botón "Descargar app para Android" del login (`/descargas/ProDo.apk`) queden siempre actualizados.
+- `pnpm publicar` → APK + deploy de producción en Vercel. **Regla: después de cualquier cambio, correr `pnpm publicar` y luego commit + push a GitHub (`origin/master`)** para que la web y el botón "Descargar app para Android" del login (`/descargas/ProDo.apk`) queden siempre actualizados.
