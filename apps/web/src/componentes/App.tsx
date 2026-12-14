@@ -1,6 +1,7 @@
 "use client";
-import { Bell, CalendarDays, Inbox, ListChecks, Menu, Sparkles, Sun } from "lucide-react";
+import { Bell, CalendarDays, Download, Inbox, ListChecks, Menu, Sparkles, Sun, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { descargarActualizacion, useActualizacion } from "@/lib/actualizacion";
 import { leerConfig } from "@/lib/config";
 import { useNotificaciones, useTiempoRealGeneral } from "@/lib/datos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
@@ -76,7 +77,7 @@ function Principal() {
   }
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="fixed inset-0 flex overflow-hidden">
       {/* Barra lateral: fija en escritorio, cajón en el celular */}
       <div
         className={`fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden ${menu ? "animar-aparecer" : "hidden"}`}
@@ -91,7 +92,7 @@ function Principal() {
         <BarraLateral onAjustes={() => setPagina("ajustes")} />
       </aside>
 
-      <main className="relative flex min-w-0 flex-1 flex-col">
+      <main className="relative flex min-w-0 flex-1 flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <header className="flex h-[58px] shrink-0 items-center justify-between px-4 pt-1.5">
           <button className="boton-icono lg:invisible" aria-label="Menú" onClick={() => setMenu(true)}>
             <Menu size={20} strokeWidth={1.8} />
@@ -122,6 +123,7 @@ function Principal() {
           <section
             className={`min-w-0 flex-1 overflow-y-auto pb-32 lg:pb-10 ${ruta.tarea ? "hidden md:block" : ""}`}
           >
+            <AvisoActualizacion />
             <ListaTareas ruta={ruta} />
           </section>
           {ruta.tarea && (
@@ -159,6 +161,31 @@ function Principal() {
       {ruta.chat && <Chat />}
       {pagina === "notificaciones" && <Notificaciones onCerrar={() => setPagina(null)} />}
       {pagina === "ajustes" && <Ajustes onCerrar={() => setPagina(null)} />}
+    </div>
+  );
+}
+
+/** Solo en el APK: aviso discreto cuando hay una versión publicada más nueva. */
+function AvisoActualizacion() {
+  const { hayNueva, publicada } = useActualizacion();
+  const [cerrado, setCerrado] = useState(false);
+  if (!hayNueva || cerrado) return null;
+  return (
+    <div className="animar-aparecer mx-4 mt-2 flex items-center gap-1 rounded-[14px] border border-accent-line bg-accent-soft pl-3.5">
+      <button
+        className="flex min-h-[52px] flex-1 items-center gap-3 text-left"
+        onClick={descargarActualizacion}
+        aria-label={`Descargar la nueva versión ${publicada ?? ""}`}
+      >
+        <Download size={18} strokeWidth={2} className="shrink-0 text-accent-text" />
+        <span className="flex flex-col">
+          <span className="text-sm font-semibold text-text">Hay una nueva versión de ProDo</span>
+          <span className="text-xs text-text-2">Toca para descargarla e instalarla</span>
+        </span>
+      </button>
+      <button className="boton-icono shrink-0" aria-label="Ocultar aviso" onClick={() => setCerrado(true)}>
+        <X size={18} strokeWidth={2} />
+      </button>
     </div>
   );
 }

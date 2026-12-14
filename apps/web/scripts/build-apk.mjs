@@ -7,7 +7,7 @@
 // Variables: si existe apps/web/.env.apk se usan sus NEXT_PUBLIC_* (Supabase de producción, URL de la web).
 // Si no, el APK pide la URL y la clave de Supabase la primera vez que se abre.
 import { execSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
@@ -30,8 +30,11 @@ if (existsSync(archivoEnv)) {
     if (m) envApk[m[1]] = m[2].replace(/^["']|["']$/g, "");
   }
 }
+// Versión = fecha de compilación en UTC (AAAAMMDDhhmm). La app la compara con /descargas/version.json.
+const version = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
 const envBuild = {
   ...process.env,
+  NEXT_PUBLIC_VERSION_APP: version,
   BUILD_ESTATICO: "1",
   // Vacías a propósito (no usar las de .env.local, que apuntan a 127.0.0.1)
   NEXT_PUBLIC_SUPABASE_URL: envApk.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -42,6 +45,8 @@ const envBuild = {
 
 // ---------- 1. Exportación estática ----------
 correr("npx next build", { env: envBuild });
+// El APK publicado para descargar (public/descargas) no debe ir dentro del propio APK
+rmSync(join(web, "out/descargas"), { recursive: true, force: true });
 
 // ---------- 2. Proyecto Android ----------
 if (!existsSync(join(web, "android"))) correr("npx cap add android");
@@ -116,7 +121,11 @@ const apk = join(web, "android/app/build/outputs/apk/debug/app-debug.apk");
 mkdirSync(join(raiz, "entregables"), { recursive: true });
 const destino = join(raiz, "entregables", "ProDo.apk");
 copyFileSync(apk, destino);
-console.log(`\n✅ APK listo: ${destino}`);
+// Copia para la web: https://prodo-one.vercel.app/descargas/ProDo.apk (botón del login)
+mkdirSync(join(web, "public/descargas"), { recursive: true });
+copyFileSync(apk, join(web, "public/descargas/ProDo.apk"));
+writeFileSync(join(web, "public/descargas/version.json"), JSON.stringify({ version }) + "\n");
+console.log(`\n✅ APK listo: ${destino} (y en public/descargas para la web)`);
 
 function buscarJdk() {
   // Capacitor 9 necesita JDK 21

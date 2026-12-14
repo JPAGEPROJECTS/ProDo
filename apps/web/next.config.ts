@@ -26,6 +26,14 @@ const config: NextConfig = {
         async headers() {
           return [
             {
+              // El APK (origen https://localhost) consulta version.json para avisar de actualizaciones
+              source: "/descargas/:archivo*",
+              headers: [
+                { key: "Access-Control-Allow-Origin", value: "*" },
+                { key: "Cache-Control", value: "no-cache, must-revalidate" },
+              ],
+            },
+            {
               source: "/sw.js",
               headers: [
                 { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },

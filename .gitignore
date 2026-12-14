@@ -21,3 +21,6 @@ apps/web/android/app/src/main/assets/public
 # Credenciales locales
 SECRETOS.md
 .env.apk
+
+# APK copiado a la web por build-apk (se publica en Vercel, no en git)
+apps/web/public/descargas/

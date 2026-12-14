@@ -1,7 +1,7 @@
 "use client";
 import { App as AppNativa } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-import { Mail } from "lucide-react";
+import { Download, Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { esNativo, URL_RETORNO_NATIVO } from "@/lib/plataforma";
 import { supabase } from "@/lib/supabase";
@@ -84,7 +84,10 @@ export function Login() {
   if (config) return <ConfigServidor />;
 
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main
+      className="flex min-h-dvh items-center justify-center p-6"
+      style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
+    >
       <div className="w-full max-w-sm">
         <div className="mb-10">
           <Logo tam={48} />
@@ -150,6 +153,22 @@ export function Login() {
           </form>
         )}
         {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+
+        {!esNativo() && (
+          <a
+            href="/descargas/ProDo.apk"
+            download="ProDo.apk"
+            className="mt-8 flex min-h-[52px] items-center gap-3 rounded-[14px] border border-line px-4 py-2.5 transition-colors duration-150 hover:border-line-2 hover:bg-surface"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-accent-line bg-accent-soft text-accent-text">
+              <Download size={18} strokeWidth={2} />
+            </span>
+            <span className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold text-text">Descargar app para Android</span>
+              <span className="text-xs text-muted">APK · siempre la última versión</span>
+            </span>
+          </a>
+        )}
 
         {esNativo() && (
           <button

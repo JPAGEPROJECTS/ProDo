@@ -106,6 +106,7 @@
 html,
 body {
   height: 100%;
+  overflow-x: hidden;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -114,8 +115,6 @@ body {
   background: var(--bg);
   color: var(--text);
   font-feature-settings: "cv11", "ss01";
-  padding-top: env(safe-area-inset-top);
-  padding-bottom: env(safe-area-inset-bottom);
 }
 
 textarea {

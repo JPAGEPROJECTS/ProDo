@@ -58,7 +58,10 @@ function Contenido() {
 
   const cliente = detalles?.client.name ?? detalles?.client.client_name ?? "Una aplicación";
   return (
-    <main className="flex min-h-dvh items-center justify-center p-6">
+    <main
+      className="flex min-h-dvh items-center justify-center p-6"
+      style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
+    >
       <div className="w-full max-w-sm rounded-[20px] border border-line bg-surface p-6">
         <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent-text">
           <ShieldCheck size={24} strokeWidth={1.8} />

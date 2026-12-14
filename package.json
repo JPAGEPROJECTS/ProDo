@@ -14,7 +14,8 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:tipos": "supabase gen types typescript --local --schema prodo > packages/core/src/tipos-db.ts",
-    "apk": "pnpm --filter @prodo/web build:apk"
+    "apk": "pnpm --filter @prodo/web build:apk",
+    "publicar": "node scripts/publicar.mjs"
   },
   "devDependencies": {
     "prettier": "^3.6.0",

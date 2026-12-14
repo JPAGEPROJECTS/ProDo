@@ -33,4 +33,5 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 - `pnpm db:start` / `pnpm db:reset` / `pnpm db:test` (pgTAP) / `pnpm db:tipos`
 - `pnpm test` (Vitest: core con integración contra Supabase local, MCP de punta a punta)
 - `pnpm dev` (web en :3000), `pnpm --filter @prodo/mcp dev` (MCP en :3001)
-- `pnpm apk` → `entregables/ProDo.apk` (necesita Android SDK y JDK 21)
+- `pnpm apk` → `entregables/ProDo.apk` (necesita Android SDK y JDK 21). También lo copia a `apps/web/public/descargas/ProDo.apk` (ignorado por git; el export estático lo saca del propio APK).
+- `pnpm publicar` → APK + deploy de producción en Vercel. **Regla: después de cualquier cambio, correr `pnpm publicar`** para que la web y el botón "Descargar app para Android" del login (`/descargas/ProDo.apk`) queden siempre actualizados.

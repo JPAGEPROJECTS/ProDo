@@ -6,6 +6,7 @@ import {
   BellRing,
   ChevronRight,
   Cpu,
+  Download,
   Globe,
   LogOut,
   Monitor,
@@ -16,6 +17,12 @@ import {
   UserCheck,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import {
+  descargarActualizacion,
+  formatearVersion,
+  useActualizacion,
+  VERSION_APP,
+} from "@/lib/actualizacion";
 import { guardarConfig, leerConfig } from "@/lib/config";
 import { claves, usePerfil } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
@@ -115,6 +122,26 @@ function Fila({
       <span className="flex-1 text-[15px]">{texto}</span>
       {children}
     </Comp>
+  );
+}
+
+function FilaActualizar() {
+  const { hayNueva } = useActualizacion();
+  return (
+    <Seccion titulo="Aplicación">
+      <Fila
+        icono={<Download size={16} strokeWidth={2} />}
+        texto={hayNueva ? "Descargar nueva versión" : "Descargar última versión"}
+        onClick={descargarActualizacion}
+      >
+        {hayNueva ? (
+          <span className="chip !bg-accent-soft !text-accent-text">Nueva</span>
+        ) : (
+          <span className="text-sm text-muted">Al día</span>
+        )}
+        <ChevronRight size={16} strokeWidth={2} className="text-muted" />
+      </Fila>
+    </Seccion>
   );
 }
 
@@ -303,6 +330,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         </Seccion>
         {estadoPush && <p className="-mt-2 mb-4 px-5 text-sm text-text-2">{estadoPush}</p>}
 
+        {esNativo() && <FilaActualizar />}
+
         <Seccion titulo="Avanzado">
           <Fila icono={<Cpu size={16} strokeWidth={2} />} texto="Modelo del asistente">
             <span className="text-sm text-muted">Gemini</span>
@@ -333,7 +362,9 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
             onClick={() => supabase().auth.signOut()}
           />
         </Seccion>
-        <p className="mt-1 text-center text-xs text-muted">ProDo v1.0</p>
+        <p className="mt-1 text-center text-xs text-muted tabular-nums">
+          ProDo v1.0{VERSION_APP && ` · versión ${formatearVersion(VERSION_APP)}`}
+        </p>
       </div>
     </div>
   );
