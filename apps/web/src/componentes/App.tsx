@@ -17,7 +17,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { descargarActualizacion, useActualizacion } from "@/lib/actualizacion";
 import { leerConfig } from "@/lib/config";
-import { useNotificaciones, useTiempoRealGeneral } from "@/lib/datos";
+import { useNotificaciones, usePrecarga, useTiempoRealGeneral } from "@/lib/datos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { ProveedorSesion, useCtx, useSesion } from "@/lib/sesion";
 import {
@@ -77,6 +77,7 @@ function Principal() {
   const sinLeer = notificaciones.filter((n) => !n.leida).length;
   useTiempoRealGeneral();
   useSincronizacion();
+  usePrecarga();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);

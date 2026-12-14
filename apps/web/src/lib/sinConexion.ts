@@ -8,7 +8,9 @@
 // - Al volver la conexión (evento "online", al abrir la app o cada 20 s si hay cola) se envían
 //   en orden. Los ids se generan en el equipo, así que reintentar no duplica nada.
 import {
+  actualizarPerfil,
   ejecutarAccion,
+  marcarLeidas,
   nuevoId,
   type Bloque,
   type Contexto,
@@ -38,10 +40,28 @@ const ENCOLABLES = new Set([
   "marcar_checkbox",
   "reordenar_bloques",
   "borrar_bloque",
+  "crear_grupo",
   "editar_grupo",
+  "archivar_grupo",
+  "borrar_grupo",
   "etiquetar_tarea",
   "quitar_etiqueta",
+  // Estas buscan a la persona por correo en el servidor: sin red quedan en cola y se aplican al conectar
+  "compartir",
+  "dejar_de_compartir",
+  "asignar_tarea",
+  // Operaciones de la app que no son acciones del núcleo (ver ejecutarOperacion)
+  "marcar_leidas",
+  "actualizar_perfil",
 ]);
+
+/** Ejecuta una acción del núcleo o una operación propia de la app. */
+function ejecutarOperacion(nombre: string, args: Record<string, unknown>, ctx: Contexto) {
+  if (nombre === "marcar_leidas") return marcarLeidas(ctx.supabase, args.ids as string[] | undefined);
+  if (nombre === "actualizar_perfil")
+    return actualizarPerfil(ctx.supabase, ctx.usuarioId, args.cambios as Parameters<typeof actualizarPerfil>[2]);
+  return ejecutarAccion(nombre, args, ctx);
+}
 
 const esLectura = (n: string) => /^(listar|buscar|ver)_/.test(n);
 
@@ -128,7 +148,7 @@ export async function ejecutarConRespaldo<T>(
     return encolar(nombre, args, ctx, qc) as T;
   }
   try {
-    return (await ejecutarAccion(nombre, args, ctx)) as T;
+    return (await ejecutarOperacion(nombre, args, ctx)) as T;
   } catch (e) {
     if (encolable && esErrorDeRed(e)) return encolar(nombre, args, ctx, qc) as T;
     throw e;
@@ -142,6 +162,7 @@ function conIds(nombre: string, a: Record<string, unknown>) {
     if (Array.isArray(a.bloques))
       a.bloques = (a.bloques as Record<string, unknown>[]).map((b) => ({ ...b, id: b.id ?? nuevoId() }));
   }
+  if (nombre === "crear_grupo") a.id ??= nuevoId();
   if (nombre === "agregar_bloques" && Array.isArray(a.bloques))
     a.bloques = (a.bloques as Record<string, unknown>[]).map((b) => ({ ...b, id: b.id ?? nuevoId() }));
   return a;
@@ -165,7 +186,7 @@ export async function sincronizar(ctx: Contexto, qc: QueryClient) {
     while (cola.length > 0) {
       const p = cola[0];
       try {
-        await ejecutarAccion(p.nombre, p.args, ctx);
+        await ejecutarOperacion(p.nombre, p.args, ctx);
       } catch (e) {
         if (esErrorDeRed(e)) break; // se reintenta más tarde, en el mismo orden
         if (!esDuplicado(e)) {
@@ -403,6 +424,68 @@ function aplicarLocal(qc: QueryClient, nombre: string, a: Record<string, unknown
           .map((b, pos) => ({ ...b, posicion: pos })),
       }));
       return { tarea_id: a.tarea_id, orden: ids };
+    }
+    case "crear_grupo": {
+      const grupo = {
+        id: a.id,
+        dueno_id: uid,
+        nombre: a.nombre,
+        tipo: a.tipo ?? "lista",
+        padre_id: a.padre_id ?? null,
+        color: a.color ?? "ninguno",
+        icono: a.icono ?? null,
+        descripcion: a.descripcion ?? null,
+        archivado: false,
+        posicion: 9999,
+        creado_en: ahora,
+      };
+      qc.setQueryData<Record<string, unknown>[]>(["grupos"], (l) =>
+        l && !l.some((g) => g.id === a.id) ? [...l, grupo] : l,
+      );
+      qc.setQueryData(["tareas", `g:${a.id}`], []);
+      return grupo;
+    }
+    case "archivar_grupo":
+    case "borrar_grupo": {
+      if (nombre === "archivar_grupo" && a.archivado === false) return { id: a.id };
+      // Quita el grupo y sus subgrupos de la barra lateral
+      qc.setQueryData<{ id: string; padre_id: string | null }[]>(["grupos"], (l) => {
+        if (!l) return l;
+        const fuera = new Set([a.id as string]);
+        let creció = true;
+        while (creció) {
+          creció = false;
+          for (const g of l)
+            if (g.padre_id && fuera.has(g.padre_id) && !fuera.has(g.id)) {
+              fuera.add(g.id);
+              creció = true;
+            }
+        }
+        return l.filter((g) => !fuera.has(g.id));
+      });
+      return { id: a.id };
+    }
+    case "asignar_tarea": {
+      // Solo se puede reflejar al quitar la asignación; asignar necesita buscar a la persona
+      if (a.usuario === null) {
+        const id = a.tarea_id as string;
+        cambiarListas(qc, (l) => l.map((t) => (t.id === id ? { ...t, asignado_a: null } : t)));
+        cambiarDetalle(qc, id, (t) => ({ ...t, asignado_a: null }));
+      }
+      return {};
+    }
+    case "marcar_leidas": {
+      const ids = a.ids as string[] | undefined;
+      qc.setQueryData<{ id: string; leida: boolean }[]>(["notificaciones"], (l) =>
+        l?.map((n) => (!ids || ids.includes(n.id) ? { ...n, leida: true } : n)),
+      );
+      return {};
+    }
+    case "actualizar_perfil": {
+      qc.setQueryData<Record<string, unknown> | null>(["perfil"], (p) =>
+        p ? { ...p, ...(a.cambios as object) } : p,
+      );
+      return {};
     }
     case "editar_grupo": {
       const { id, ...c } = a as { id: string } & Record<string, unknown>;

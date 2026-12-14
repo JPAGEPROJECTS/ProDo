@@ -1,11 +1,10 @@
 "use client";
-import { marcarLeidas, type Notificacion } from "@prodo/core";
+import { type Notificacion } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bell, BellOff, Share2, SquareCheck, UserCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { claves, useNotificaciones } from "@/lib/datos";
+import { claves, useAccion, useNotificaciones } from "@/lib/datos";
 import { abrirUrlNotificacion } from "@/lib/ruta";
-import { supabase } from "@/lib/supabase";
 import { CabeceraPagina, Vacio } from "./ui";
 
 const TIPO: Record<string, { icono: ReactNode; fondo: string; color: string; nombre: string }> = {
@@ -43,6 +42,7 @@ function grupoDia(iso: string) {
 export function Notificaciones({ onCerrar }: { onCerrar: () => void }) {
   const { data: lista = [], isLoading } = useNotificaciones();
   const qc = useQueryClient();
+  const accion = useAccion();
   const [soloSinLeer, setSoloSinLeer] = useState(false);
   const sinLeer = lista.filter((n) => !n.leida).length;
   const visibles = soloSinLeer ? lista.filter((n) => !n.leida) : lista;
@@ -54,7 +54,7 @@ export function Notificaciones({ onCerrar }: { onCerrar: () => void }) {
   }, [onCerrar]);
 
   async function leer(ids?: string[]) {
-    await marcarLeidas(supabase(), ids).catch(() => null);
+    await accion("marcar_leidas", { ids }).catch(() => null);
     qc.invalidateQueries({ queryKey: claves.notificaciones });
   }
 

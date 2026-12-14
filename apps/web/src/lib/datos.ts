@@ -13,8 +13,8 @@ import {
   type Perfil,
   type TareaConEtiquetas,
 } from "@prodo/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { Ruta } from "./ruta";
 import { useCtx, useSesion } from "./sesion";
 import { ejecutarConRespaldo } from "./sinConexion";
@@ -78,53 +78,144 @@ function finDeHoy() {
   return d;
 }
 
+type Accion = <T = unknown>(nombre: string, args: unknown) => Promise<T>;
+
+/** Consulta las tareas de una vista, grupo o etiqueta (la usa useTareas y la precarga). */
+async function consultarTareas(
+  ruta: Pick<Ruta, "vista" | "grupo" | "etiqueta">,
+  accion: Accion,
+  uid: string | undefined,
+): Promise<TareaConEtiquetas[]> {
+  const sb = supabase();
+  if (ruta.grupo)
+    return accion("buscar_tareas", { grupo_id: ruta.grupo, estado: "todas", limite: 200 });
+  if (ruta.etiqueta)
+    return accion("buscar_tareas", { etiqueta: ruta.etiqueta, estado: "todas", limite: 200 });
+  switch (ruta.vista) {
+    case "hoy":
+      return tareasEntre(sb, null, finDeHoy()) as Promise<TareaConEtiquetas[]>;
+    case "proximas": {
+      const hasta = finDeHoy();
+      hasta.setDate(hasta.getDate() + 7);
+      return tareasEntre(sb, finDeHoy(), hasta) as Promise<TareaConEtiquetas[]>;
+    }
+    case "asignadas":
+      return (await misAsignadas(sb)).map((t) => ({
+        ...t,
+        tarea_etiquetas: [],
+      })) as TareaConEtiquetas[];
+    case "bandeja": {
+      const r = await accion<TareaConEtiquetas[]>("buscar_tareas", {
+        sin_grupo: true,
+        estado: "todas",
+        limite: 200,
+      });
+      return r.filter((t) => t.dueno_id === uid);
+    }
+    default:
+      return accion("buscar_tareas", { estado: "pendientes", limite: 200 });
+  }
+}
+
 export function useTareas(ruta: Ruta) {
   const accion = useAccion();
   const { sesion } = useSesion();
-  const clave = claveRuta(ruta);
   return useQuery({
-    queryKey: claves.tareas(clave),
-    queryFn: async (): Promise<TareaConEtiquetas[]> => {
-      const sb = supabase();
-      if (ruta.grupo)
-        return accion("buscar_tareas", { grupo_id: ruta.grupo, estado: "todas", limite: 200 });
-      if (ruta.etiqueta)
-        return accion("buscar_tareas", { etiqueta: ruta.etiqueta, estado: "todas", limite: 200 });
-      switch (ruta.vista) {
-        case "hoy":
-          return tareasEntre(sb, null, finDeHoy()) as Promise<TareaConEtiquetas[]>;
-        case "proximas": {
-          const hasta = finDeHoy();
-          hasta.setDate(hasta.getDate() + 7);
-          return tareasEntre(sb, finDeHoy(), hasta) as Promise<TareaConEtiquetas[]>;
-        }
-        case "asignadas":
-          return (await misAsignadas(sb)).map((t) => ({
-            ...t,
-            tarea_etiquetas: [],
-          })) as TareaConEtiquetas[];
-        case "bandeja": {
-          const r = await accion<TareaConEtiquetas[]>("buscar_tareas", {
-            sin_grupo: true,
-            estado: "todas",
-            limite: 200,
-          });
-          return r.filter((t) => t.dueno_id === sesion?.user.id);
-        }
-        default:
-          return accion("buscar_tareas", { estado: "pendientes", limite: 200 });
-      }
-    },
+    queryKey: claves.tareas(claveRuta(ruta)),
+    queryFn: () => consultarTareas(ruta, accion, sesion?.user.id),
   });
 }
 
 export function useTarea(id: string | null) {
   const accion = useAccion();
+  const qc = useQueryClient();
   return useQuery({
     queryKey: claves.tarea(id ?? ""),
     enabled: Boolean(id),
     queryFn: () => accion<TareaDetalle>("ver_tarea", { id }),
+    // Sin conexión y sin detalle guardado: se muestra lo que hay en las listas (sin bloques)
+    placeholderData: () => {
+      for (const [, l] of qc.getQueriesData<TareaConEtiquetas[]>({ queryKey: ["tareas"] })) {
+        const t = l?.find((x) => x.id === id);
+        if (t) return { ...t, bloques: [], rol: null, etiquetas: [] };
+      }
+      return undefined;
+    },
   });
+}
+
+// ---------- Precarga para usar la app sin conexión ----------
+
+const VISTAS = ["hoy", "proximas", "asignadas", "bandeja", "todas"] as const;
+let ultimaPrecarga = 0;
+
+/**
+ * Descarga en segundo plano todas las vistas, grupos, etiquetas y el detalle de las tareas,
+ * para que se puedan abrir sin conexión aunque no se hayan visitado. Como mucho cada 10 minutos.
+ */
+export function usePrecarga() {
+  const accion = useAccion();
+  const qc = useQueryClient();
+  const { sesion } = useSesion();
+  const uid = sesion?.user.id;
+  const ref = useRef(accion);
+  useEffect(() => {
+    ref.current = accion;
+  });
+  useEffect(() => {
+    if (!uid) return;
+    const precargar = async () => {
+      if (!onlineManager.isOnline() || Date.now() - ultimaPrecarga < 10 * 60_000) return;
+      ultimaPrecarga = Date.now();
+      const a: Accion = (n, x) => ref.current(n, x);
+      try {
+        const [grupos, etiquetas] = await Promise.all([
+          qc.fetchQuery({ queryKey: claves.grupos, queryFn: () => a<Grupo[]>("listar_grupos", {}) }),
+          qc.fetchQuery({ queryKey: claves.etiquetas, queryFn: () => a<Etiqueta[]>("listar_etiquetas", {}) }),
+          qc.prefetchQuery({ queryKey: claves.perfil, queryFn: () => miPerfil(supabase(), uid) }),
+          qc.prefetchQuery({ queryKey: claves.notificaciones, queryFn: () => listarNotificaciones(supabase()) }),
+        ]);
+        const rutas: Pick<Ruta, "vista" | "grupo" | "etiqueta">[] = [
+          ...VISTAS.map((vista) => ({ vista, grupo: null, etiqueta: null })),
+          ...grupos.map((g) => ({ vista: null, grupo: g.id, etiqueta: null })),
+          ...etiquetas.map((e) => ({ vista: null, grupo: null, etiqueta: e.id })),
+        ];
+        const ids = new Set<string>();
+        await enLotes(rutas, 4, async (r) => {
+          const l = await qc.fetchQuery({
+            queryKey: claves.tareas(claveRuta(r as Ruta)),
+            queryFn: () => consultarTareas(r, a, uid),
+            staleTime: 60_000,
+          });
+          l.forEach((t) => ids.add(t.id));
+        });
+        // Detalle (con bloques) de hasta 300 tareas
+        await enLotes([...ids].slice(0, 300), 4, (id) =>
+          qc.prefetchQuery({
+            queryKey: claves.tarea(id),
+            queryFn: () => a<TareaDetalle>("ver_tarea", { id }),
+            staleTime: 30 * 60_000,
+          }),
+        );
+      } catch {
+        ultimaPrecarga = 0; // se reintenta en la próxima oportunidad
+      }
+    };
+    const t = setTimeout(precargar, 1500);
+    const quitar = onlineManager.subscribe((enLinea) => enLinea && void precargar());
+    const reloj = setInterval(precargar, 10 * 60_000);
+    return () => {
+      clearTimeout(t);
+      quitar();
+      clearInterval(reloj);
+    };
+  }, [uid, qc]);
+}
+
+async function enLotes<T>(items: T[], n: number, f: (x: T) => Promise<unknown>) {
+  for (let i = 0; i < items.length; i += n) {
+    await Promise.all(items.slice(i, i + n).map((x) => f(x).catch(() => null)));
+  }
 }
 
 export function useNotificaciones() {

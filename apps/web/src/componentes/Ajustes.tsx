@@ -1,5 +1,5 @@
 "use client";
-import { actualizarPerfil, guardarSuscripcionPush, type Perfil } from "@prodo/core";
+import { guardarSuscripcionPush, type Perfil } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
@@ -24,7 +24,7 @@ import {
   VERSION_APP,
 } from "@/lib/actualizacion";
 import { guardarConfig, leerConfig } from "@/lib/config";
-import { claves, usePerfil } from "@/lib/datos";
+import { claves, useAccion, usePerfil } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
@@ -158,6 +158,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const { sesion } = useSesion();
   const { data: perfil } = usePerfil();
   const qc = useQueryClient();
+  const accion = useAccion();
   const [estadoPush, setEstadoPush] = useState<string | null>(null);
   const [tema, setTema] = useState<Tema>(() => leerTema());
   const uid = sesion!.user.id;
@@ -181,7 +182,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   async function guardar(cambios: Partial<Perfil>) {
     qc.setQueryData<Perfil | null>(claves.perfil, (p) => (p ? { ...p, ...cambios } : p));
     try {
-      await actualizarPerfil(supabase(), uid, cambios);
+      await accion("actualizar_perfil", { cambios });
     } catch (e) {
       alert((e as Error).message);
     }

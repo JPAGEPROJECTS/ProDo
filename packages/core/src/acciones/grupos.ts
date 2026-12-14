@@ -35,6 +35,7 @@ export const crearGrupo = definirAccion({
     "Crea un grupo. Los grupos se anidan: espacio > proyecto > lista > sección. " +
     "Para crearlo dentro de otro, pasa padre_id (búscalo antes con listar_grupos).",
   entrada: z.object({
+    id: z.guid().optional().describe("Opcional: id propio para el grupo (normalmente se omite)"),
     nombre: z.string().min(1).describe("Nombre del grupo"),
     tipo: z
       .enum(TIPOS_GRUPO)
@@ -46,7 +47,8 @@ export const crearGrupo = definirAccion({
     descripcion: z.string().optional(),
   }),
   async ejecutar(args, { supabase, usuarioId }) {
-    const id = nuevoId();
+    // La app sin conexión genera el id en el equipo
+    const id = args.id ?? nuevoId();
     // Posición al final de sus hermanos
     let q = supabase
       .from("grupos")
