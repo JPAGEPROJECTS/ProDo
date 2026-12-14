@@ -10,6 +10,7 @@ import {
   ejecutarAccion,
   herramientasMcp,
   INSTRUCCIONES_IA,
+  ESQUEMA,
   type Contexto,
   type Database,
 } from "@prodo/core";
@@ -61,7 +62,8 @@ export function metadatosRecurso(base: string) {
 
 async function contexto(token: string): Promise<Contexto | null> {
   const { supabaseUrl, anon } = env();
-  const supabase = createClient<Database>(supabaseUrl, anon, {
+  const supabase = createClient<Database, typeof ESQUEMA>(supabaseUrl, anon, {
+    db: { schema: ESQUEMA },
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -116,7 +118,10 @@ export async function manejar(req: IncomingMessage, res: ServerResponse) {
   ) {
     const sb = env().supabaseUrl;
     // RFC 8414 (con ruta) y la ruta clásica de GoTrue; se usa la primera que responda
-    for (const u of [`${sb}/.well-known/oauth-authorization-server/auth/v1`, `${sb}/auth/v1/.well-known/oauth-authorization-server`]) {
+    for (const u of [
+      `${sb}/.well-known/oauth-authorization-server/auth/v1`,
+      `${sb}/auth/v1/.well-known/oauth-authorization-server`,
+    ]) {
       const r = await fetch(u).catch(() => null);
       if (r?.ok) return json(res, 200, await r.json());
     }

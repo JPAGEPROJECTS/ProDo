@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { ClienteSupabase, Database } from "@prodo/core";
+import { ESQUEMA, type ClienteSupabase, type Database } from "@prodo/core";
 import { leerConfig } from "./config";
 
 let cliente: ClienteSupabase | null = null;
@@ -9,7 +9,8 @@ export function supabase(): ClienteSupabase {
   if (cliente) return cliente;
   const c = leerConfig();
   if (!c) throw new Error("Falta configurar el servidor");
-  cliente = createClient<Database>(c.supabaseUrl, c.supabaseAnonKey, {
+  cliente = createClient<Database, typeof ESQUEMA>(c.supabaseUrl, c.supabaseAnonKey, {
+    db: { schema: ESQUEMA },
     auth: {
       flowType: "pkce",
       persistSession: true,

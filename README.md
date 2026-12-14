@@ -27,16 +27,24 @@ Usuarios de ejemplo (seed): `ana@ejemplo.com` y `beto@ejemplo.com`. En local, el
 
 Tipos de TypeScript: `pnpm db:tipos` (`supabase gen types`).
 
-## 2. Supabase (producción, plan gratis)
+## 2. Supabase (producción, base de datos compartida)
+
+ProDo vive en su propio esquema de Postgres, **`prodo`**, así que puede compartir el proyecto de Supabase con otras apps sin chocar con sus tablas. Las tablas y columnas son las del esquema original. No se crea ningún trigger en `auth.users`, así que los registros de las otras apps no se ven afectados. El perfil de ProDo se crea la primera vez que el usuario entra a la app, y solo quienes usan ProDo aparecen al compartir.
+
+> Los usuarios (`auth.users`) sí son los mismos para todas las apps del proyecto: alguien con cuenta en otra app puede entrar a ProDo con el mismo correo.
+
+**Opción rápida (SQL Editor):** pega y ejecuta `esquema_tareas.sql` (es igual a `supabase/migrations/20261213000000_esquema_tareas.sql`). Ejecútalo una sola vez; si lo vuelves a correr, falla porque los tipos ya existen.
+
+**Exponer el esquema (obligatorio):** Project Settings → Data API → **Exposed schemas** → agrega `prodo` → Guardar. Sin esto la app recibe "schema must be one of the following".
 
 1. Crea un proyecto en https://supabase.com.
-2. Enlaza y sube las migraciones:
+2. (Alternativa al SQL Editor) Enlaza y sube las migraciones:
    ```bash
    npx supabase login
    npx supabase link --project-ref <ref>
    npx supabase db push
    ```
-3. **pg_cron**: Database → Extensions → activa `pg_cron` (la migración ya programa `enviar-recordatorios` cada minuto). Compruébalo con `select * from cron.job;`.
+3. **pg_cron**: Database → Extensions → activa `pg_cron` si no lo está (la migración programa `prodo-enviar-recordatorios` cada minuto). Compruébalo con `select jobname from cron.job;`.
 4. **Auth → URL Configuration**:
    - Site URL: `https://<tu-app>.vercel.app`
    - Redirect URLs: `https://<tu-app>.vercel.app/**` y `com.prodo.app://login` (para el APK).
@@ -57,7 +65,7 @@ Tipos de TypeScript: `pnpm db:tipos` (`supabase gen types`).
    npx supabase functions deploy enviar-push --no-verify-jwt
    ```
 3. **Database Webhook**: Database → Webhooks → _Create a new hook_
-   - Tabla `notificaciones`, evento **INSERT**
+   - Esquema `prodo`, tabla `notificaciones`, evento **INSERT**
    - Tipo: Supabase Edge Function → `enviar-push`, método POST
    - Header `x-webhook-secret: <WEBHOOK_SECRET>`
 4. En la web, pon la clave pública en `NEXT_PUBLIC_VAPID_PUBLIC` y en la app toca **Ajustes → Activar notificaciones**.

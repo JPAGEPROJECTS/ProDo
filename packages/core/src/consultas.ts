@@ -2,8 +2,8 @@
 import { revisar, revisarQuiza, type ClienteSupabase } from "./definicion";
 import type { Database } from "./tipos-db";
 
-export type Tabla<T extends keyof Database["public"]["Tables"]> =
-  Database["public"]["Tables"][T]["Row"];
+export type Tabla<T extends keyof Database["prodo"]["Tables"]> =
+  Database["prodo"]["Tables"][T]["Row"];
 export type Grupo = Tabla<"grupos">;
 export type Tarea = Tabla<"tareas">;
 export type Bloque = Tabla<"bloques">;
@@ -11,6 +11,31 @@ export type Etiqueta = Tabla<"etiquetas">;
 export type Perfil = Tabla<"perfiles">;
 export type Notificacion = Tabla<"notificaciones">;
 export type TareaConEtiquetas = Tarea & { tarea_etiquetas: { etiqueta_id: string }[] };
+
+/**
+ * Crea el perfil del usuario la primera vez que entra a ProDo.
+ * En la base compartida no hay trigger en auth.users (no se tocan las otras apps):
+ * solo quien usa ProDo tiene perfil y aparece al compartir.
+ */
+export async function asegurarPerfil(
+  supabase: ClienteSupabase,
+  usuario: { id: string; email?: string | null; user_metadata?: Record<string, unknown> },
+) {
+  if (!usuario.email) return;
+  const meta = usuario.user_metadata ?? {};
+  const nombre =
+    (meta.full_name as string | undefined) ??
+    (meta.name as string | undefined) ??
+    usuario.email.split("@")[0];
+  revisar(
+    await supabase
+      .from("perfiles")
+      .upsert(
+        { id: usuario.id, correo: usuario.email.toLowerCase(), nombre },
+        { onConflict: "id", ignoreDuplicates: true },
+      ),
+  );
+}
 
 export async function miPerfil(supabase: ClienteSupabase, usuarioId: string) {
   return revisarQuiza(

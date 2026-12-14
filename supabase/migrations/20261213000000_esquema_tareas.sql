@@ -1,3 +1,12 @@
+-- ============================================================================
+-- ProDo en una base de datos COMPARTIDA
+-- Todo vive en el esquema "prodo" para no chocar con las tablas de otras apps
+-- (los nombres de tablas y columnas son los mismos del esquema original).
+-- No toca tablas de otros esquemas: solo lee auth.users (claves foráneas) y usa auth.uid().
+-- ============================================================================
+create schema if not exists prodo;
+set search_path = prodo, public, extensions;
+
 -- Esquema de la app de tareas con IA (Supabase / PostgreSQL)
 -- - Tareas con bloques mixtos (texto, checkbox, título, separador) y colores.
 -- - Agrupación flexible: "grupos" anidables de distintos tipos (espacio, proyecto, lista, sección)
@@ -117,7 +126,7 @@ begin
     raise exception 'Un grupo no puede quedar dentro de sí mismo';
   end if;
   return new;
-end; $$ language plpgsql;
+end; $$ language plpgsql set search_path = prodo, public;
 
 create trigger grupos_sin_ciclos
 before insert or update of padre_id on grupos
@@ -126,7 +135,7 @@ for each row execute function evitar_ciclo_grupo();
 -- ---------- Funciones de permisos ----------
 -- Rol en un grupo: se hereda de cualquier grupo padre (si te comparten el proyecto, ves sus listas)
 create or replace function rol_en_grupo(p_grupo uuid) returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = prodo, public as $$
   with recursive cadena as (
     select id, padre_id, dueno_id from grupos where id = p_grupo
     union all
@@ -143,7 +152,7 @@ $$;
 
 -- Rol en una tarea: dueño > compartida directa > heredada de su grupo
 create or replace function rol_en_tarea(p_tarea uuid) returns text
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = prodo, public as $$
   select case
     when t.dueno_id = auth.uid() then 'dueno'
     when exists (select 1 from compartidos c where c.tarea_id = t.id and c.usuario_id = auth.uid() and c.rol = 'editor')
@@ -160,7 +169,7 @@ begin
   update tareas set actualizado_en = now()
   where id = coalesce(new.tarea_id, old.tarea_id);
   return null;
-end; $$ language plpgsql;
+end; $$ language plpgsql set search_path = prodo, public;
 
 create trigger bloques_tocan_tarea
 after insert or update or delete on bloques
@@ -225,7 +234,7 @@ create policy "gestionar compartidos" on compartidos for all
 -- Supabase Realtime envía los cambios al instante y respeta las políticas de arriba:
 -- cada usuario solo recibe cambios de lo que puede ver.
 -- Nota: en los DELETE solo llega el id de la fila; el cliente la quita de su estado por id.
-alter publication supabase_realtime add table grupos, tareas, bloques, compartidos;
+alter publication supabase_realtime add table prodo.grupos, prodo.tareas, prodo.bloques, prodo.compartidos;
 
 -- Ejemplo en el cliente (supabase-js), escuchando una tarea abierta:
 --   supabase.channel('tarea-' + tareaId)
@@ -275,11 +284,11 @@ create policy "borrar mis notificaciones" on notificaciones for delete using (us
 create policy "mis dispositivos" on suscripciones_push for all
   using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
 
-alter publication supabase_realtime add table notificaciones;
+alter publication supabase_realtime add table prodo.notificaciones;
 
 -- Todos los que tienen acceso a una tarea (dueño, compartida directa o por cualquier grupo padre)
 create or replace function usuarios_de_tarea(p_tarea uuid) returns setof uuid
-language sql stable security definer set search_path = public as $$
+language sql stable security definer set search_path = prodo, public as $$
   with recursive cadena as (
     select g.id, g.padre_id, g.dueno_id from grupos g join tareas t on t.grupo_id = g.id where t.id = p_tarea
     union all
@@ -293,7 +302,7 @@ $$;
 
 -- 1) Aviso cuando te comparten algo
 create or replace function notificar_compartido() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = prodo, public as $$
 declare
   quien  text;
   que    text;
@@ -339,7 +348,7 @@ begin
     end if;
   end if;
   return new;
-end; $$ language plpgsql;
+end; $$ language plpgsql set search_path = prodo, public;
 
 create trigger tareas_recordatorio
 before insert or update of fecha_limite, recordatorio on tareas
@@ -347,7 +356,7 @@ for each row execute function ajustar_recordatorio();
 
 -- Cada minuto: busca recordatorios vencidos y avisa a todos los que tienen acceso a la tarea
 create or replace function enviar_recordatorios() returns void
-language sql security definer set search_path = public as $$
+language sql security definer set search_path = prodo, public as $$
   with pendientes as (
     update tareas set recordatorio_enviado = true
     where recordatorio <= now() and not recordatorio_enviado and not completada
@@ -364,15 +373,16 @@ language sql security definer set search_path = public as $$
   join perfiles pf on pf.id = u.uid and pf.notif_recordatorios
 $$;
 
+-- pg_cron es de toda la base: si ya está activo no pasa nada. El job lleva prefijo para no chocar con otras apps.
 create extension if not exists pg_cron;
-select cron.schedule('enviar-recordatorios', '* * * * *', 'select enviar_recordatorios()');
+select cron.schedule('prodo-enviar-recordatorios', '* * * * *', 'select prodo.enviar_recordatorios()');
 
 -- ---------- Asignaciones ----------
 create index on tareas (asignado_a);
 
 -- Solo se puede asignar a alguien que tenga acceso a la tarea; y se le avisa
 create or replace function validar_y_notificar_asignacion() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = prodo, public as $$
 declare
   quien text;
 begin
@@ -402,7 +412,7 @@ before update of asignado_a on tareas
 for each row execute function validar_y_notificar_asignacion();
 
 create or replace function notificar_asignacion_nueva() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = prodo, public as $$
 declare
   quien text;
 begin
@@ -429,5 +439,20 @@ create view mis_asignadas with (security_invoker = true) as
   select * from tareas where asignado_a = auth.uid() and not completada;
 
 -- Último paso (en el panel de Supabase, no en SQL):
--- Database > Webhooks > nuevo webhook en INSERT de "notificaciones"
+-- Database > Webhooks > nuevo webhook en INSERT de "prodo.notificaciones"
 -- que llame a la Edge Function "enviar-push" con el header x-webhook-secret.
+
+
+-- ---------- Permisos del esquema ----------
+-- Las tablas de un esquema nuevo no reciben permisos automáticos. RLS sigue decidiendo qué filas ve cada uno.
+grant usage on schema prodo to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema prodo to authenticated, service_role;
+grant usage, select on all sequences in schema prodo to authenticated, service_role;
+grant execute on all functions in schema prodo to authenticated, service_role;
+alter default privileges in schema prodo grant select, insert, update, delete on tables to authenticated, service_role;
+alter default privileges in schema prodo grant usage, select on sequences to authenticated, service_role;
+alter default privileges in schema prodo grant execute on functions to authenticated, service_role;
+
+-- ---------- Exponer el esquema en la API ----------
+-- En Supabase (nube) hazlo en el panel: Project Settings > Data API > Exposed schemas > agrega "prodo".
+-- (En local lo hace supabase/config.jsonc.)

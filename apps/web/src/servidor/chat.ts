@@ -5,6 +5,7 @@ import {
   ejecutarAccion,
   functionDeclarationsGemini,
   INSTRUCCIONES_IA,
+  ESQUEMA,
   type Contexto,
   type Database,
 } from "@prodo/core";
@@ -31,7 +32,8 @@ export async function contextoDesdeToken(token: string | null): Promise<Contexto
   if (!token) throw new ErrorHttp(401, "Falta iniciar sesión.");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-  const supabase = createClient<Database>(url, anon, {
+  const supabase = createClient<Database, typeof ESQUEMA>(url, anon, {
+    db: { schema: ESQUEMA },
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });

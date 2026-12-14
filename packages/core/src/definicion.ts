@@ -3,7 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { Database } from "./tipos-db";
 
-export type ClienteSupabase = SupabaseClient<Database>;
+/** Esquema de Postgres donde vive ProDo (la base de datos es compartida con otras apps). */
+export const ESQUEMA = "prodo" as const;
+
+export type ClienteSupabase = SupabaseClient<Database, typeof ESQUEMA>;
 
 /** Quién está ejecutando la acción. "ia" marca las tareas como creadas por IA. */
 export type Origen = "ui" | "ia";

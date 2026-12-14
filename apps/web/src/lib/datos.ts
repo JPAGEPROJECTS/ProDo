@@ -1,6 +1,7 @@
 "use client";
 // Hooks de datos (TanStack Query) construidos sobre las acciones del núcleo.
 import {
+  ESQUEMA,
   ejecutarAccion,
   listarNotificaciones,
   misAsignadas,
@@ -157,14 +158,14 @@ export function useTiempoRealGeneral() {
     const sb = supabase();
     const canal = sb
       .channel("general-" + uid)
-      .on("postgres_changes", { event: "*", schema: "public", table: "grupos" }, () =>
+      .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "grupos" }, () =>
         qc.invalidateQueries({ queryKey: claves.grupos }),
       )
-      .on("postgres_changes", { event: "*", schema: "public", table: "compartidos" }, () => {
+      .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "compartidos" }, () => {
         qc.invalidateQueries({ queryKey: claves.grupos });
         qc.invalidateQueries({ queryKey: ["tareas"] });
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "tareas" }, (c) => {
+      .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "tareas" }, (c) => {
         const cambio = c as unknown as Cambio<TareaConEtiquetas>;
         qc.invalidateQueries({ queryKey: ["tareas"] });
         const id = cambio.new?.id ?? cambio.old?.id;
@@ -177,7 +178,7 @@ export function useTiempoRealGeneral() {
       })
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "notificaciones", filter: `usuario_id=eq.${uid}` },
+        { event: "*", schema: ESQUEMA, table: "notificaciones", filter: `usuario_id=eq.${uid}` },
         () => qc.invalidateQueries({ queryKey: claves.notificaciones }),
       )
       .subscribe();
@@ -196,7 +197,7 @@ export function useTiempoRealTarea(id: string | null) {
     const canal = sb
       .channel("tarea-" + id)
       // Los DELETE no admiten filtro en Realtime: llegan todos (solo con el id) y se quitan si están aquí
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "bloques" }, (c) => {
+      .on("postgres_changes", { event: "DELETE", schema: ESQUEMA, table: "bloques" }, (c) => {
         const idBorrado = (c.old as Partial<Bloque>).id;
         qc.setQueryData<TareaDetalle>(claves.tarea(id), (prev) =>
           prev && prev.bloques.some((b) => b.id === idBorrado)
@@ -206,7 +207,7 @@ export function useTiempoRealTarea(id: string | null) {
       })
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "bloques", filter: `tarea_id=eq.${id}` },
+        { event: "*", schema: ESQUEMA, table: "bloques", filter: `tarea_id=eq.${id}` },
         (c) => {
           const cambio = c as unknown as Cambio<Bloque>;
           qc.setQueryData<TareaDetalle>(claves.tarea(id), (prev) => {

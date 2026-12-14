@@ -1,7 +1,7 @@
 "use client";
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import type { Contexto } from "@prodo/core";
+import { asegurarPerfil, type Contexto } from "@prodo/core";
 import { supabase } from "./supabase";
 
 interface EstadoSesion {
@@ -19,7 +19,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     const { data } = sb.auth.onAuthStateChange((_e, sesion) => {
       setEstado({ cargando: false, sesion });
       // Realtime usa el JWT vigente para aplicar RLS a los cambios que recibe
-      if (sesion) sb.realtime.setAuth(sesion.access_token);
+      if (sesion) {
+        sb.realtime.setAuth(sesion.access_token);
+        // Primera vez en ProDo: crea su fila en perfiles
+        asegurarPerfil(sb, sesion.user).catch(() => {});
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);

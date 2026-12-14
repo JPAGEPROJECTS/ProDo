@@ -1,7 +1,14 @@
 // Pruebas contra Supabase local (pnpm db:start). Si no está corriendo, se saltan.
 import { createClient } from "@supabase/supabase-js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { ejecutarAccion, type ClienteSupabase, type Contexto, type Database } from "../src";
+import {
+  ESQUEMA,
+  asegurarPerfil,
+  ejecutarAccion,
+  type ClienteSupabase,
+  type Contexto,
+  type Database,
+} from "../src";
 
 const URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
 // Clave anon pública de demostración del stack local de Supabase (no es un secreto)
@@ -14,7 +21,8 @@ const disponible = await fetch(`${URL}/auth/v1/health`, { headers: { apikey: ANO
   .catch(() => false);
 
 async function sesion(correo: string): Promise<Contexto> {
-  const supabase: ClienteSupabase = createClient<Database>(URL, ANON, {
+  const supabase: ClienteSupabase = createClient<Database, typeof ESQUEMA>(URL, ANON, {
+    db: { schema: ESQUEMA },
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -172,5 +180,20 @@ describe.skipIf(!disponible)("acciones contra Supabase local", () => {
     await ejecutarAccion("dejar_de_compartir", { tarea_id: t.id, correo: "beto@ejemplo.com" }, ana);
     await ejecutarAccion("borrar_tarea", { id: t.id }, ana);
     await ana.supabase.from("etiquetas").delete().eq("nombre", "vitest");
+  });
+
+  it("crea el perfil la primera vez que alguien entra (sin trigger en auth.users)", async () => {
+    const sb: ClienteSupabase = createClient<Database, typeof ESQUEMA>(URL, ANON, {
+      db: { schema: ESQUEMA },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const correo = `nuevo-${Date.now()}@ejemplo.com`;
+    const { data } = await sb.auth.signUp({ email: correo, password: "prodo1234" });
+    const { data: antes } = await sb.from("perfiles").select("id").eq("correo", correo);
+    expect(antes).toHaveLength(0);
+    await asegurarPerfil(sb, data.user!);
+    await asegurarPerfil(sb, data.user!); // repetir no falla
+    const { data: despues } = await sb.from("perfiles").select("correo").eq("id", data.user!.id);
+    expect(despues).toEqual([{ correo }]);
   });
 });

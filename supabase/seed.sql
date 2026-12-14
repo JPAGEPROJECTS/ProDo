@@ -1,6 +1,7 @@
 -- Datos de ejemplo para desarrollo local (supabase db reset los carga).
 -- Usuarios: ana@ejemplo.com y beto@ejemplo.com, ambos con contraseña "prodo1234".
--- El trigger al_registrarse_crear_perfil crea sus perfiles.
+-- En la base compartida no hay trigger en auth.users: los perfiles se crean aquí (la app los crea al entrar).
+set search_path = prodo, public, extensions;
 
 insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
                         raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -19,6 +20,10 @@ values
    '{"sub":"11111111-1111-4111-8111-111111111111","email":"ana@ejemplo.com"}', 'email', now(), now(), now()),
   (gen_random_uuid(), '22222222-2222-4222-8222-222222222222', '22222222-2222-4222-8222-222222222222',
    '{"sub":"22222222-2222-4222-8222-222222222222","email":"beto@ejemplo.com"}', 'email', now(), now(), now());
+
+insert into perfiles (id, correo, nombre) values
+  ('11111111-1111-4111-8111-111111111111', 'ana@ejemplo.com', 'Ana Pérez'),
+  ('22222222-2222-4222-8222-222222222222', 'beto@ejemplo.com', 'Beto Gómez');
 
 -- Espacio y proyecto de Ana; el proyecto se comparte con Beto como editor
 insert into grupos (id, dueno_id, padre_id, tipo, nombre, color, icono, posicion) values

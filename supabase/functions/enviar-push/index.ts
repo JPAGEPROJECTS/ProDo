@@ -1,5 +1,5 @@
 // Supabase Edge Function: supabase/functions/enviar-push/index.ts
-// La llama un Database Webhook cada vez que se inserta una fila en "notificaciones".
+// La llama un Database Webhook cada vez que se inserta una fila en "prodo.notificaciones".
 // Envía la notificación a todos los dispositivos del usuario (Web Push y Expo).
 //
 // Secretos necesarios (supabase secrets set ...):
@@ -19,6 +19,7 @@ webpush.setVapidDetails(
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+  { db: { schema: "prodo" } }, // ProDo vive en su propio esquema (base compartida)
 );
 
 Deno.serve(async (req) => {
