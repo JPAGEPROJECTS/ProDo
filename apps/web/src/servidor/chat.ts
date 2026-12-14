@@ -64,7 +64,8 @@ function esLimite(e: unknown) {
 export async function conversar(mensajes: MensajeChat[], ctx: Contexto, zonaHoraria: string) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new ErrorHttp(500, "El servidor no tiene configurada la API key de Gemini.");
-  const ai = new GoogleGenAI({ apiKey });
+  // v1beta: los alias "-latest" de Gemini no existen en la API v1 (la que usa el SDK por defecto)
+  const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1beta" } });
 
   const ahora = new Date().toLocaleString("es", {
     timeZone: zonaHoraria,
