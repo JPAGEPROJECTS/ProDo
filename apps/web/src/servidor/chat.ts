@@ -72,7 +72,7 @@ export async function conversar(mensajes: MensajeChat[], ctx: Contexto, zonaHora
   // Sin reintentos internos y con tiempo máximo: si un modelo está saturado pasamos al siguiente
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { apiVersion: "v1beta", timeout: 20_000, retryOptions: { attempts: 1 } },
+    httpOptions: { apiVersion: "v1beta", timeout: 12_000, retryOptions: { attempts: 1 } },
   });
 
   const ahora = new Date().toLocaleString("es", {
