@@ -50,8 +50,8 @@ export async function contextoDesdeToken(token: string | null): Promise<Contexto
 function esSaturado(e: unknown) {
   const err = e as { status?: number; code?: number; message?: string };
   return (
-    err?.status === 503 || err?.code === 503 ||
-    /503|UNAVAILABLE|overloaded|high demand|timeout|timed out|abort/i.test(err?.message ?? "") ||
+    [500, 502, 503, 504].includes(err?.status ?? err?.code ?? 0) ||
+    /50[0234]|UNAVAILABLE|DEADLINE_EXCEEDED|INTERNAL|overloaded|high demand|timeout|timed out|abort/i.test(err?.message ?? "") ||
     (e as Error)?.name === "AbortError"
   );
 }
