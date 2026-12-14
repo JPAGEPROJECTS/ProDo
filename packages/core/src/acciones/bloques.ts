@@ -29,7 +29,7 @@ export const agregarBloques = definirAccion({
         .order("posicion"),
     );
     const nuevos = bloques.map((b) => ({
-      id: nuevoId(),
+      id: b.id ?? nuevoId(),
       tarea_id,
       tipo: b.tipo,
       contenido: b.tipo === "separador" ? "" : (b.contenido ?? ""),

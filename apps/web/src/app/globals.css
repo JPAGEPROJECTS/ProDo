@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body {
+  height: 100%;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+textarea {
+  field-sizing: content;
+}
+
+@utility boton {
+  @apply inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition
+    disabled:opacity-50 min-h-10;
+}
+@utility boton-primario {
+  @apply boton bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700;
+}
+@utility boton-suave {
+  @apply boton bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700;
+}
+@utility boton-icono {
+  @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100
+    dark:text-zinc-300 dark:hover:bg-zinc-800;
+}
+@utility campo {
+  @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base outline-none
+    focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900;
+}

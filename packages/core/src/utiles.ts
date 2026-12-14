@@ -1,4 +1,4 @@
-import { ErrorAccion, revisar, revisarQuiza, type ClienteSupabase } from "./definicion";
+import { ErrorAccion, revisarQuiza, type ClienteSupabase } from "./definicion";
 
 export function nuevoId(): string {
   return globalThis.crypto.randomUUID();

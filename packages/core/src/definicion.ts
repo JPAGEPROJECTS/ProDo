@@ -94,6 +94,7 @@ export const zFecha = z
   .describe("Fecha y hora en ISO 8601, con zona horaria (ej. 2026-12-20T15:00:00-05:00)");
 
 export const zBloqueNuevo = z.object({
+  id: z.guid().optional().describe("Opcional: id propio para el bloque (normalmente se omite)"),
   tipo: z.enum(TIPOS_BLOQUE).describe("texto, checkbox, titulo o separador"),
   contenido: z.string().optional().describe("Texto del bloque (vacío para separador)"),
   marcado: z.boolean().optional().describe("Solo checkbox: si ya está marcado"),
