@@ -4,7 +4,7 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 
 ## Reglas que no se rompen
 
-- **El modelo de datos manda**: `supabase/migrations/20261213000000_esquema_tareas.sql` (copia en `esquema_tareas.sql`). No cambiar nombres de tablas ni columnas sin preguntar. Cambios nuevos van en migraciones nuevas.
+- **El modelo de datos manda**: `supabase/migrations/20261213000000_esquema_tareas.sql` (`esquema_tareas.sql` en la raíz = todas las migraciones juntas, para pegar en el SQL Editor). No cambiar nombres de tablas ni columnas sin preguntar. Cambios nuevos van en migraciones nuevas.
 - **Base de datos compartida con otras apps**: todo vive en el esquema `prodo` (`ESQUEMA` en `packages/core`). Todos los clientes usan `db: { schema: ESQUEMA }` y Realtime `schema: ESQUEMA`. Las funciones fijan `search_path = prodo, public`. No crear triggers ni objetos en `auth` ni en `public`: el perfil se crea con `asegurarPerfil()` al iniciar sesión. El job de cron se llama `prodo-enviar-recordatorios`.
 - **Toda la seguridad está en RLS** (`rol_en_grupo`, `rol_en_tarea`). La web, el chat y el MCP usan **siempre el JWT del usuario**, nunca la service role. La service role solo la usa la Edge Function `enviar-push`.
 - **Un solo conjunto de acciones** en `packages/core` (Zod + descripción en español + implementación). MCP y Gemini se generan de la misma definición (`herramientasMcp()`, `functionDeclarationsGemini()`); no escribir descripciones dos veces.

@@ -17,3 +17,7 @@ apps/web/android/app/src/main/assets/public
 !entregables/*.apk
 *.keystore
 *.jks
+
+# Credenciales locales
+SECRETOS.md
+.env.apk

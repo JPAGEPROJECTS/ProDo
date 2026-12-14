@@ -56,8 +56,9 @@ export function Login() {
     const { error } = await supabase().auth.signInWithOtp({
       email: correo.trim(),
       options: {
+        // En el APK el enlace del correo vuelve directo a la app (com.prodo.app://login?code=...)
         emailRedirectTo: esNativo()
-          ? undefined
+          ? URL_RETORNO_NATIVO
           : location.origin + location.pathname + location.search,
       },
     });
@@ -119,8 +120,8 @@ export function Login() {
         ) : (
           <form onSubmit={verificarCodigo} className="flex flex-col gap-3">
             <p className="text-sm">
-              Te enviamos un correo a <b>{correo}</b>. Toca el enlace, o escribe aquí el código de 6
-              dígitos.
+              Te enviamos un correo a <b>{correo}</b>. Ábrelo en este dispositivo y toca el enlace:
+              te trae de vuelta a ProDo. Si el correo trae un código, escríbelo aquí.
             </p>
             <input
               className="campo text-center tracking-[0.5em]"

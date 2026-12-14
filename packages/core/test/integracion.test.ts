@@ -196,4 +196,27 @@ describe.skipIf(!disponible)("acciones contra Supabase local", () => {
     const { data: despues } = await sb.from("perfiles").select("correo").eq("id", data.user!.id);
     expect(despues).toEqual([{ correo }]);
   });
+
+  it("Auth puede borrar a un usuario con tareas y bloques (borrado en cascada)", async () => {
+    // Clave service_role pública de demostración del stack local (no es un secreto)
+    const SERVICIO =
+      process.env.SUPABASE_SERVICE_ROLE_KEY ??
+      "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU";
+    const admin = createClient(URL, SERVICIO, { auth: { persistSession: false } });
+    const correo = `borrar-${Date.now()}@ejemplo.com`;
+    const { data: u } = await admin.auth.admin.createUser({
+      email: correo,
+      password: "prodo1234",
+      email_confirm: true,
+    });
+    const ctx = await sesion(correo);
+    await asegurarPerfil(ctx.supabase, u.user!);
+    await ejecutarAccion(
+      "crear_tarea",
+      { titulo: "x", bloques: [{ tipo: "texto", contenido: "y" }] },
+      ctx,
+    );
+    const { error } = await admin.auth.admin.deleteUser(u.user!.id);
+    expect(error).toBeNull();
+  });
 });
