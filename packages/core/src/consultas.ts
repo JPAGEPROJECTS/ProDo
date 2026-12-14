@@ -1,0 +1,118 @@
+// Consultas que solo usa la interfaz (no son herramientas para la IA).
+import { revisar, type ClienteSupabase } from "./definicion";
+import type { Database } from "./tipos-db";
+
+export type Tabla<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
+export type Grupo = Tabla<"grupos">;
+export type Tarea = Tabla<"tareas">;
+export type Bloque = Tabla<"bloques">;
+export type Etiqueta = Tabla<"etiquetas">;
+export type Perfil = Tabla<"perfiles">;
+export type Notificacion = Tabla<"notificaciones">;
+export type TareaConEtiquetas = Tarea & { tarea_etiquetas: { etiqueta_id: string }[] };
+
+export async function miPerfil(supabase: ClienteSupabase, usuarioId: string) {
+  return revisar(await supabase.from("perfiles").select("*").eq("id", usuarioId).maybeSingle());
+}
+
+export async function actualizarPerfil(
+  supabase: ClienteSupabase,
+  usuarioId: string,
+  cambios: Partial<
+    Pick<
+      Perfil,
+      "nombre" | "zona_horaria" | "notif_compartidos" | "notif_recordatorios" | "notif_asignaciones"
+    >
+  >,
+) {
+  return revisar(
+    await supabase.from("perfiles").update(cambios).eq("id", usuarioId).select("*").single(),
+  );
+}
+
+export async function buscarPerfiles(supabase: ClienteSupabase, texto: string) {
+  const t = texto.trim().toLowerCase().replace(/[,()%]/g, "");
+  if (t.length < 3) return [];
+  return revisar(
+    await supabase
+      .from("perfiles")
+      .select("id, correo, nombre")
+      .or(`correo.ilike.%${t}%,nombre.ilike.%${t}%`)
+      .limit(8),
+  );
+}
+
+export async function perfilesPorId(supabase: ClienteSupabase, ids: string[]) {
+  if (ids.length === 0) return [];
+  return revisar(await supabase.from("perfiles").select("id, correo, nombre").in("id", ids));
+}
+
+export async function misAsignadas(supabase: ClienteSupabase) {
+  return revisar(await supabase.from("mis_asignadas").select("*").order("fecha_limite", { nullsFirst: false }));
+}
+
+/** Tareas pendientes con fecha límite entre dos instantes (para "Hoy" y "Próximas"). */
+export async function tareasEntre(supabase: ClienteSupabase, desde: Date | null, hasta: Date) {
+  let q = supabase
+    .from("tareas")
+    .select("*, tarea_etiquetas(etiqueta_id)")
+    .eq("completada", false)
+    .lt("fecha_limite", hasta.toISOString())
+    .order("fecha_limite");
+  if (desde) q = q.gte("fecha_limite", desde.toISOString());
+  return revisar(await q);
+}
+
+export async function listarNotificaciones(supabase: ClienteSupabase, limite = 30) {
+  return revisar(
+    await supabase.from("notificaciones").select("*").order("creado_en", { ascending: false }).limit(limite),
+  );
+}
+
+export async function marcarLeidas(supabase: ClienteSupabase, ids?: string[]) {
+  let q = supabase.from("notificaciones").update({ leida: true }).eq("leida", false);
+  if (ids?.length) q = q.in("id", ids);
+  return revisar(await q);
+}
+
+export async function guardarSuscripcionPush(
+  supabase: ClienteSupabase,
+  usuarioId: string,
+  sub: { endpoint: string; p256dh: string; auth: string },
+) {
+  return revisar(
+    await supabase
+      .from("suscripciones_push")
+      .upsert({ usuario_id: usuarioId, plataforma: "web", ...sub }, { onConflict: "endpoint" }),
+  );
+}
+
+/** Rol del usuario en un grupo: dueno, editor, lector o null. */
+export async function rolEnGrupo(supabase: ClienteSupabase, grupoId: string) {
+  return revisar(await supabase.rpc("rol_en_grupo", { p_grupo: grupoId })) as
+    | "dueno"
+    | "editor"
+    | "lector"
+    | null;
+}
+
+/** Arma el árbol de grupos a partir de la lista plana. */
+export interface NodoGrupo extends Grupo {
+  hijos: NodoGrupo[];
+}
+export function armarArbol(grupos: Grupo[]): NodoGrupo[] {
+  const nodos = new Map<string, NodoGrupo>(grupos.map((g) => [g.id, { ...g, hijos: [] }]));
+  const raices: NodoGrupo[] = [];
+  for (const n of nodos.values()) {
+    const padre = n.padre_id ? nodos.get(n.padre_id) : undefined;
+    // Si el padre no es visible (ej. me compartieron solo una lista), queda como raíz
+    if (padre) padre.hijos.push(n);
+    else raices.push(n);
+  }
+  const ordenar = (l: NodoGrupo[]) => {
+    l.sort((a, b) => a.posicion - b.posicion || a.creado_en.localeCompare(b.creado_en));
+    l.forEach((n) => ordenar(n.hijos));
+  };
+  ordenar(raices);
+  return raices;
+}

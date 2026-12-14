@@ -1,0 +1,433 @@
+-- Esquema de la app de tareas con IA (Supabase / PostgreSQL)
+-- - Tareas con bloques mixtos (texto, checkbox, título, separador) y colores.
+-- - Agrupación flexible: "grupos" anidables de distintos tipos (espacio, proyecto, lista, sección)
+--   más etiquetas para agrupar de forma transversal.
+-- - Compartir un grupo (con todo lo que tiene adentro) o una tarea suelta, como lector o editor.
+
+create type color_app as enum (
+  'ninguno', 'rojo', 'naranja', 'amarillo', 'verde', 'azul', 'morado', 'rosado', 'gris'
+);
+create type tipo_bloque as enum ('texto', 'checkbox', 'titulo', 'separador');
+create type tipo_grupo  as enum ('espacio', 'proyecto', 'lista', 'seccion');
+create type rol_compartido as enum ('lector', 'editor');
+
+-- Perfil público mínimo, para buscar a quién compartirle (por correo)
+create table perfiles (
+  id      uuid primary key references auth.users(id) on delete cascade,
+  correo  text not null unique,
+  nombre  text,
+  zona_horaria          text not null default 'America/Panama',
+  notif_compartidos     boolean not null default true,   -- avisar cuando te comparten algo
+  notif_recordatorios   boolean not null default true,   -- avisar recordatorios y fechas límite
+  notif_asignaciones    boolean not null default true    -- avisar cuando te asignan una tarea
+);
+
+-- Grupos anidables: Espacio "UTP" > Proyecto "Tesis" > Lista "Pendientes" > Sección "Capítulo 1"
+create table grupos (
+  id          uuid primary key default gen_random_uuid(),
+  dueno_id    uuid not null references auth.users(id) on delete cascade,
+  padre_id    uuid references grupos(id) on delete cascade,
+  tipo        tipo_grupo not null default 'lista',
+  nombre      text not null,
+  descripcion text,
+  color       color_app not null default 'ninguno',
+  icono       text,                       -- emoji opcional
+  archivado   boolean not null default false,
+  posicion    integer not null default 0,
+  creado_en   timestamptz not null default now(),
+  check (padre_id is null or padre_id <> id)
+);
+
+-- Tareas (pueden ir sueltas, sin grupo)
+create table tareas (
+  id              uuid primary key default gen_random_uuid(),
+  dueno_id        uuid not null references auth.users(id) on delete cascade,
+  grupo_id        uuid references grupos(id) on delete set null,
+  asignado_a      uuid references auth.users(id) on delete set null,  -- opcional, en proyectos compartidos
+  titulo          text not null,
+  color           color_app not null default 'ninguno',
+  completada      boolean not null default false,
+  fecha_limite    timestamptz,
+  recordatorio    timestamptz,             -- por defecto 1 hora antes de la fecha límite
+  recordatorio_enviado boolean not null default false,
+  posicion        integer not null default 0,
+  creada_por_ia   boolean not null default false,
+  creado_en       timestamptz not null default now(),
+  actualizado_en  timestamptz not null default now()
+);
+
+-- Bloques: contenido mixto de cada tarea
+create table bloques (
+  id          uuid primary key default gen_random_uuid(),
+  tarea_id    uuid not null references tareas(id) on delete cascade,
+  tipo        tipo_bloque not null,
+  contenido   text not null default '',
+  marcado     boolean not null default false,
+  color       color_app not null default 'ninguno',
+  nivel       smallint not null default 0 check (nivel between 0 and 3),
+  posicion    integer not null,
+  creado_en   timestamptz not null default now()
+);
+
+-- Etiquetas personales: agrupan tareas de distintos grupos (#urgente, #compras, #ia)
+create table etiquetas (
+  id        uuid primary key default gen_random_uuid(),
+  dueno_id  uuid not null references auth.users(id) on delete cascade,
+  nombre    text not null,
+  color     color_app not null default 'ninguno',
+  unique (dueno_id, nombre)
+);
+
+create table tarea_etiquetas (
+  tarea_id     uuid not null references tareas(id) on delete cascade,
+  etiqueta_id  uuid not null references etiquetas(id) on delete cascade,
+  primary key (tarea_id, etiqueta_id)
+);
+
+-- Compartidos: una fila comparte UN grupo (con todo su contenido) o UNA tarea con un usuario
+create table compartidos (
+  id            uuid primary key default gen_random_uuid(),
+  grupo_id      uuid references grupos(id) on delete cascade,
+  tarea_id      uuid references tareas(id) on delete cascade,
+  usuario_id    uuid not null references auth.users(id) on delete cascade,
+  rol           rol_compartido not null default 'editor',
+  compartido_en timestamptz not null default now(),
+  check ((grupo_id is null) <> (tarea_id is null)),
+  unique (grupo_id, usuario_id),
+  unique (tarea_id, usuario_id)
+);
+
+create index on grupos (dueno_id, padre_id, posicion);
+create index on tareas (dueno_id, grupo_id, posicion);
+create index on bloques (tarea_id, posicion);
+create index on compartidos (usuario_id);
+create index on tarea_etiquetas (etiqueta_id);
+
+-- ---------- Evitar ciclos en grupos (A dentro de B dentro de A) ----------
+create or replace function evitar_ciclo_grupo() returns trigger as $$
+begin
+  if new.padre_id is not null and exists (
+    with recursive ancestros as (
+      select id, padre_id from grupos where id = new.padre_id
+      union all
+      select g.id, g.padre_id from grupos g join ancestros a on g.id = a.padre_id
+    )
+    select 1 from ancestros where id = new.id
+  ) then
+    raise exception 'Un grupo no puede quedar dentro de sí mismo';
+  end if;
+  return new;
+end; $$ language plpgsql;
+
+create trigger grupos_sin_ciclos
+before insert or update of padre_id on grupos
+for each row execute function evitar_ciclo_grupo();
+
+-- ---------- Funciones de permisos ----------
+-- Rol en un grupo: se hereda de cualquier grupo padre (si te comparten el proyecto, ves sus listas)
+create or replace function rol_en_grupo(p_grupo uuid) returns text
+language sql stable security definer set search_path = public as $$
+  with recursive cadena as (
+    select id, padre_id, dueno_id from grupos where id = p_grupo
+    union all
+    select g.id, g.padre_id, g.dueno_id from grupos g join cadena c on g.id = c.padre_id
+  )
+  select case
+    when exists (select 1 from cadena where dueno_id = auth.uid()) then 'dueno'
+    when exists (select 1 from compartidos s join cadena c on s.grupo_id = c.id
+                 where s.usuario_id = auth.uid() and s.rol = 'editor') then 'editor'
+    when exists (select 1 from compartidos s join cadena c on s.grupo_id = c.id
+                 where s.usuario_id = auth.uid()) then 'lector'
+  end
+$$;
+
+-- Rol en una tarea: dueño > compartida directa > heredada de su grupo
+create or replace function rol_en_tarea(p_tarea uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when t.dueno_id = auth.uid() then 'dueno'
+    when exists (select 1 from compartidos c where c.tarea_id = t.id and c.usuario_id = auth.uid() and c.rol = 'editor')
+      or rol_en_grupo(t.grupo_id) in ('dueno', 'editor') then 'editor'
+    when exists (select 1 from compartidos c where c.tarea_id = t.id and c.usuario_id = auth.uid())
+      or rol_en_grupo(t.grupo_id) = 'lector' then 'lector'
+  end
+  from tareas t where t.id = p_tarea
+$$;
+
+-- Mantener actualizado_en de la tarea cuando cambian sus bloques
+create or replace function tocar_tarea() returns trigger as $$
+begin
+  update tareas set actualizado_en = now()
+  where id = coalesce(new.tarea_id, old.tarea_id);
+  return null;
+end; $$ language plpgsql;
+
+create trigger bloques_tocan_tarea
+after insert or update or delete on bloques
+for each row execute function tocar_tarea();
+
+-- ---------- Seguridad por filas ----------
+alter table perfiles        enable row level security;
+alter table grupos          enable row level security;
+alter table tareas          enable row level security;
+alter table bloques         enable row level security;
+alter table etiquetas       enable row level security;
+alter table tarea_etiquetas enable row level security;
+alter table compartidos     enable row level security;
+
+-- Perfiles
+create policy "ver perfiles" on perfiles for select using (auth.uid() is not null);
+create policy "mi perfil" on perfiles for all using (id = auth.uid()) with check (id = auth.uid());
+
+-- Grupos: un editor puede crear subgrupos dentro de algo compartido
+create policy "ver grupos" on grupos for select using (rol_en_grupo(id) is not null);
+create policy "crear grupos" on grupos for insert with check (
+  dueno_id = auth.uid() and (padre_id is null or rol_en_grupo(padre_id) in ('dueno', 'editor'))
+);
+create policy "editar grupos" on grupos for update using (rol_en_grupo(id) in ('dueno', 'editor'));
+create policy "borrar grupos" on grupos for delete using (dueno_id = auth.uid());
+
+-- Tareas
+create policy "ver tareas" on tareas for select using (rol_en_tarea(id) is not null);
+create policy "crear tareas" on tareas for insert with check (
+  dueno_id = auth.uid() and (grupo_id is null or rol_en_grupo(grupo_id) in ('dueno', 'editor'))
+);
+create policy "editar tareas" on tareas for update using (rol_en_tarea(id) in ('dueno', 'editor'));
+create policy "borrar tareas" on tareas for delete using (rol_en_tarea(id) in ('dueno', 'editor'));
+
+-- Bloques
+create policy "ver bloques" on bloques for select using (rol_en_tarea(tarea_id) is not null);
+create policy "editar bloques" on bloques for all
+  using (rol_en_tarea(tarea_id) in ('dueno', 'editor'))
+  with check (rol_en_tarea(tarea_id) in ('dueno', 'editor'));
+
+-- Etiquetas: personales; cada quien etiqueta las tareas que puede ver
+create policy "mis etiquetas" on etiquetas for all
+  using (dueno_id = auth.uid()) with check (dueno_id = auth.uid());
+create policy "mis etiquetados" on tarea_etiquetas for all
+  using (exists (select 1 from etiquetas e where e.id = etiqueta_id and e.dueno_id = auth.uid()))
+  with check (
+    exists (select 1 from etiquetas e where e.id = etiqueta_id and e.dueno_id = auth.uid())
+    and rol_en_tarea(tarea_id) is not null
+  );
+
+-- Compartidos: solo el dueño comparte o quita; cada quien ve lo que le compartieron
+create policy "ver compartidos" on compartidos for select using (
+  usuario_id = auth.uid()
+  or rol_en_grupo(grupo_id) = 'dueno'
+  or rol_en_tarea(tarea_id) = 'dueno'
+);
+create policy "gestionar compartidos" on compartidos for all
+  using (rol_en_grupo(grupo_id) = 'dueno' or rol_en_tarea(tarea_id) = 'dueno')
+  with check (rol_en_grupo(grupo_id) = 'dueno' or rol_en_tarea(tarea_id) = 'dueno');
+
+-- ---------- Tiempo real ----------
+-- Supabase Realtime envía los cambios al instante y respeta las políticas de arriba:
+-- cada usuario solo recibe cambios de lo que puede ver.
+-- Nota: en los DELETE solo llega el id de la fila; el cliente la quita de su estado por id.
+alter publication supabase_realtime add table grupos, tareas, bloques, compartidos;
+
+-- Ejemplo en el cliente (supabase-js), escuchando una tarea abierta:
+--   supabase.channel('tarea-' + tareaId)
+--     .on('postgres_changes',
+--         { event: '*', schema: 'public', table: 'bloques', filter: 'tarea_id=eq.' + tareaId },
+--         (cambio) => aplicarCambio(cambio))
+--     .subscribe();
+
+-- ---------- Notificaciones ----------
+-- Flujo: algo pasa (te comparten, llega un recordatorio) -> se inserta una fila en "notificaciones"
+-- -> un Database Webhook de Supabase llama a la Edge Function "enviar-push" -> llega al celular.
+-- La misma tabla sirve como bandeja de notificaciones dentro de la app (campanita).
+
+create table notificaciones (
+  id          uuid primary key default gen_random_uuid(),
+  usuario_id  uuid not null references auth.users(id) on delete cascade,
+  tipo        text not null check (tipo in ('compartido', 'recordatorio', 'asignada')),
+  titulo      text not null,
+  cuerpo      text,
+  url         text,                       -- a dónde lleva al tocarla
+  tarea_id    uuid references tareas(id) on delete cascade,
+  grupo_id    uuid references grupos(id) on delete cascade,
+  leida       boolean not null default false,
+  creado_en   timestamptz not null default now()
+);
+create index on notificaciones (usuario_id, leida, creado_en desc);
+
+-- Suscripciones de cada dispositivo (Web Push ahora; 'expo' cuando pases a React Native)
+create table suscripciones_push (
+  id          uuid primary key default gen_random_uuid(),
+  usuario_id  uuid not null references auth.users(id) on delete cascade,
+  plataforma  text not null default 'web' check (plataforma in ('web', 'expo')),
+  endpoint    text not null unique,       -- en Expo: el ExpoPushToken
+  p256dh      text,                       -- solo web
+  auth        text,                       -- solo web
+  creado_en   timestamptz not null default now()
+);
+
+alter table notificaciones     enable row level security;
+alter table suscripciones_push enable row level security;
+
+-- Cada quien lee y marca como leídas las suyas; solo el sistema las crea
+create policy "ver mis notificaciones" on notificaciones for select using (usuario_id = auth.uid());
+create policy "marcar leidas" on notificaciones for update using (usuario_id = auth.uid());
+create policy "borrar mis notificaciones" on notificaciones for delete using (usuario_id = auth.uid());
+
+create policy "mis dispositivos" on suscripciones_push for all
+  using (usuario_id = auth.uid()) with check (usuario_id = auth.uid());
+
+alter publication supabase_realtime add table notificaciones;
+
+-- Todos los que tienen acceso a una tarea (dueño, compartida directa o por cualquier grupo padre)
+create or replace function usuarios_de_tarea(p_tarea uuid) returns setof uuid
+language sql stable security definer set search_path = public as $$
+  with recursive cadena as (
+    select g.id, g.padre_id, g.dueno_id from grupos g join tareas t on t.grupo_id = g.id where t.id = p_tarea
+    union all
+    select g.id, g.padre_id, g.dueno_id from grupos g join cadena c on g.id = c.padre_id
+  )
+  select dueno_id from tareas where id = p_tarea
+  union select dueno_id from cadena
+  union select usuario_id from compartidos where tarea_id = p_tarea
+  union select s.usuario_id from compartidos s join cadena c on s.grupo_id = c.id
+$$;
+
+-- 1) Aviso cuando te comparten algo
+create or replace function notificar_compartido() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  quien  text;
+  que    text;
+begin
+  if not exists (select 1 from perfiles where id = new.usuario_id and notif_compartidos) then
+    return new;
+  end if;
+  select coalesce(nombre, correo) into quien from perfiles where id = auth.uid();
+  if new.grupo_id is not null then
+    select nombre into que from grupos where id = new.grupo_id;
+  else
+    select titulo into que from tareas where id = new.tarea_id;
+  end if;
+  insert into notificaciones (usuario_id, tipo, titulo, cuerpo, url, tarea_id, grupo_id)
+  values (
+    new.usuario_id, 'compartido',
+    coalesce(quien, 'Alguien') || ' te compartió "' || que || '"',
+    case new.rol when 'editor' then 'Puedes verlo y editarlo' else 'Puedes verlo' end,
+    case when new.grupo_id is not null then '/grupos/' || new.grupo_id else '/tareas/' || new.tarea_id end,
+    new.tarea_id, new.grupo_id
+  );
+  return new;
+end; $$;
+
+create trigger compartidos_notifican
+after insert on compartidos
+for each row execute function notificar_compartido();
+
+-- 2) Recordatorio: por defecto 1 hora antes de la fecha límite; si cambia, se vuelve a enviar
+create or replace function ajustar_recordatorio() returns trigger as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.recordatorio is null and new.fecha_limite is not null then
+      new.recordatorio := new.fecha_limite - interval '1 hour';
+    end if;
+  else
+    if new.fecha_limite is distinct from old.fecha_limite
+       and new.recordatorio is not distinct from old.recordatorio then
+      new.recordatorio := new.fecha_limite - interval '1 hour';
+    end if;
+    if new.recordatorio is distinct from old.recordatorio then
+      new.recordatorio_enviado := false;
+    end if;
+  end if;
+  return new;
+end; $$ language plpgsql;
+
+create trigger tareas_recordatorio
+before insert or update of fecha_limite, recordatorio on tareas
+for each row execute function ajustar_recordatorio();
+
+-- Cada minuto: busca recordatorios vencidos y avisa a todos los que tienen acceso a la tarea
+create or replace function enviar_recordatorios() returns void
+language sql security definer set search_path = public as $$
+  with pendientes as (
+    update tareas set recordatorio_enviado = true
+    where recordatorio <= now() and not recordatorio_enviado and not completada
+    returning id, titulo, fecha_limite
+  )
+  insert into notificaciones (usuario_id, tipo, titulo, cuerpo, url, tarea_id)
+  select u.uid, 'recordatorio', 'Recordatorio: ' || p.titulo,
+         case when p.fecha_limite is not null
+              then 'Vence ' || to_char(p.fecha_limite at time zone pf.zona_horaria, 'DD/MM HH12:MI AM')
+              else 'Tienes esta tarea pendiente' end,
+         '/tareas/' || p.id, p.id
+  from pendientes p
+  cross join lateral usuarios_de_tarea(p.id) as u(uid)
+  join perfiles pf on pf.id = u.uid and pf.notif_recordatorios
+$$;
+
+create extension if not exists pg_cron;
+select cron.schedule('enviar-recordatorios', '* * * * *', 'select enviar_recordatorios()');
+
+-- ---------- Asignaciones ----------
+create index on tareas (asignado_a);
+
+-- Solo se puede asignar a alguien que tenga acceso a la tarea; y se le avisa
+create or replace function validar_y_notificar_asignacion() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  quien text;
+begin
+  if new.asignado_a is null or new.asignado_a is not distinct from old.asignado_a then
+    return new;
+  end if;
+  if new.asignado_a <> new.dueno_id
+     and not exists (select 1 from usuarios_de_tarea(new.id) u where u = new.asignado_a)
+     and tg_op = 'UPDATE' then
+    raise exception 'Esa persona no tiene acceso a esta tarea';
+  end if;
+  if new.asignado_a <> coalesce(auth.uid(), '00000000-0000-0000-0000-000000000000'::uuid)
+     and exists (select 1 from perfiles where id = new.asignado_a and notif_asignaciones) then
+    select coalesce(nombre, correo) into quien from perfiles where id = auth.uid();
+    insert into notificaciones (usuario_id, tipo, titulo, cuerpo, url, tarea_id)
+    values (new.asignado_a, 'asignada',
+            coalesce(quien, 'Alguien') || ' te asignó "' || new.titulo || '"',
+            case when new.fecha_limite is not null then 'Tiene fecha límite' else null end,
+            '/tareas/' || new.id, new.id);
+  end if;
+  return new;
+end; $$;
+
+-- En INSERT la fila aún no existe para notificaciones(tarea_id), así que se avisa en AFTER
+create trigger tareas_asignacion_upd
+before update of asignado_a on tareas
+for each row execute function validar_y_notificar_asignacion();
+
+create or replace function notificar_asignacion_nueva() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  quien text;
+begin
+  if new.asignado_a is null or new.asignado_a = auth.uid() then return null; end if;
+  if not exists (select 1 from usuarios_de_tarea(new.id) u where u = new.asignado_a) then
+    raise exception 'Esa persona no tiene acceso a esta tarea';
+  end if;
+  if exists (select 1 from perfiles where id = new.asignado_a and notif_asignaciones) then
+    select coalesce(nombre, correo) into quien from perfiles where id = auth.uid();
+    insert into notificaciones (usuario_id, tipo, titulo, url, tarea_id)
+    values (new.asignado_a, 'asignada',
+            coalesce(quien, 'Alguien') || ' te asignó "' || new.titulo || '"',
+            '/tareas/' || new.id, new.id);
+  end if;
+  return null;
+end; $$;
+
+create trigger tareas_asignacion_ins
+after insert on tareas
+for each row execute function notificar_asignacion_nueva();
+
+-- Vista útil: "Asignadas a mí" (respeta RLS porque usa security_invoker)
+create view mis_asignadas with (security_invoker = true) as
+  select * from tareas where asignado_a = auth.uid() and not completada;
+
+-- Último paso (en el panel de Supabase, no en SQL):
+-- Database > Webhooks > nuevo webhook en INSERT de "notificaciones"
+-- que llame a la Edge Function "enviar-push" con el header x-webhook-secret.

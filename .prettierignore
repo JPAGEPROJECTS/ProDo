@@ -1,0 +1,8 @@
+node_modules
+.next
+out
+dist
+android
+pnpm-lock.yaml
+packages/core/src/tipos-db.ts
+supabase/migrations

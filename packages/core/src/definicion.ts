@@ -1,0 +1,92 @@
+// Definición común de una acción: la usan la UI, el servidor MCP y el chat de Gemini.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
+import type { Database } from "./tipos-db";
+
+export type ClienteSupabase = SupabaseClient<Database>;
+
+/** Quién está ejecutando la acción. "ia" marca las tareas como creadas por IA. */
+export type Origen = "ui" | "ia";
+
+export interface Contexto {
+  /** Cliente ya autenticado con el JWT del usuario (nunca la service role). */
+  supabase: ClienteSupabase;
+  usuarioId: string;
+  origen: Origen;
+}
+
+export interface Accion<E extends z.ZodType = z.ZodType, S = unknown> {
+  nombre: string;
+  /** Descripción en español para la IA (se usa igual en MCP y en Gemini). */
+  descripcion: string;
+  entrada: E;
+  /** true si la acción solo lee datos. */
+  soloLectura?: boolean;
+  /** true si la IA debe confirmar con el usuario antes de ejecutarla. */
+  requiereConfirmacion?: boolean;
+  ejecutar: (args: z.output<E>, ctx: Contexto) => Promise<S>;
+}
+
+export function definirAccion<E extends z.ZodType, S>(accion: Accion<E, S>): Accion<E, S> {
+  return accion;
+}
+
+/** Error con mensaje legible en español, pensado para mostrarse al usuario o a la IA. */
+export class ErrorAccion extends Error {
+  constructor(mensaje: string) {
+    super(mensaje);
+    this.name = "ErrorAccion";
+  }
+}
+
+/** Convierte errores de PostgREST en errores legibles. */
+export function revisar<T>(r: { data: T; error: { message: string; code?: string } | null }): T {
+  if (r.error) {
+    const m = r.error.message ?? "Error desconocido";
+    if (r.error.code === "42501" || /row-level security/i.test(m)) {
+      throw new ErrorAccion("No tienes permiso para hacer eso.");
+    }
+    throw new ErrorAccion(m);
+  }
+  return r.data;
+}
+
+export const COLORES = [
+  "ninguno",
+  "rojo",
+  "naranja",
+  "amarillo",
+  "verde",
+  "azul",
+  "morado",
+  "rosado",
+  "gris",
+] as const;
+export type Color = (typeof COLORES)[number];
+
+export const TIPOS_BLOQUE = ["texto", "checkbox", "titulo", "separador"] as const;
+export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
+
+export const TIPOS_GRUPO = ["espacio", "proyecto", "lista", "seccion"] as const;
+export type TipoGrupo = (typeof TIPOS_GRUPO)[number];
+
+export const ROLES = ["lector", "editor"] as const;
+
+// Piezas de esquema reutilizables
+export const zId = (que: string) => z.guid().describe(`id (uuid) de ${que}`);
+export const zColor = z
+  .enum(COLORES)
+  .describe("Color de la paleta fija: ninguno, rojo, naranja, amarillo, verde, azul, morado, rosado o gris");
+export const zFecha = z
+  .string()
+  .refine((s) => !Number.isNaN(Date.parse(s)), "Fecha inválida")
+  .describe("Fecha y hora en ISO 8601, con zona horaria (ej. 2026-12-20T15:00:00-05:00)");
+
+export const zBloqueNuevo = z.object({
+  tipo: z.enum(TIPOS_BLOQUE).describe("texto, checkbox, titulo o separador"),
+  contenido: z.string().optional().describe("Texto del bloque (vacío para separador)"),
+  marcado: z.boolean().optional().describe("Solo checkbox: si ya está marcado"),
+  color: zColor.optional(),
+  nivel: z.number().int().min(0).max(3).optional().describe("Sangría de 0 a 3"),
+});
+export type BloqueNuevo = z.infer<typeof zBloqueNuevo>;
