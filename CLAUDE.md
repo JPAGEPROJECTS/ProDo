@@ -1,0 +1,34 @@
+# ProDo — decisiones del proyecto
+
+App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde Claude (MCP) y Gemini (chat en la app). Costo objetivo: $0, solo planes gratuitos.
+
+## Reglas que no se rompen
+
+- **El modelo de datos manda**: `supabase/migrations/20261213000000_esquema_tareas.sql` es el `esquema_tareas.sql` original. No cambiar nombres de tablas ni columnas sin preguntar. Cambios nuevos van en migraciones nuevas.
+- **Toda la seguridad está en RLS** (`rol_en_grupo`, `rol_en_tarea`). La web, el chat y el MCP usan **siempre el JWT del usuario**, nunca la service role. La service role solo la usa la Edge Function `enviar-push`.
+- **Un solo conjunto de acciones** en `packages/core` (Zod + descripción en español + implementación). MCP y Gemini se generan de la misma definición (`herramientasMcp()`, `functionDeclarationsGemini()`); no escribir descripciones dos veces.
+- Las acciones llamadas por IA ponen `creada_por_ia = true` (`ctx.origen === "ia"`).
+- Antes de borrar tarea/grupo o dejar de compartir, la IA confirma con el usuario (está en las descripciones y en `INSTRUCCIONES_IA`).
+- Solo colores del enum `color_app`.
+- Código, comentarios y textos en español.
+
+## Stack
+
+- Monorepo pnpm: `apps/web` (Next.js 16 App Router + TS + Tailwind 4, PWA), `apps/mcp` (servidor MCP), `packages/core` (lógica sin React DOM, reutilizable en Expo), `supabase/`.
+- Zod 4, TanStack Query 5, dnd-kit, @google/genai, @modelcontextprotocol/sdk, Capacitor 9 (APK).
+
+## Detalles técnicos aprendidos
+
+- **Insertar sin `returning` en `grupos` y `tareas`**: la política de SELECT llama a `rol_en_grupo/rol_en_tarea`, que consultan la tabla y no ven la fila recién insertada en la misma sentencia. Por eso el id se genera en el cliente (`nuevoId()`), se inserta y luego se lee.
+- Realtime: los DELETE no admiten filtro y solo traen el id; se escuchan sin filtro y se quitan del estado por id.
+- La web es una sola página con el estado en la URL (`?vista=`, `?grupo=`, `?tarea=`, `?chat=1`). En Vercel, `/tareas/:id` y `/grupos/:id` (URLs de las notificaciones) redirigen a `/?tarea=` / `/?grupo=`.
+- `BUILD_ESTATICO=1` exporta la web estática para el APK (`pageExtensions: ["tsx"]` deja fuera las rutas `route.ts`). En el APK el chat llama a `NEXT_PUBLIC_API_URL/api/chat` (CORS abierto, auth por Bearer).
+- MCP: OAuth 2.1 con **Supabase Auth como servidor OAuth** (registro dinámico activado). La pantalla de consentimiento es `apps/web/src/app/oauth/consent`. El MCP es sin estado (Streamable HTTP, `enableJsonResponse`).
+- Gemini: modelo por `GEMINI_MODELO` (por defecto `gemini-flash-latest`), ciclo de herramientas con tope de 8 pasos, 429 → mensaje amable.
+
+## Comandos
+
+- `pnpm db:start` / `pnpm db:reset` / `pnpm db:test` (pgTAP) / `pnpm db:tipos`
+- `pnpm test` (Vitest: core con integración contra Supabase local, MCP de punta a punta)
+- `pnpm dev` (web en :3000), `pnpm --filter @prodo/mcp dev` (MCP en :3001)
+- `pnpm apk` → `entregables/ProDo.apk` (necesita Android SDK y JDK 21)

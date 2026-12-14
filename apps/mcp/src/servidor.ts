@@ -114,8 +114,13 @@ export async function manejar(req: IncomingMessage, res: ServerResponse) {
     ruta.startsWith("/.well-known/oauth-authorization-server") ||
     ruta.startsWith("/.well-known/openid-configuration")
   ) {
-    const r = await fetch(`${env().supabaseUrl}/.well-known/oauth-authorization-server/auth/v1`);
-    return json(res, r.status, await r.json().catch(() => ({})));
+    const sb = env().supabaseUrl;
+    // RFC 8414 (con ruta) y la ruta clásica de GoTrue; se usa la primera que responda
+    for (const u of [`${sb}/.well-known/oauth-authorization-server/auth/v1`, `${sb}/auth/v1/.well-known/oauth-authorization-server`]) {
+      const r = await fetch(u).catch(() => null);
+      if (r?.ok) return json(res, 200, await r.json());
+    }
+    return json(res, 502, { error: "No pude leer los metadatos OAuth de Supabase" });
   }
 
   if (ruta === "/" && req.method === "GET") {

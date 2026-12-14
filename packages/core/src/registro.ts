@@ -83,7 +83,11 @@ export function herramientasMcp() {
   return ACCIONES.map((a) => ({
     name: a.nombre,
     description: descripcionCompleta(a),
-    inputSchema: { type: "object" as const, ...esquemaJson(a) },
+    inputSchema: { type: "object", ...esquemaJson(a) } as {
+      type: "object";
+      properties?: Record<string, unknown>;
+      [k: string]: unknown;
+    },
     annotations: {
       readOnlyHint: Boolean(a.soloLectura),
       destructiveHint: Boolean(a.requiereConfirmacion),

@@ -171,5 +171,6 @@ describe.skipIf(!disponible)("acciones contra Supabase local", () => {
     await ejecutarAccion("quitar_etiqueta", { tarea_id: t.id, etiqueta: "vitest" }, ana);
     await ejecutarAccion("dejar_de_compartir", { tarea_id: t.id, correo: "beto@ejemplo.com" }, ana);
     await ejecutarAccion("borrar_tarea", { id: t.id }, ana);
+    await ana.supabase.from("etiquetas").delete().eq("nombre", "vitest");
   });
 });
