@@ -6,7 +6,7 @@ const estatico = process.env.BUILD_ESTATICO === "1";
 
 const config: NextConfig = {
   reactStrictMode: true,
-  transpilePackages: ["@prodo/core"],
+  transpilePackages: ["@prodo/core", "@prodo/mcp"],
   images: { unoptimized: true },
   ...(estatico
     ? {

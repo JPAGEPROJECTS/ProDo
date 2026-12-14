@@ -1,0 +1,14 @@
+# Nunca subir credenciales
+SECRETOS.md
+**/.env
+**/.env.local
+**/.env.apk
+# Pesado o innecesario para el build web
+node_modules
+**/node_modules
+**/.next
+**/out
+apps/web/android
+apps/web/recursos
+entregables
+.git

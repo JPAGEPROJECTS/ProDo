@@ -91,16 +91,14 @@ ProDo vive en su propio esquema de Postgres, **`prodo`**, así que puede compart
 
 ## 5. Servidor MCP para Claude
 
-Se despliega gratis como un **segundo proyecto de Vercel** con Root Directory = `apps/mcp` (usa `api/index.ts` y `vercel.json`).
-
-Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `MCP_URL_PUBLICA=https://<tu-mcp>.vercel.app`.
+Va en **el mismo proyecto de Vercel** que la web: la ruta `/mcp` (y `/.well-known/...`) de `apps/web` usa la lógica de `apps/mcp/src/nucleo.ts`. No hace falta un segundo proyecto.
 
 **Cómo funciona la autenticación**: el MCP responde 401 con `WWW-Authenticate` apuntando a `/.well-known/oauth-protected-resource`, que indica que el servidor de autorización es **Supabase Auth** (`https://<ref>.supabase.co/auth/v1`). Claude se registra solo (registro dinámico), el usuario inicia sesión en ProDo y aprueba en `/oauth/consent`, y Claude recibe un token de ese usuario. El MCP crea el cliente de Supabase con ese token, así que **RLS aplica los mismos permisos que en la app**.
 
 ### Agregarlo en Claude como conector personalizado
 
 1. En Claude (web o escritorio): **Configuración → Conectores → Agregar conector personalizado**.
-2. Nombre: `ProDo`. URL: `https://<tu-mcp>.vercel.app/mcp`.
+2. Nombre: `ProDo`. URL: `https://<tu-app>.vercel.app/mcp` (en producción: `https://prodo-one.vercel.app/mcp`).
 3. Toca **Conectar**: se abre ProDo; inicia sesión y toca **Permitir**.
 4. En un chat, activa el conector y pide, por ejemplo: _"Crea en ProDo una tarea para el viernes con una lista: comprar pintura, pinceles y lienzo"_.
 

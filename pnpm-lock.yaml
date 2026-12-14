@@ -78,9 +78,15 @@ importers:
       '@google/genai':
         specifier: ^3.9.0
         version: 3.9.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.32.2
+        version: 1.32.2(zod@4.6.7)
       '@prodo/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@prodo/mcp':
+        specifier: workspace:*
+        version: link:../mcp
       '@supabase/supabase-js':
         specifier: ^2.120.0
         version: 2.120.0
