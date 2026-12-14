@@ -1,8 +1,9 @@
 // Consultas que solo usa la interfaz (no son herramientas para la IA).
-import { revisar, type ClienteSupabase } from "./definicion";
+import { revisar, revisarQuiza, type ClienteSupabase } from "./definicion";
 import type { Database } from "./tipos-db";
 
-export type Tabla<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tables"][T]["Row"];
+export type Tabla<T extends keyof Database["public"]["Tables"]> =
+  Database["public"]["Tables"][T]["Row"];
 export type Grupo = Tabla<"grupos">;
 export type Tarea = Tabla<"tareas">;
 export type Bloque = Tabla<"bloques">;
@@ -12,7 +13,9 @@ export type Notificacion = Tabla<"notificaciones">;
 export type TareaConEtiquetas = Tarea & { tarea_etiquetas: { etiqueta_id: string }[] };
 
 export async function miPerfil(supabase: ClienteSupabase, usuarioId: string) {
-  return revisar(await supabase.from("perfiles").select("*").eq("id", usuarioId).maybeSingle());
+  return revisarQuiza(
+    await supabase.from("perfiles").select("*").eq("id", usuarioId).maybeSingle(),
+  );
 }
 
 export async function actualizarPerfil(
@@ -31,7 +34,10 @@ export async function actualizarPerfil(
 }
 
 export async function buscarPerfiles(supabase: ClienteSupabase, texto: string) {
-  const t = texto.trim().toLowerCase().replace(/[,()%]/g, "");
+  const t = texto
+    .trim()
+    .toLowerCase()
+    .replace(/[,()%]/g, "");
   if (t.length < 3) return [];
   return revisar(
     await supabase
@@ -48,7 +54,9 @@ export async function perfilesPorId(supabase: ClienteSupabase, ids: string[]) {
 }
 
 export async function misAsignadas(supabase: ClienteSupabase) {
-  return revisar(await supabase.from("mis_asignadas").select("*").order("fecha_limite", { nullsFirst: false }));
+  return revisar(
+    await supabase.from("mis_asignadas").select("*").order("fecha_limite", { nullsFirst: false }),
+  );
 }
 
 /** Tareas pendientes con fecha límite entre dos instantes (para "Hoy" y "Próximas"). */
@@ -65,7 +73,11 @@ export async function tareasEntre(supabase: ClienteSupabase, desde: Date | null,
 
 export async function listarNotificaciones(supabase: ClienteSupabase, limite = 30) {
   return revisar(
-    await supabase.from("notificaciones").select("*").order("creado_en", { ascending: false }).limit(limite),
+    await supabase
+      .from("notificaciones")
+      .select("*")
+      .order("creado_en", { ascending: false })
+      .limit(limite),
   );
 }
 
@@ -90,10 +102,7 @@ export async function guardarSuscripcionPush(
 /** Rol del usuario en un grupo: dueno, editor, lector o null. */
 export async function rolEnGrupo(supabase: ClienteSupabase, grupoId: string) {
   return revisar(await supabase.rpc("rol_en_grupo", { p_grupo: grupoId })) as
-    | "dueno"
-    | "editor"
-    | "lector"
-    | null;
+    "dueno" | "editor" | "lector" | null;
 }
 
 /** Arma el árbol de grupos a partir de la lista plana. */

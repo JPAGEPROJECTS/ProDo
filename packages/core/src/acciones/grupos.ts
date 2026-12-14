@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { definirAccion, ErrorAccion, revisar, TIPOS_GRUPO, zColor, zId } from "../definicion";
+import {
+  definirAccion,
+  ErrorAccion,
+  revisar,
+  revisarQuiza,
+  TIPOS_GRUPO,
+  zColor,
+  zId,
+} from "../definicion";
 import { nuevoId } from "../utiles";
 
 export const listarGrupos = definirAccion({
@@ -9,7 +17,10 @@ export const listarGrupos = definirAccion({
     "Cada grupo trae su padre_id para armar el árbol. Úsala para encontrar el id de un grupo por su nombre.",
   soloLectura: true,
   entrada: z.object({
-    incluir_archivados: z.boolean().optional().describe("Incluir grupos archivados (por defecto no)"),
+    incluir_archivados: z
+      .boolean()
+      .optional()
+      .describe("Incluir grupos archivados (por defecto no)"),
   }),
   async ejecutar(args, { supabase }) {
     let q = supabase.from("grupos").select("*").order("posicion").order("creado_en");
@@ -25,7 +36,10 @@ export const crearGrupo = definirAccion({
     "Para crearlo dentro de otro, pasa padre_id (búscalo antes con listar_grupos).",
   entrada: z.object({
     nombre: z.string().min(1).describe("Nombre del grupo"),
-    tipo: z.enum(TIPOS_GRUPO).optional().describe("espacio, proyecto, lista o seccion (por defecto lista)"),
+    tipo: z
+      .enum(TIPOS_GRUPO)
+      .optional()
+      .describe("espacio, proyecto, lista o seccion (por defecto lista)"),
     padre_id: zId("el grupo padre").optional(),
     color: zColor.optional(),
     icono: z.string().max(8).optional().describe("Un emoji opcional"),
@@ -34,7 +48,11 @@ export const crearGrupo = definirAccion({
   async ejecutar(args, { supabase, usuarioId }) {
     const id = nuevoId();
     // Posición al final de sus hermanos
-    let q = supabase.from("grupos").select("posicion").order("posicion", { ascending: false }).limit(1);
+    let q = supabase
+      .from("grupos")
+      .select("posicion")
+      .order("posicion", { ascending: false })
+      .limit(1);
     q = args.padre_id ? q.eq("padre_id", args.padre_id) : q.is("padre_id", null);
     const ultimo = revisar(await q)[0];
     // Se inserta sin "returning": la política de SELECT consulta la fila y aún no la ve en la misma sentencia.
@@ -72,7 +90,7 @@ export const editarGrupo = definirAccion({
   async ejecutar({ id, ...cambios }, { supabase }) {
     if (Object.keys(cambios).length === 0) throw new ErrorAccion("No hay cambios que aplicar.");
     revisar(await supabase.from("grupos").update(cambios).eq("id", id));
-    const g = revisar(await supabase.from("grupos").select("*").eq("id", id).maybeSingle());
+    const g = revisarQuiza(await supabase.from("grupos").select("*").eq("id", id).maybeSingle());
     if (!g) throw new ErrorAccion("No encontré ese grupo o no tienes acceso.");
     return g;
   },
@@ -83,10 +101,18 @@ export const archivarGrupo = definirAccion({
   descripcion: "Archiva (o desarchiva con archivado=false) un grupo por id. No borra nada.",
   entrada: z.object({
     id: zId("el grupo"),
-    archivado: z.boolean().optional().describe("true para archivar (por defecto), false para restaurar"),
+    archivado: z
+      .boolean()
+      .optional()
+      .describe("true para archivar (por defecto), false para restaurar"),
   }),
   async ejecutar({ id, archivado }, { supabase }) {
-    revisar(await supabase.from("grupos").update({ archivado: archivado ?? true }).eq("id", id));
+    revisar(
+      await supabase
+        .from("grupos")
+        .update({ archivado: archivado ?? true })
+        .eq("id", id),
+    );
     return { id, archivado: archivado ?? true };
   },
 });

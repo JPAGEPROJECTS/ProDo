@@ -22,7 +22,11 @@ export const agregarBloques = definirAccion({
   }),
   async ejecutar({ tarea_id, bloques, despues_de }, { supabase }) {
     const existentes = revisar(
-      await supabase.from("bloques").select("id, posicion").eq("tarea_id", tarea_id).order("posicion"),
+      await supabase
+        .from("bloques")
+        .select("id, posicion")
+        .eq("tarea_id", tarea_id)
+        .order("posicion"),
     );
     const nuevos = bloques.map((b) => ({
       id: nuevoId(),
@@ -53,7 +57,12 @@ export const agregarBloques = definirAccion({
     // Solo se mueven los existentes que quedan después del punto de inserción
     const desplazar = existentes.slice(indice);
     for (const b of desplazar.reverse()) {
-      revisar(await supabase.from("bloques").update({ posicion: pos.get(b.id)! }).eq("id", b.id));
+      revisar(
+        await supabase
+          .from("bloques")
+          .update({ posicion: pos.get(b.id)! })
+          .eq("id", b.id),
+      );
     }
     revisar(await supabase.from("bloques").insert(nuevos));
     return revisar(

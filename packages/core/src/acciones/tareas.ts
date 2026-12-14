@@ -3,6 +3,7 @@ import {
   definirAccion,
   ErrorAccion,
   revisar,
+  revisarQuiza,
   zBloqueNuevo,
   zColor,
   zFecha,
@@ -23,7 +24,10 @@ export const buscarTareas = definirAccion({
   entrada: z.object({
     texto: z.string().optional().describe("Texto a buscar"),
     grupo_id: zId("el grupo").optional(),
-    incluir_subgrupos: z.boolean().optional().describe("Con grupo_id: incluir también tareas de sus subgrupos"),
+    incluir_subgrupos: z
+      .boolean()
+      .optional()
+      .describe("Con grupo_id: incluir también tareas de sus subgrupos"),
     sin_grupo: z.boolean().optional().describe("Solo tareas sueltas (sin grupo)"),
     etiqueta: z.string().optional().describe("Nombre o id de una etiqueta del usuario"),
     asignado_a: z.string().optional().describe('"yo", un correo o un id de usuario'),
@@ -31,9 +35,19 @@ export const buscarTareas = definirAccion({
       .enum(["pendientes", "completadas", "vencidas", "todas"])
       .optional()
       .describe("Por defecto: pendientes"),
-    vence_antes: zFecha.optional().describe("Solo tareas con fecha límite antes de esta fecha (ISO 8601)"),
-    vence_despues: zFecha.optional().describe("Solo tareas con fecha límite después de esta fecha (ISO 8601)"),
-    limite: z.number().int().min(1).max(200).optional().describe("Máximo de resultados (por defecto 50)"),
+    vence_antes: zFecha
+      .optional()
+      .describe("Solo tareas con fecha límite antes de esta fecha (ISO 8601)"),
+    vence_despues: zFecha
+      .optional()
+      .describe("Solo tareas con fecha límite después de esta fecha (ISO 8601)"),
+    limite: z
+      .number()
+      .int()
+      .min(1)
+      .max(200)
+      .optional()
+      .describe("Máximo de resultados (por defecto 50)"),
   }),
   async ejecutar(a, { supabase, usuarioId }) {
     let q = supabase.from("tareas").select(SELECT_TAREA);
@@ -81,13 +95,15 @@ export const buscarTareas = definirAccion({
       );
     }
     if (a.asignado_a) {
-      const quien = a.asignado_a === "yo" ? usuarioId : await resolverUsuario(supabase, a.asignado_a);
+      const quien =
+        a.asignado_a === "yo" ? usuarioId : await resolverUsuario(supabase, a.asignado_a);
       q = q.eq("asignado_a", quien);
     }
     const estado = a.estado ?? "pendientes";
     if (estado === "pendientes") q = q.eq("completada", false);
     if (estado === "completadas") q = q.eq("completada", true);
-    if (estado === "vencidas") q = q.eq("completada", false).lt("fecha_limite", new Date().toISOString());
+    if (estado === "vencidas")
+      q = q.eq("completada", false).lt("fecha_limite", new Date().toISOString());
     if (a.vence_antes) q = q.lt("fecha_limite", new Date(a.vence_antes).toISOString());
     if (a.vence_despues) q = q.gte("fecha_limite", new Date(a.vence_despues).toISOString());
 
@@ -116,7 +132,9 @@ export const verTarea = definirAccion({
   soloLectura: true,
   entrada: z.object({ id: zId("la tarea") }),
   async ejecutar({ id }, { supabase }) {
-    const tarea = revisar(await supabase.from("tareas").select(SELECT_TAREA).eq("id", id).maybeSingle());
+    const tarea = revisarQuiza(
+      await supabase.from("tareas").select(SELECT_TAREA).eq("id", id).maybeSingle(),
+    );
     if (!tarea) throw new ErrorAccion("No encontré esa tarea o no tienes acceso.");
     const [bloques, rol, etiquetas] = await Promise.all([
       supabase.from("bloques").select("*").eq("tarea_id", id).order("posicion"),
@@ -155,7 +173,9 @@ export const crearTarea = definirAccion({
     const asignado = a.asignado_a ? await resolverUsuario(supabase, a.asignado_a) : null;
     // Al principio de la lista
     let q = supabase.from("tareas").select("posicion").order("posicion").limit(1);
-    q = a.grupo_id ? q.eq("grupo_id", a.grupo_id) : q.is("grupo_id", null).eq("dueno_id", usuarioId);
+    q = a.grupo_id
+      ? q.eq("grupo_id", a.grupo_id)
+      : q.is("grupo_id", null).eq("dueno_id", usuarioId);
     const primero = revisar(await q)[0];
     revisar(
       await supabase.from("tareas").insert({
@@ -204,7 +224,10 @@ export const editarTarea = definirAccion({
     completada: z.boolean().optional(),
   }),
   async ejecutar({ id, ...c }, { supabase }) {
-    const cambios: Record<string, unknown> = { ...c, actualizado_en: new Date().toISOString() };
+    const cambios: typeof c & { actualizado_en: string } = {
+      ...c,
+      actualizado_en: new Date().toISOString(),
+    };
     if (c.fecha_limite) cambios.fecha_limite = new Date(c.fecha_limite).toISOString();
     if (c.recordatorio) cambios.recordatorio = new Date(c.recordatorio).toISOString();
     const r = revisar(await supabase.from("tareas").update(cambios).eq("id", id).select("id"));
@@ -261,7 +284,9 @@ export const moverTarea = definirAccion({
     if (grupo_id !== undefined) cambios.grupo_id = grupo_id;
     if (posicion !== undefined) cambios.posicion = posicion;
     if (Object.keys(cambios).length === 0) throw new ErrorAccion("Indica grupo_id o posicion.");
-    const r = revisar(await supabase.from("tareas").update(cambios).eq("id", id).select("id, grupo_id, posicion"));
+    const r = revisar(
+      await supabase.from("tareas").update(cambios).eq("id", id).select("id, grupo_id, posicion"),
+    );
     if (r.length === 0) throw new ErrorAccion("No encontré esa tarea o no puedes moverla.");
     return r[0];
   },
@@ -273,12 +298,19 @@ export const asignarTarea = definirAccion({
     "Asigna una tarea a una persona (por correo o id) que ya tenga acceso a ella; null la desasigna. La persona recibe una notificación.",
   entrada: z.object({
     tarea_id: zId("la tarea"),
-    usuario: z.string().nullable().describe("Correo o id del usuario; null para quitar la asignación"),
+    usuario: z
+      .string()
+      .nullable()
+      .describe("Correo o id del usuario; null para quitar la asignación"),
   }),
   async ejecutar({ tarea_id, usuario }, { supabase }) {
     const quien = usuario ? await resolverUsuario(supabase, usuario) : null;
     const r = revisar(
-      await supabase.from("tareas").update({ asignado_a: quien }).eq("id", tarea_id).select("id, asignado_a"),
+      await supabase
+        .from("tareas")
+        .update({ asignado_a: quien })
+        .eq("id", tarea_id)
+        .select("id, asignado_a"),
     );
     if (r.length === 0) throw new ErrorAccion("No encontré esa tarea o no puedes editarla.");
     return r[0];

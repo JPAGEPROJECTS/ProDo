@@ -1,4 +1,4 @@
-import { ErrorAccion, revisar, type ClienteSupabase } from "./definicion";
+import { ErrorAccion, revisar, revisarQuiza, type ClienteSupabase } from "./definicion";
 
 export function nuevoId(): string {
   return globalThis.crypto.randomUUID();
@@ -10,7 +10,7 @@ const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function resolverUsuario(supabase: ClienteSupabase, quien: string): Promise<string> {
   const valor = quien.trim();
   if (ES_UUID.test(valor)) return valor;
-  const perfil = revisar(
+  const perfil = revisarQuiza(
     await supabase.from("perfiles").select("id").eq("correo", valor.toLowerCase()).maybeSingle(),
   );
   if (!perfil) {

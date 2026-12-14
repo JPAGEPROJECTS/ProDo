@@ -39,8 +39,11 @@ export class ErrorAccion extends Error {
   }
 }
 
-/** Convierte errores de PostgREST en errores legibles. */
-export function revisar<T>(r: { data: T; error: { message: string; code?: string } | null }): T {
+type ErrorPg = { message: string; code?: string } | null;
+type Respuesta = { data: unknown; error: ErrorPg };
+
+/** Convierte errores de PostgREST en errores legibles y devuelve los datos. */
+export function revisar<R extends Respuesta>(r: R): NonNullable<R["data"]> {
   if (r.error) {
     const m = r.error.message ?? "Error desconocido";
     if (r.error.code === "42501" || /row-level security/i.test(m)) {
@@ -48,7 +51,13 @@ export function revisar<T>(r: { data: T; error: { message: string; code?: string
     }
     throw new ErrorAccion(m);
   }
-  return r.data;
+  return r.data as NonNullable<R["data"]>;
+}
+
+/** Igual que revisar, para consultas que pueden no encontrar nada (maybeSingle). */
+export function revisarQuiza<R extends Respuesta>(r: R): NonNullable<R["data"]> | null {
+  if (r.error) revisar(r);
+  return (r.data ?? null) as NonNullable<R["data"]> | null;
 }
 
 export const COLORES = [
@@ -76,7 +85,9 @@ export const ROLES = ["lector", "editor"] as const;
 export const zId = (que: string) => z.guid().describe(`id (uuid) de ${que}`);
 export const zColor = z
   .enum(COLORES)
-  .describe("Color de la paleta fija: ninguno, rojo, naranja, amarillo, verde, azul, morado, rosado o gris");
+  .describe(
+    "Color de la paleta fija: ninguno, rojo, naranja, amarillo, verde, azul, morado, rosado o gris",
+  );
 export const zFecha = z
   .string()
   .refine((s) => !Number.isNaN(Date.parse(s)), "Fecha inválida")

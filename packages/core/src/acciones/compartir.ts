@@ -1,5 +1,13 @@
 import { z } from "zod";
-import { definirAccion, ErrorAccion, revisar, ROLES, zColor, zId } from "../definicion";
+import {
+  definirAccion,
+  ErrorAccion,
+  revisar,
+  revisarQuiza,
+  ROLES,
+  zColor,
+  zId,
+} from "../definicion";
 import { resolverUsuario } from "../utiles";
 
 const zDestino = {
@@ -35,7 +43,7 @@ export const compartir = definirAccion({
     // ¿Ya existe? Entonces solo cambia el rol (no se vuelve a notificar)
     let q = supabase.from("compartidos").select("id").eq("usuario_id", usuario_id);
     q = a.grupo_id ? q.eq("grupo_id", a.grupo_id) : q.eq("tarea_id", a.tarea_id!);
-    const previo = revisar(await q.maybeSingle());
+    const previo = revisarQuiza(await q.maybeSingle());
     if (previo) {
       revisar(await supabase.from("compartidos").update({ rol: fila.rol }).eq("id", previo.id));
     } else {
@@ -61,7 +69,8 @@ export const dejarDeCompartir = definirAccion({
     let q = supabase.from("compartidos").delete().eq("usuario_id", usuario_id);
     q = a.grupo_id ? q.eq("grupo_id", a.grupo_id) : q.eq("tarea_id", a.tarea_id!);
     const r = revisar(await q.select("id"));
-    if (r.length === 0) throw new ErrorAccion("No estaba compartido con esa persona, o no eres el dueño.");
+    if (r.length === 0)
+      throw new ErrorAccion("No estaba compartido con esa persona, o no eres el dueño.");
     return { quitado: usuario_id };
   },
 });
@@ -114,7 +123,7 @@ export const etiquetarTarea = definirAccion({
   }),
   async ejecutar({ tarea_id, etiqueta, color }, { supabase, usuarioId }) {
     const nombre = etiqueta.replace(/^#/, "").trim();
-    let e = revisar(
+    let e = revisarQuiza(
       await supabase.from("etiquetas").select("*").eq("nombre", nombre).maybeSingle(),
     );
     if (!e) {
@@ -129,7 +138,10 @@ export const etiquetarTarea = definirAccion({
     revisar(
       await supabase
         .from("tarea_etiquetas")
-        .upsert({ tarea_id, etiqueta_id: e.id }, { onConflict: "tarea_id,etiqueta_id", ignoreDuplicates: true }),
+        .upsert(
+          { tarea_id, etiqueta_id: e.id },
+          { onConflict: "tarea_id,etiqueta_id", ignoreDuplicates: true },
+        ),
     );
     return { tarea_id, etiqueta: e };
   },
@@ -144,7 +156,7 @@ export const quitarEtiqueta = definirAccion({
   }),
   async ejecutar({ tarea_id, etiqueta }, { supabase }) {
     const valor = etiqueta.replace(/^#/, "").trim();
-    const e = revisar(
+    const e = revisarQuiza(
       await supabase
         .from("etiquetas")
         .select("id")
@@ -153,7 +165,11 @@ export const quitarEtiqueta = definirAccion({
     );
     if (!e) throw new ErrorAccion("No tienes una etiqueta con ese nombre.");
     revisar(
-      await supabase.from("tarea_etiquetas").delete().eq("tarea_id", tarea_id).eq("etiqueta_id", e.id),
+      await supabase
+        .from("tarea_etiquetas")
+        .delete()
+        .eq("tarea_id", tarea_id)
+        .eq("etiqueta_id", e.id),
     );
     return { tarea_id, quitada: e.id };
   },

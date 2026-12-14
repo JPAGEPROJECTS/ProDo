@@ -48,7 +48,11 @@ export const INSTRUCCIONES_IA = [
 ].join("\n");
 
 /** Valida los argumentos con Zod y ejecuta la acción. */
-export async function ejecutarAccion(nombre: string, args: unknown, ctx: Contexto): Promise<unknown> {
+export async function ejecutarAccion(
+  nombre: string,
+  args: unknown,
+  ctx: Contexto,
+): Promise<unknown> {
   const accion = ACCIONES_POR_NOMBRE.get(nombre);
   if (!accion) throw new ErrorAccion(`No existe la acción ${nombre}.`);
   const r = accion.entrada.safeParse(args ?? {});
