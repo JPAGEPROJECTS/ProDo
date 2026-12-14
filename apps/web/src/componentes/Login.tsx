@@ -1,10 +1,12 @@
 "use client";
 import { App as AppNativa } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
+import { Mail } from "lucide-react";
 import { useEffect, useState } from "react";
 import { esNativo, URL_RETORNO_NATIVO } from "@/lib/plataforma";
 import { supabase } from "@/lib/supabase";
 import { ConfigServidor } from "./ConfigServidor";
+import { Logo } from "./ui";
 
 export function Login() {
   const [correo, setCorreo] = useState("");
@@ -84,22 +86,25 @@ export function Login() {
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mb-2 text-5xl">✅</div>
-          <h1 className="text-3xl font-bold">ProDo</h1>
-          <p className="text-zinc-500">Tareas en equipo, también con IA</p>
+        <div className="mb-10">
+          <Logo tam={48} />
+          <h1 className="titulo-display mt-6 text-[40px] leading-none">ProDo</h1>
+          <p className="mt-2 text-[15px] text-muted">Tareas en equipo, también con IA.</p>
         </div>
 
-        <button
-          className="boton-suave w-full border border-zinc-300 dark:border-zinc-700"
-          onClick={conGoogle}
-        >
-          <span className="font-bold text-blue-600">G</span> Continuar con Google
+        <button className="boton-suave h-[50px] w-full border border-line-2" onClick={conGoogle}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
+            <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6a5.1 5.1 0 0 1-2.2 3.3v2.8h3.6c2.1-1.9 3.2-4.8 3.2-8.2z" />
+            <path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.9A11 11 0 0 0 12 23z" />
+            <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 9.9l3.7-2.8z" />
+            <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.6l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9C6.7 7.3 9.1 5.4 12 5.4z" />
+          </svg>
+          Continuar con Google
         </button>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
-          <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" /> o con tu correo
-          <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+        <div className="etiqueta-seccion my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-line" /> o con tu correo
+          <div className="h-px flex-1 bg-line" />
         </div>
 
         {!enviado ? (
@@ -113,13 +118,14 @@ export function Login() {
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
             />
-            <button className="boton-primario" disabled={ocupado}>
+            <button className="boton-primario h-[50px]" disabled={ocupado}>
+              <Mail size={18} strokeWidth={2} />
               {ocupado ? "Enviando…" : "Enviarme un enlace mágico"}
             </button>
           </form>
         ) : (
           <form onSubmit={verificarCodigo} className="flex flex-col gap-3">
-            <p className="text-sm">
+            <p className="text-sm leading-relaxed text-text-2">
               Te enviamos un correo a <b>{correo}</b>. Ábrelo en este dispositivo y toca el enlace:
               te trae de vuelta a ProDo. Si el correo trae un código, escríbelo aquí.
             </p>
@@ -131,23 +137,23 @@ export function Login() {
               value={codigo}
               onChange={(e) => setCodigo(e.target.value)}
             />
-            <button className="boton-primario" disabled={ocupado || codigo.length < 6}>
+            <button className="boton-primario h-[50px]" disabled={ocupado || codigo.length < 6}>
               Entrar con el código
             </button>
             <button
               type="button"
-              className="text-sm text-zinc-500 underline"
+              className="min-h-11 text-sm text-muted underline"
               onClick={() => setEnviado(false)}
             >
               Usar otro correo
             </button>
           </form>
         )}
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-sm text-danger">{error}</p>}
 
         {esNativo() && (
           <button
-            className="mt-8 w-full text-xs text-zinc-400 underline"
+            className="mt-8 min-h-11 w-full text-xs text-muted underline"
             onClick={() => setConfig(true)}
           >
             Cambiar servidor

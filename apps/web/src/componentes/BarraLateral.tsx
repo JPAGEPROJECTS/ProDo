@@ -13,24 +13,47 @@ import {
 } from "@dnd-kit/core";
 import { armarArbol, type Grupo, type NodoGrupo } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Hash,
+  Inbox,
+  ListChecks,
+  MoreHorizontal,
+  Plus,
+  SlidersHorizontal,
+  Sun,
+  UserCheck,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { COLOR } from "@/lib/colores";
-import { claves, useAccion, useEtiquetas, useGrupos } from "@/lib/datos";
+import { claves, useAccion, useEtiquetas, useGrupos, usePerfil } from "@/lib/datos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
-import { Ajustes } from "./Ajustes";
+import { useSesion } from "@/lib/sesion";
 import { DialogoGrupo } from "./DialogoGrupo";
+import { Avatar, Logo } from "./ui";
 
 type Zona = "antes" | "dentro" | "despues";
 
-const VISTAS: { id: Vista; nombre: string; icono: string }[] = [
-  { id: "hoy", nombre: "Hoy", icono: "📅" },
-  { id: "proximas", nombre: "Próximas", icono: "🗓️" },
-  { id: "asignadas", nombre: "Asignadas a mí", icono: "👤" },
-  { id: "bandeja", nombre: "Sin grupo", icono: "📥" },
-  { id: "todas", nombre: "Todas las pendientes", icono: "📋" },
+const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
+  { id: "hoy", nombre: "Hoy", Icono: Sun },
+  { id: "proximas", nombre: "Próximas", Icono: CalendarDays },
+  { id: "asignadas", nombre: "Asignadas a mí", Icono: UserCheck },
+  { id: "bandeja", nombre: "Sin grupo", Icono: Inbox },
+  { id: "todas", nombre: "Todas las pendientes", Icono: ListChecks },
 ];
 
-export function BarraLateral() {
+const fila =
+  "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium transition duration-150";
+const filaOff = "text-text-2 hover:bg-surface-2";
+const filaOn = "bg-surface-2 text-text";
+
+export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
+  const { sesion } = useSesion();
+  const { data: perfil } = usePerfil();
+  const correo = sesion?.user.email ?? "";
+  const nombre = perfil?.nombre || correo.split("@")[0];
   const ruta = useRuta();
   const { data: grupos = [] } = useGrupos();
   const { data: etiquetas = [] } = useEtiquetas();
@@ -38,7 +61,6 @@ export function BarraLateral() {
   const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
   const [editando, setEditando] = useState<Grupo | "nuevo" | null>(null);
   const [padreNuevo, setPadreNuevo] = useState<string | null>(null);
-  const [ajustes, setAjustes] = useState(false);
   const [destino, setDestino] = useState<{ id: string; zona: Zona } | null>(null);
   const accion = useAccion();
   const qc = useQueryClient();
@@ -107,39 +129,57 @@ export function BarraLateral() {
   }
 
   return (
-    <nav className="flex h-full flex-col">
-      <div className="flex items-center gap-2 px-4 py-3">
-        <span className="text-xl">✅</span>
-        <span className="text-lg font-bold">ProDo</span>
+    <nav className="flex h-full flex-col" aria-label="Navegación">
+      <div className="flex items-center gap-2.5 px-5 pt-3 pb-[18px]">
+        <Logo />
+        <b className="text-xl font-bold tracking-[-0.02em]">ProDo</b>
       </div>
-      <div className="flex-1 overflow-y-auto px-2 pb-4">
-        {VISTAS.map((v) => (
-          <button
-            key={v.id}
-            onClick={() => navegar({ vista: v.id })}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${
-              ruta.vista === v.id
-                ? "bg-indigo-100 font-medium text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100"
-                : "hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
-            }`}
-          >
-            <span>{v.icono}</span> {v.nombre}
-          </button>
-        ))}
+      <button
+        className="tarjeta mx-3 mb-3.5 flex items-center gap-[11px] p-3 text-left transition hover:border-line-2"
+        onClick={onAjustes}
+        aria-label="Tu cuenta y ajustes"
+      >
+        <Avatar texto={nombre || correo} />
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold">{nombre}</span>
+          <span className="block truncate text-xs text-muted">{correo}</span>
+        </span>
+      </button>
+      <div className="flex-1 overflow-y-auto px-2.5 pb-4">
+        <div className="flex flex-col gap-0.5">
+          {VISTAS.map((v) => {
+            const activo = ruta.vista === v.id;
+            return (
+              <button
+                key={v.id}
+                onClick={() => navegar({ vista: v.id })}
+                aria-current={activo ? "page" : undefined}
+                className={`${fila} ${activo ? filaOn : filaOff}`}
+              >
+                <v.Icono
+                  size={20}
+                  strokeWidth={1.8}
+                  className={activo ? "text-accent-text" : "text-muted"}
+                />
+                {v.nombre}
+              </button>
+            );
+          })}
+        </div>
 
-        <div className="mt-5 mb-1 flex items-center justify-between px-3">
-          <span className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-            Grupos
-          </span>
+        <div className="flex items-center justify-between px-3 pt-[22px] pb-2">
+          <span className="etiqueta-seccion">Grupos</span>
           <button
-            className="rounded px-2 text-lg text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
+            className="-my-2 -mr-2 grid h-11 w-11 place-items-center"
             aria-label="Nuevo grupo"
             onClick={() => {
               setPadreNuevo(null);
               setEditando("nuevo");
             }}
           >
-            +
+            <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-2 text-text-2">
+              <Plus size={14} strokeWidth={2} />
+            </span>
           </button>
         </div>
         <DndContext
@@ -149,9 +189,6 @@ export function BarraLateral() {
           onDragEnd={soltar}
           onDragCancel={() => setDestino(null)}
         >
-          {arbol.length === 0 && (
-            <p className="px-3 py-2 text-sm text-zinc-500">Crea tu primer grupo con +</p>
-          )}
           {arbol.map((n) => (
             <FilaGrupo
               key={n.id}
@@ -169,34 +206,49 @@ export function BarraLateral() {
             />
           ))}
         </DndContext>
+        <button
+          className={`${fila} mt-1.5 border border-dashed border-line-2 text-muted hover:text-text-2`}
+          onClick={() => {
+            setPadreNuevo(null);
+            setEditando("nuevo");
+          }}
+        >
+          <Plus size={16} strokeWidth={2} />
+          Nuevo grupo
+        </button>
 
         {etiquetas.length > 0 && (
           <>
-            <div className="mt-5 mb-1 px-3 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-              Etiquetas
-            </div>
-            {etiquetas.map((e) => (
-              <button
-                key={e.id}
-                onClick={() => navegar({ etiqueta: e.id })}
-                className={`flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm ${
-                  ruta.etiqueta === e.id
-                    ? "bg-indigo-100 dark:bg-indigo-950"
-                    : "hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
-                }`}
-              >
-                <span className={`h-2.5 w-2.5 rounded-full ${COLOR[e.color].punto}`} /> #{e.nombre}
-              </button>
-            ))}
+            <div className="etiqueta-seccion px-3 pt-[22px] pb-2">Etiquetas</div>
+            {etiquetas.map((e) => {
+              const activo = ruta.etiqueta === e.id;
+              return (
+                <button
+                  key={e.id}
+                  onClick={() => navegar({ etiqueta: e.id })}
+                  aria-current={activo ? "page" : undefined}
+                  className={`${fila} ${activo ? filaOn : filaOff}`}
+                >
+                  <Hash
+                    size={16}
+                    strokeWidth={2}
+                    className="mx-0.5"
+                    style={{ color: e.color === "ninguno" ? "var(--muted)" : COLOR[e.color].css }}
+                  />
+                  {e.nombre}
+                </button>
+              );
+            })}
           </>
         )}
       </div>
-      <div className="border-t border-zinc-200 p-2 dark:border-zinc-800">
-        <button
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
-          onClick={() => setAjustes(true)}
-        >
-          ⚙️ Ajustes
+      <div
+        className="border-t border-line px-2.5 pt-3"
+        style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
+      >
+        <button className={`${fila} ${filaOff}`} onClick={onAjustes}>
+          <SlidersHorizontal size={20} strokeWidth={1.8} className="text-muted" />
+          Ajustes
         </button>
       </div>
       {editando && (
@@ -206,7 +258,6 @@ export function BarraLateral() {
           onCerrar={() => setEditando(null)}
         />
       )}
-      {ajustes && <Ajustes onCerrar={() => setAjustes(false)} />}
     </nav>
   );
 }
@@ -228,6 +279,7 @@ function FilaGrupo(props: {
   const marca = destino?.id === nodo.id ? destino.zona : null;
   const { hijos, ...grupo } = nodo;
 
+  const activa = activo === nodo.id;
   return (
     <div className={arrastre.isDragging ? "opacity-40" : ""}>
       <div
@@ -235,47 +287,65 @@ function FilaGrupo(props: {
           arrastre.setNodeRef(el);
           soltar.setNodeRef(el);
         }}
-        className={`group relative flex items-center rounded-lg text-sm ${
-          activo === nodo.id
-            ? "bg-indigo-100 font-medium dark:bg-indigo-950"
-            : "hover:bg-zinc-200/60 dark:hover:bg-zinc-800"
-        } ${marca === "dentro" ? "ring-2 ring-indigo-500" : ""}`}
-        style={{ paddingLeft: 4 + nivel * 14 }}
+        className={`group relative flex min-h-11 items-center rounded-xl text-[15px] font-medium transition duration-150 ${
+          activa ? "bg-surface-2 text-text" : "text-text-2 hover:bg-surface-2"
+        } ${marca === "dentro" ? "ring-2 ring-accent" : ""}`}
+        style={{ paddingLeft: nivel * 16 }}
       >
-        {marca === "antes" && <div className="absolute inset-x-2 -top-px h-0.5 bg-indigo-500" />}
-        {marca === "despues" && (
-          <div className="absolute inset-x-2 -bottom-px h-0.5 bg-indigo-500" />
-        )}
+        {marca === "antes" && <div className="absolute inset-x-2 -top-px h-0.5 bg-accent" />}
+        {marca === "despues" && <div className="absolute inset-x-2 -bottom-px h-0.5 bg-accent" />}
         <button
-          className={`w-6 text-xs text-zinc-400 ${hijos.length ? "" : "invisible"}`}
+          className={`grid h-11 w-7 shrink-0 place-items-center text-muted ${hijos.length ? "" : "pointer-events-none"}`}
           onClick={() => props.alternar(nodo.id)}
-          aria-label={abierto ? "Contraer" : "Expandir"}
+          aria-label={hijos.length ? (abierto ? "Contraer" : "Expandir") : undefined}
+          tabIndex={hijos.length ? 0 : -1}
         >
-          {abierto ? "▾" : "▸"}
+          {hijos.length > 0 ? (
+            abierto ? (
+              <ChevronDown size={14} strokeWidth={2} />
+            ) : (
+              <ChevronRight size={14} strokeWidth={2} />
+            )
+          ) : (
+            <span
+              className="h-2.5 w-2.5 rounded-[3px]"
+              style={{
+                background: nodo.color === "ninguno" ? "var(--muted)" : COLOR[nodo.color].css,
+              }}
+            />
+          )}
         </button>
         <button
-          className="flex min-w-0 flex-1 items-center gap-2 py-1.5 text-left touch-none"
+          className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-2 pl-1.5 text-left"
           {...arrastre.listeners}
           {...arrastre.attributes}
           onClick={() => navegar({ grupo: nodo.id })}
+          aria-current={activa ? "page" : undefined}
         >
-          <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${COLOR[nodo.color].punto}`} />
+          {hijos.length > 0 && (
+            <span
+              className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+              style={{
+                background: nodo.color === "ninguno" ? "var(--muted)" : COLOR[nodo.color].css,
+              }}
+            />
+          )}
           {nodo.icono && <span>{nodo.icono}</span>}
           <span className="truncate">{nodo.nombre}</span>
         </button>
         <button
-          className="px-1.5 text-zinc-400 opacity-100 hover:text-zinc-700 lg:opacity-0 lg:group-hover:opacity-100"
-          aria-label="Nuevo subgrupo"
+          className="grid h-11 w-9 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+          aria-label={`Nuevo subgrupo en ${nodo.nombre}`}
           onClick={() => props.onNuevoHijo(nodo.id)}
         >
-          +
+          <Plus size={16} strokeWidth={1.8} />
         </button>
         <button
-          className="px-1.5 text-zinc-400 opacity-100 hover:text-zinc-700 lg:opacity-0 lg:group-hover:opacity-100"
-          aria-label="Editar grupo"
+          className="grid h-11 w-9 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
+          aria-label={`Editar ${nodo.nombre}`}
           onClick={() => props.onEditar(grupo)}
         >
-          ⋯
+          <MoreHorizontal size={18} strokeWidth={1.8} />
         </button>
       </div>
       {abierto && hijos.map((h) => <FilaGrupo key={h.id} {...props} nodo={h} nivel={nivel + 1} />)}

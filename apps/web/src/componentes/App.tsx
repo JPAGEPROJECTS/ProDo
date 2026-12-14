@@ -1,17 +1,19 @@
 "use client";
+import { Bell, CalendarDays, Inbox, ListChecks, Menu, Sparkles, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 import { leerConfig } from "@/lib/config";
-import { useGrupos, useTiempoRealGeneral } from "@/lib/datos";
-import { useRuta } from "@/lib/ruta";
+import { useNotificaciones, useTiempoRealGeneral } from "@/lib/datos";
+import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { ProveedorSesion, useSesion } from "@/lib/sesion";
+import { Ajustes } from "./Ajustes";
 import { BarraLateral } from "./BarraLateral";
-import { Campanita } from "./Campanita";
 import { Chat } from "./Chat";
 import { ConfigServidor } from "./ConfigServidor";
 import { EditorTarea } from "./EditorTarea";
 import { ListaTareas } from "./ListaTareas";
 import { Login } from "./Login";
-import { navegar } from "@/lib/ruta";
+import { Notificaciones } from "./Notificaciones";
+import { Logo } from "./ui";
 
 export default function App() {
   const [configurado] = useState(() => Boolean(leerConfig()));
@@ -27,81 +29,136 @@ function Puerta() {
   const { cargando, sesion } = useSesion();
   if (cargando) {
     return (
-      <div className="flex min-h-dvh items-center justify-center text-zinc-400">Cargando…</div>
+      <div className="flex min-h-dvh items-center justify-center">
+        <div className="animate-pulse">
+          <Logo tam={44} />
+        </div>
+      </div>
     );
   }
   return sesion ? <Principal /> : <Login />;
 }
 
+type Pagina = "notificaciones" | "ajustes" | null;
+
+const NAV: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
+  { id: "hoy", nombre: "Hoy", Icono: Sun },
+  { id: "proximas", nombre: "Próximas", Icono: CalendarDays },
+  { id: "bandeja", nombre: "Bandeja", Icono: Inbox },
+  { id: "todas", nombre: "Todas", Icono: ListChecks },
+];
+
 function Principal() {
   const ruta = useRuta();
   const [menu, setMenu] = useState(false);
-  const { data: grupos } = useGrupos();
+  const [pagina, setPagina] = useState<Pagina>(null);
+  const { data: notificaciones = [] } = useNotificaciones();
+  const sinLeer = notificaciones.filter((n) => !n.leida).length;
   useTiempoRealGeneral();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);
 
-  const grupo = grupos?.find((g) => g.id === ruta.grupo);
-  const titulo = grupo
-    ? `${grupo.icono ?? ""} ${grupo.nombre}`.trim()
-    : ruta.etiqueta
-      ? "Etiqueta"
-      : {
-          hoy: "Hoy",
-          proximas: "Próximas",
-          asignadas: "Asignadas a mí",
-          bandeja: "Sin grupo",
-          todas: "Todas",
-        }[ruta.vista ?? "hoy"];
+  function botonNav(v: (typeof NAV)[number]) {
+    const activo = ruta.vista === v.id;
+    return (
+      <button
+        onClick={() => navegar({ vista: v.id })}
+        aria-current={activo ? "page" : undefined}
+        className={`flex min-h-11 w-16 flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium transition duration-150 ${
+          activo ? "text-text" : "text-muted"
+        }`}
+      >
+        <v.Icono size={20} strokeWidth={1.8} className={activo ? "text-accent-text" : ""} />
+        {v.nombre}
+      </button>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden">
       {/* Barra lateral: fija en escritorio, cajón en el celular */}
       <div
-        className={`fixed inset-0 z-30 bg-black/40 lg:hidden ${menu ? "" : "hidden"}`}
+        className={`fixed inset-0 z-30 bg-[var(--scrim)] lg:hidden ${menu ? "animar-aparecer" : "hidden"}`}
         onClick={() => setMenu(false)}
       />
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 transform border-r border-zinc-200 bg-zinc-50 transition-transform lg:static lg:translate-x-0 dark:border-zinc-800 dark:bg-zinc-900 ${
+        className={`fixed inset-y-0 left-0 z-40 w-[316px] max-w-[86vw] transform border-r border-line bg-drawer transition-transform duration-200 lg:static lg:w-[292px] lg:translate-x-0 ${
           menu ? "translate-x-0" : "-translate-x-full"
         }`}
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
-        <BarraLateral />
+        <BarraLateral onAjustes={() => setPagina("ajustes")} />
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-1 border-b border-zinc-200 px-2 py-1 dark:border-zinc-800">
-          <button className="boton-icono lg:hidden" aria-label="Menú" onClick={() => setMenu(true)}>
-            ☰
+      <main className="relative flex min-w-0 flex-1 flex-col">
+        <header className="flex h-[58px] shrink-0 items-center justify-between px-4 pt-1.5">
+          <button className="boton-icono lg:invisible" aria-label="Menú" onClick={() => setMenu(true)}>
+            <Menu size={20} strokeWidth={1.8} />
           </button>
-          <h1 className="min-w-0 flex-1 truncate px-2 text-lg font-semibold">{titulo}</h1>
-          <button
-            className="boton-icono"
-            aria-label="Chat con IA"
-            title="Asistente (Gemini)"
-            onClick={() => navegar({ chat: !ruta.chat })}
-          >
-            ✨
-          </button>
-          <Campanita />
+          <div className="flex gap-1">
+            <button
+              className="boton-icono hidden lg:inline-grid"
+              aria-label="Asistente"
+              title="Asistente (Gemini)"
+              onClick={() => navegar({ chat: !ruta.chat })}
+            >
+              <Sparkles size={20} strokeWidth={1.8} />
+            </button>
+            <button
+              className="boton-icono"
+              aria-label={`Notificaciones (${sinLeer} sin leer)`}
+              onClick={() => setPagina("notificaciones")}
+            >
+              <Bell size={20} strokeWidth={1.8} />
+              {sinLeer > 0 && (
+                <span className="absolute top-[11px] right-[11px] h-[7px] w-[7px] rounded-full bg-accent shadow-[0_0_0_2px_var(--bg)]" />
+              )}
+            </button>
+          </div>
         </header>
+
         <div className="flex min-h-0 flex-1">
           <section
-            className={`min-w-0 flex-1 overflow-y-auto ${ruta.tarea ? "hidden md:block" : ""}`}
+            className={`min-w-0 flex-1 overflow-y-auto pb-32 lg:pb-10 ${ruta.tarea ? "hidden md:block" : ""}`}
           >
             <ListaTareas ruta={ruta} />
           </section>
           {ruta.tarea && (
-            <section className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-white md:static md:z-auto md:w-[min(560px,55%)] md:border-l md:border-zinc-200 dark:bg-zinc-950 md:dark:border-zinc-800">
+            <section className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-bg md:static md:z-auto md:w-[min(560px,55%)] md:border-l md:border-line">
               <EditorTarea key={ruta.tarea} id={ruta.tarea} />
             </section>
           )}
         </div>
+
+        {/* Barra inferior (celular) */}
+        {!ruta.tarea && (
+          <>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bg from-60% to-transparent lg:hidden" />
+            <nav
+              className="absolute inset-x-3.5 z-10 flex h-[62px] items-center justify-around rounded-[22px] border border-line-2 bg-[var(--nav)] px-1.5 backdrop-blur-md lg:hidden"
+              style={{ bottom: "max(16px, env(safe-area-inset-bottom))" }}
+              aria-label="Vistas"
+            >
+              {botonNav(NAV[0])}
+              {botonNav(NAV[1])}
+              <button
+                className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_20px_color-mix(in_srgb,var(--accent)_25%,transparent)] transition duration-150 active:scale-95"
+                aria-label="Asistente"
+                onClick={() => navegar({ chat: true })}
+              >
+                <Sparkles size={22} strokeWidth={2} />
+              </button>
+              {botonNav(NAV[2])}
+              {botonNav(NAV[3])}
+            </nav>
+          </>
+        )}
       </main>
 
       {ruta.chat && <Chat />}
+      {pagina === "notificaciones" && <Notificaciones onCerrar={() => setPagina(null)} />}
+      {pagina === "ajustes" && <Ajustes onCerrar={() => setPagina(null)} />}
     </div>
   );
 }

@@ -2,8 +2,105 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* =========================================================
+   ProDo · tokens "tinta y lima"
+   Claro: papel cálido con tinta. Oscuro: tinta con lima.
+   ========================================================= */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
+  --bg: #f6f6f1;
+  --surface: #ffffff;
+  --surface-2: #efefe8;
+  --surface-3: #e5e5dc;
+  --line: #e3e3da;
+  --line-2: #d3d3c8;
+  --text: #16161a;
+  --text-2: #3f3f46;
+  --muted: #6c6c66;
+  --accent: #d4f25a;
+  --accent-ink: #16180b;
+  /* Lima como texto sobre fondo claro no da contraste: se usa un oliva */
+  --accent-text: #4d6400;
+  --accent-soft: rgba(132, 168, 0, 0.14);
+  --accent-line: rgba(100, 130, 0, 0.35);
+  --danger: #d23b2e;
+  --overdue: #c2410c;
+  --overdue-soft: rgba(234, 88, 12, 0.1);
+  --scrim: rgba(20, 20, 16, 0.4);
+  --drawer: #fbfbf7;
+  --sheet: #ffffff;
+  --nav: rgba(255, 255, 255, 0.92);
+
+  /* Colores de grupo / etiqueta / tarea */
+  --c-violet: #7c5ce0;
+  --c-sky: #1f8fe0;
+  --c-coral: #e0573a;
+  --c-amber: #d1931a;
+  --c-mint: #1fa37a;
+  --c-pink: #d64592;
+  --c-red: #dc3b3b;
+  --c-gray: #7c7c86;
+
+  --r-sm: 8px;
+  --r: 14px;
+  --r-lg: 20px;
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #0b0b0d;
+  --surface: #131316;
+  --surface-2: #1a1a1e;
+  --surface-3: #222227;
+  --line: #24242a;
+  --line-2: #2e2e35;
+  --text: #ededef;
+  --text-2: #b4b4bc;
+  --muted: #8a8a94;
+  --accent: #d4f25a;
+  --accent-ink: #0b0b0d;
+  --accent-text: #d4f25a;
+  --accent-soft: rgba(212, 242, 90, 0.12);
+  --accent-line: rgba(212, 242, 90, 0.3);
+  --danger: #ff6b5e;
+  --overdue: #ff7a59;
+  --overdue-soft: rgba(255, 122, 89, 0.1);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --drawer: #101013;
+  --sheet: #121215;
+  --nav: rgba(26, 26, 30, 0.92);
+
+  --c-violet: #a78bfa;
+  --c-sky: #5ab8ff;
+  --c-coral: #ff7a59;
+  --c-amber: #f5b841;
+  --c-mint: #4fd1a5;
+  --c-pink: #f472b6;
+  --c-red: #ff6b6b;
+  --c-gray: #8a8a94;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-danger: var(--danger);
+  --color-overdue: var(--overdue);
+  --color-overdue-soft: var(--overdue-soft);
+  --color-drawer: var(--drawer);
+  --color-sheet: var(--sheet);
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html,
@@ -14,6 +111,9 @@ body {
 }
 
 body {
+  background: var(--bg);
+  color: var(--text);
+  font-feature-settings: "cv11", "ss01";
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -22,21 +122,87 @@ textarea {
   field-sizing: content;
 }
 
+::selection {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+:where(button, a, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+:where(input, textarea):focus-visible {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes subir {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes latido {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@utility animar-subir {
+  animation: subir 200ms ease-out;
+}
+@utility animar-aparecer {
+  animation: aparecer 160ms ease-out;
+}
+
 @utility boton {
-  @apply inline-flex items-center justify-center gap-1 rounded-lg px-3 py-2 text-sm font-medium transition
-    disabled:opacity-50 min-h-10;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold
+    transition duration-150 disabled:opacity-50;
 }
 @utility boton-primario {
-  @apply boton bg-indigo-600 text-white hover:bg-indigo-500 active:bg-indigo-700;
+  @apply boton bg-accent text-accent-ink hover:brightness-95 active:brightness-90;
 }
 @utility boton-suave {
-  @apply boton bg-zinc-100 text-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700;
+  @apply boton bg-surface-2 text-text-2 hover:bg-surface-3 active:bg-surface-3;
+}
+@utility boton-peligro {
+  @apply boton bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger hover:brightness-110;
 }
 @utility boton-icono {
-  @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100
-    dark:text-zinc-300 dark:hover:bg-zinc-800;
+  @apply relative inline-grid h-11 w-11 shrink-0 place-items-center rounded-xl text-text-2 transition
+    duration-150 hover:bg-surface-2 active:bg-surface-3;
 }
 @utility campo {
-  @apply w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base outline-none
-    focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900;
+  @apply w-full rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-base text-text
+    outline-none transition placeholder:text-muted focus:border-accent-line focus:ring-2 focus:ring-accent-soft;
+}
+@utility etiqueta-seccion {
+  @apply text-[11.5px] font-semibold tracking-[0.09em] text-muted uppercase;
+}
+@utility chip {
+  @apply inline-flex h-6 items-center gap-1.5 rounded-[7px] bg-surface-2 px-2 text-xs font-medium text-text-2 tabular-nums;
+}
+@utility tarjeta {
+  @apply rounded-[14px] border border-line bg-surface;
+}
+@utility titulo-display {
+  @apply font-semibold tracking-[-0.03em];
 }

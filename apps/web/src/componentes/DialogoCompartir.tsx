@@ -1,6 +1,7 @@
 "use client";
 import { buscarPerfiles } from "@prodo/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAccion } from "@/lib/datos";
 import { supabase } from "@/lib/supabase";
@@ -85,15 +86,15 @@ export function DialogoCompartir({
           </select>
         </div>
         {sugerencias.length > 0 && texto.length >= 3 && (
-          <ul className="rounded-lg border border-zinc-200 dark:border-zinc-700">
+          <ul className="tarjeta overflow-hidden">
             {sugerencias.map((p) => (
               <li key={p.id}>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  className="min-h-11 w-full px-3 py-2 text-left text-sm transition hover:bg-surface-2"
                   onClick={() => ejecutar("compartir", { correo: p.correo, rol })}
                 >
-                  <b>{p.nombre ?? p.correo}</b> <span className="text-zinc-500">{p.correo}</span>
+                  <b className="font-semibold">{p.nombre ?? p.correo}</b> <span className="text-muted">{p.correo}</span>
                 </button>
               </li>
             ))}
@@ -102,24 +103,24 @@ export function DialogoCompartir({
         <button className="boton-primario" disabled={!texto.includes("@")}>
           Compartir
         </button>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           La persona debe haber entrado a ProDo al menos una vez. Si compartes un grupo, verá todo
           lo que tiene adentro.
         </p>
       </form>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
-      <h3 className="mt-4 mb-2 text-sm font-semibold">Con acceso</h3>
+      {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      <h3 className="etiqueta-seccion mt-5 mb-2.5">Con acceso</h3>
       {lista.length === 0 && (
-        <p className="text-sm text-zinc-500">Todavía no lo compartiste con nadie.</p>
+        <p className="text-sm text-muted">Todavía no lo compartiste con nadie.</p>
       )}
-      <ul className="flex flex-col gap-1">
+      <ul className="tarjeta flex flex-col px-3">
         {lista.map((c) => (
-          <li key={c.id} className="flex items-center gap-2 text-sm">
+          <li key={c.id} className="flex min-h-12 items-center gap-2 border-t border-line text-sm first:border-t-0">
             <span className="min-w-0 flex-1 truncate">
               {c.perfil?.nombre ?? c.perfil?.correo ?? c.usuario_id}
             </span>
             <select
-              className="rounded border border-zinc-300 bg-transparent px-1 py-1 text-xs dark:border-zinc-700"
+              className="h-8 rounded-lg border border-line-2 bg-surface-2 px-2 text-xs text-text-2"
               value={c.rol}
               onChange={(e) => ejecutar("compartir", { correo: c.usuario_id, rol: e.target.value })}
             >
@@ -127,7 +128,7 @@ export function DialogoCompartir({
               <option value="lector">Lector</option>
             </select>
             <button
-              className="text-red-600"
+              className="grid h-10 w-10 place-items-center text-danger"
               aria-label="Quitar acceso"
               onClick={() => {
                 if (confirm(`¿Quitarle el acceso a ${c.perfil?.correo ?? "esta persona"}?`)) {
@@ -135,7 +136,7 @@ export function DialogoCompartir({
                 }
               }}
             >
-              ✕
+              <X size={16} strokeWidth={2} />
             </button>
           </li>
         ))}

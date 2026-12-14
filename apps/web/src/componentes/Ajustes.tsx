@@ -1,13 +1,28 @@
 "use client";
 import { actualizarPerfil, guardarSuscripcionPush, type Perfil } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
-import { guardarConfig } from "@/lib/config";
+import {
+  Bell,
+  BellRing,
+  ChevronRight,
+  Cpu,
+  Globe,
+  LogOut,
+  Monitor,
+  Moon,
+  Server,
+  Share2,
+  Sun,
+  UserCheck,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { guardarConfig, leerConfig } from "@/lib/config";
 import { claves, usePerfil } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
-import { Modal } from "./Modal";
+import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
+import { Avatar, CabeceraPagina, Interruptor } from "./ui";
 
 const ZONAS = [
   "America/Panama",
@@ -33,10 +48,83 @@ const ZONAS = [
   "UTC",
 ];
 
+const CIUDAD: Record<string, string> = {
+  Panama: "Panamá",
+  Bogota: "Bogotá",
+  "Mexico City": "Ciudad de México",
+  "Costa Rica": "Costa Rica",
+  "Santo Domingo": "Santo Domingo",
+  "Puerto Rico": "Puerto Rico",
+  "New York": "Nueva York",
+  "Los Angeles": "Los Ángeles",
+  "Buenos Aires": "Buenos Aires",
+  "Sao Paulo": "São Paulo",
+  Asuncion: "Asunción",
+};
+
+/** "America/Panama" → "Panamá (UTC−5)" */
+function nombreZona(z: string) {
+  const base = z.split("/").pop()!.replace(/_/g, " ");
+  const ciudad = CIUDAD[base] ?? base;
+  try {
+    const desfase = new Intl.DateTimeFormat("es", { timeZone: z, timeZoneName: "shortOffset" })
+      .formatToParts(new Date())
+      .find((p) => p.type === "timeZoneName")?.value;
+    return `${ciudad} (${(desfase ?? "").replace("GMT", "UTC").replace("-", "−") || "UTC"})`;
+  } catch {
+    return ciudad;
+  }
+}
+
 function base64AUint8(b64: string) {
   const relleno = "=".repeat((4 - (b64.length % 4)) % 4);
   const crudo = atob((b64 + relleno).replace(/-/g, "+").replace(/_/g, "/"));
   return Uint8Array.from([...crudo].map((c) => c.charCodeAt(0)));
+}
+
+function Fila({
+  icono,
+  texto,
+  children,
+  peligro,
+  onClick,
+}: {
+  icono: ReactNode;
+  texto: string;
+  children?: ReactNode;
+  peligro?: boolean;
+  onClick?: () => void;
+}) {
+  const Comp = onClick ? "button" : "div";
+  return (
+    <Comp
+      onClick={onClick}
+      className={`relative flex min-h-[54px] w-full items-center gap-3 border-t border-line px-3.5 text-left first:border-t-0 ${
+        onClick ? "transition hover:bg-surface-2" : ""
+      } ${peligro ? "text-danger" : ""}`}
+    >
+      <span
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] ${
+          peligro
+            ? "bg-[color-mix(in_srgb,var(--danger)_12%,transparent)]"
+            : "bg-surface-2 text-text-2"
+        }`}
+      >
+        {icono}
+      </span>
+      <span className="flex-1 text-[15px]">{texto}</span>
+      {children}
+    </Comp>
+  );
+}
+
+function Seccion({ titulo, children }: { titulo?: string; children: ReactNode }) {
+  return (
+    <section className="mx-4 mb-[18px]">
+      {titulo && <h2 className="etiqueta-seccion mb-2.5 pl-1">{titulo}</h2>}
+      <div className="overflow-hidden rounded-[20px] border border-line bg-surface">{children}</div>
+    </section>
+  );
 }
 
 export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
@@ -44,8 +132,24 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const { data: perfil } = usePerfil();
   const qc = useQueryClient();
   const [estadoPush, setEstadoPush] = useState<string | null>(null);
-  const [oscuro, setOscuro] = useState(() => document.documentElement.classList.contains("dark"));
+  const [tema, setTema] = useState<Tema>(() => leerTema());
   const uid = sesion!.user.id;
+  const correo = sesion?.user.email ?? "";
+  const nombre = perfil?.nombre || correo.split("@")[0];
+  const servidor = (() => {
+    const c = leerConfig();
+    try {
+      return new URL(c?.apiUrl || location.origin).host;
+    } catch {
+      return "—";
+    }
+  })();
+
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, [onCerrar]);
 
   async function guardar(cambios: Partial<Perfil>) {
     qc.setQueryData<Perfil | null>(claves.perfil, (p) => (p ? { ...p, ...cambios } : p));
@@ -80,95 +184,157 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         p256dh: keys!.p256dh,
         auth: keys!.auth,
       });
-      setEstadoPush("¡Listo! Este dispositivo recibirá notificaciones.");
+      setEstadoPush("Listo: este dispositivo recibirá notificaciones.");
     } catch (e) {
       setEstadoPush("No se pudo activar: " + (e as Error).message);
     }
   }
 
-  function cambiarTema(v: boolean) {
-    setOscuro(v);
-    document.documentElement.classList.toggle("dark", v);
-    localStorage.setItem("prodo-tema", v ? "oscuro" : "claro");
+  function cambiarTema(t: Tema) {
+    setTema(t);
+    aplicarTema(t);
   }
 
   const zona = perfil?.zona_horaria ?? "America/Panama";
   const zonas = ZONAS.includes(zona) ? ZONAS : [zona, ...ZONAS];
 
   return (
-    <Modal titulo="Ajustes" onCerrar={onCerrar}>
-      <div className="flex flex-col gap-4 text-sm">
-        <div>
-          <div className="font-medium">{perfil?.nombre ?? sesion?.user.email}</div>
-          <div className="text-zinc-500">{sesion?.user.email}</div>
-        </div>
-        <label className="grid gap-1">
-          <span className="font-medium">Zona horaria</span>
-          <select
-            className="campo"
-            value={zona}
-            onChange={(e) => guardar({ zona_horaria: e.target.value })}
+    <div
+      className="animar-aparecer fixed inset-0 z-50 overflow-y-auto bg-bg"
+      style={{
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Ajustes"
+    >
+      <div className="mx-auto max-w-xl pb-10">
+        <CabeceraPagina titulo="Ajustes" onAtras={onCerrar} />
+
+        <Seccion>
+          <div className="flex min-h-[68px] items-center gap-3 px-3.5">
+            <Avatar texto={nombre || correo} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{nombre}</div>
+              <div className="truncate text-[13px] text-muted">{correo}</div>
+            </div>
+          </div>
+        </Seccion>
+
+        <Seccion titulo="General">
+          <Fila icono={<Globe size={16} strokeWidth={2} />} texto="Zona horaria">
+            <span className="flex items-center gap-1 text-sm text-muted">
+              {nombreZona(zona)}
+              <ChevronRight size={14} strokeWidth={2} />
+            </span>
+            <select
+              className="absolute inset-0 cursor-pointer opacity-0"
+              value={zona}
+              onChange={(e) => guardar({ zona_horaria: e.target.value })}
+              aria-label="Zona horaria"
+            >
+              {zonas.map((z) => (
+                <option key={z} value={z}>
+                  {nombreZona(z)}
+                </option>
+              ))}
+            </select>
+          </Fila>
+          <div
+            className="grid grid-cols-3 gap-2 border-t border-line px-3.5 py-3"
+            role="radiogroup"
+            aria-label="Tema"
           >
-            {zonas.map((z) => (
-              <option key={z}>{z}</option>
+            {(
+              [
+                ["oscuro", "Oscuro", Moon],
+                ["claro", "Claro", Sun],
+                ["sistema", "Sistema", Monitor],
+              ] as const
+            ).map(([t, texto, Icono]) => (
+              <button
+                key={t}
+                role="radio"
+                aria-checked={tema === t}
+                onClick={() => cambiarTema(t)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 pt-2.5 pb-[9px] text-[12.5px] transition duration-150 ${
+                  tema === t
+                    ? "border-accent bg-accent-soft text-text"
+                    : "border-line-2 text-text-2 hover:bg-surface-2"
+                }`}
+              >
+                <Icono
+                  size={20}
+                  strokeWidth={1.8}
+                  className={tema === t ? "text-accent-text" : ""}
+                />
+                {texto}
+              </button>
             ))}
-          </select>
-        </label>
-        <fieldset className="grid gap-2">
-          <legend className="mb-1 font-medium">Avisarme cuando…</legend>
+          </div>
+        </Seccion>
+
+        <Seccion titulo="Avisarme cuando…">
           {(
             [
-              ["notif_compartidos", "me compartan algo"],
-              ["notif_asignaciones", "me asignen una tarea"],
-              ["notif_recordatorios", "llegue un recordatorio"],
+              ["notif_compartidos", "Me compartan algo", Share2],
+              ["notif_asignaciones", "Me asignen una tarea", UserCheck],
+              ["notif_recordatorios", "Llegue un recordatorio", Bell],
             ] as const
-          ).map(([k, texto]) => (
-            <label key={k} className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-indigo-600"
-                checked={perfil?.[k] ?? true}
-                onChange={(e) => guardar({ [k]: e.target.checked })}
+          ).map(([k, texto, Icono]) => (
+            <Fila key={k} icono={<Icono size={16} strokeWidth={2} />} texto={texto}>
+              <Interruptor
+                activo={perfil?.[k] ?? true}
+                onCambio={(v) => guardar({ [k]: v })}
+                etiqueta={texto}
               />
-              {texto}
-            </label>
+            </Fila>
           ))}
-        </fieldset>
-        {!esNativo() && (
-          <div>
-            <button className="boton-primario" onClick={activarNotificaciones}>
-              🔔 Activar notificaciones
-            </button>
-            {estadoPush && <p className="mt-2 text-zinc-600 dark:text-zinc-400">{estadoPush}</p>}
-          </div>
-        )}
-        <label className="flex items-center gap-3">
-          <input
-            type="checkbox"
-            className="h-5 w-5 accent-indigo-600"
-            checked={oscuro}
-            onChange={(e) => cambiarTema(e.target.checked)}
-          />
-          Modo oscuro
-        </label>
-        <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
-          <button className="boton-suave" onClick={() => supabase().auth.signOut()}>
-            Cerrar sesión
-          </button>
-          {esNativo() && (
-            <button
-              className="boton-suave"
-              onClick={async () => {
-                await supabase().auth.signOut();
-                guardarConfig(null);
-                location.reload();
-              }}
+          {!esNativo() && (
+            <Fila
+              icono={<BellRing size={16} strokeWidth={2} />}
+              texto="Activar en este dispositivo"
+              onClick={activarNotificaciones}
             >
-              Cambiar servidor
-            </button>
+              <ChevronRight size={16} strokeWidth={2} className="text-muted" />
+            </Fila>
           )}
-        </div>
+        </Seccion>
+        {estadoPush && <p className="-mt-2 mb-4 px-5 text-sm text-text-2">{estadoPush}</p>}
+
+        <Seccion titulo="Avanzado">
+          <Fila icono={<Cpu size={16} strokeWidth={2} />} texto="Modelo del asistente">
+            <span className="text-sm text-muted">Gemini</span>
+          </Fila>
+          <Fila
+            icono={<Server size={16} strokeWidth={2} />}
+            texto="Servidor"
+            onClick={
+              esNativo()
+                ? async () => {
+                    if (!confirm("¿Cerrar sesión y conectar con otro servidor?")) return;
+                    await supabase().auth.signOut();
+                    guardarConfig(null);
+                    location.reload();
+                  }
+                : undefined
+            }
+          >
+            <span className="flex items-center gap-1 text-sm text-muted">
+              {servidor}
+              {esNativo() && <ChevronRight size={14} strokeWidth={2} />}
+            </span>
+          </Fila>
+          <Fila
+            icono={<LogOut size={16} strokeWidth={2} />}
+            texto="Cerrar sesión"
+            peligro
+            onClick={() => supabase().auth.signOut()}
+          />
+        </Seccion>
+        <p className="mt-1 text-center text-xs text-muted">ProDo v1.0</p>
       </div>
-    </Modal>
+    </div>
   );
 }

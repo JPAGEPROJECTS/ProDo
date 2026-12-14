@@ -1,0 +1,208 @@
+"use client";
+// Piezas visuales compartidas del rediseño "tinta y lima".
+import { Check, ChevronLeft } from "lucide-react";
+import type { ReactNode } from "react";
+
+/** Casilla cuadrada; toma el color de la variable --tc si existe. */
+export function Casilla({
+  marcada,
+  onCambio,
+  tam = "normal",
+  deshabilitada,
+  etiqueta,
+}: {
+  marcada: boolean;
+  onCambio?: () => void;
+  tam?: "normal" | "chica" | "grande";
+  deshabilitada?: boolean;
+  etiqueta: string;
+}) {
+  const caja =
+    tam === "chica"
+      ? "h-[18px] w-[18px] rounded-[5px]"
+      : tam === "grande"
+        ? "h-6 w-6 rounded-[8px]"
+        : "h-[22px] w-[22px] rounded-[7px]";
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={marcada}
+      aria-label={etiqueta}
+      disabled={deshabilitada}
+      onClick={(e) => {
+        e.stopPropagation();
+        onCambio?.();
+      }}
+      className="-m-2.5 grid shrink-0 place-items-center p-2.5 disabled:cursor-default"
+    >
+      <span
+        className={`${caja} grid place-items-center border-[1.8px] transition duration-150 ${
+          marcada ? "text-accent-ink" : ""
+        }`}
+        style={{
+          borderColor: marcada
+            ? "var(--tc-fill, var(--accent))"
+            : "var(--tc-line, var(--line-2))",
+          background: marcada ? "var(--tc-fill, var(--accent))" : "transparent",
+        }}
+      >
+        {marcada && <Check size={tam === "chica" ? 11 : 14} strokeWidth={3} />}
+      </span>
+    </button>
+  );
+}
+
+/** Interruptor tipo iOS. */
+export function Interruptor({
+  activo,
+  onCambio,
+  etiqueta,
+}: {
+  activo: boolean;
+  onCambio: (v: boolean) => void;
+  etiqueta: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={activo}
+      aria-label={etiqueta}
+      onClick={() => onCambio(!activo)}
+      className={`relative h-7 w-[46px] shrink-0 rounded-full transition duration-200 ${
+        activo ? "bg-accent" : "bg-surface-3"
+      }`}
+    >
+      <span
+        className={`absolute top-[3px] h-[22px] w-[22px] rounded-full transition-all duration-200 ${
+          activo ? "left-[21px] bg-accent-ink" : "left-[3px] bg-muted"
+        }`}
+      />
+    </button>
+  );
+}
+
+/** Encabezado de una pantalla secundaria: botón atrás + título grande. */
+export function CabeceraPagina({
+  titulo,
+  onAtras,
+  derecha,
+}: {
+  titulo: string;
+  onAtras: () => void;
+  derecha?: ReactNode;
+}) {
+  return (
+    <>
+      <div className="flex h-[58px] items-center justify-between px-4 pt-1.5">
+        <button className="boton-icono bg-surface-2" aria-label="Volver" onClick={onAtras}>
+          <ChevronLeft size={20} strokeWidth={1.8} />
+        </button>
+        <div className="flex gap-1">{derecha}</div>
+      </div>
+      <h1 className="titulo-display px-5 pt-1 pb-4 text-[30px] leading-tight">{titulo}</h1>
+    </>
+  );
+}
+
+/** Anillo de progreso hechas/total. */
+export function Anillo({ hechas, total }: { hechas: number; total: number }) {
+  const r = 27;
+  const c = 2 * Math.PI * r;
+  const p = total ? hechas / total : 0;
+  return (
+    <div
+      className="relative h-16 w-16 shrink-0"
+      role="img"
+      aria-label={`${hechas} de ${total} hechas`}
+    >
+      <svg width="64" height="64" viewBox="0 0 64 64" className="-rotate-90">
+        <circle cx="32" cy="32" r={r} stroke="var(--surface-3)" strokeWidth="6" fill="none" />
+        <circle
+          cx="32"
+          cy="32"
+          r={r}
+          stroke="var(--accent)"
+          strokeWidth="6"
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - p)}
+          className="transition-[stroke-dashoffset] duration-300"
+        />
+      </svg>
+      <div className="absolute inset-0 grid place-items-center text-center tabular-nums">
+        <div>
+          <b className="block text-base leading-none font-semibold">
+            {hechas}/{total}
+          </b>
+          <span className="text-[10px] text-muted">hechas</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function iniciales(texto: string) {
+  const base = texto.split("@")[0].replace(/[._-]+/g, " ").trim();
+  const partes = base.split(/\s+/).filter(Boolean);
+  const ini =
+    partes.length > 1 ? partes[0][0] + partes[1][0] : (partes[0] ?? "?").slice(0, 2);
+  return ini.toUpperCase();
+}
+
+export function Avatar({ texto, tam = 38 }: { texto: string; tam?: number }) {
+  return (
+    <div
+      className="grid shrink-0 place-items-center rounded-xl border border-accent-line bg-accent-soft text-sm font-bold text-accent-text"
+      style={{ width: tam, height: tam }}
+      aria-hidden
+    >
+      {iniciales(texto)}
+    </div>
+  );
+}
+
+/** Logo: casilla lima con check. */
+export function Logo({ tam = 32 }: { tam?: number }) {
+  return (
+    <div
+      className="grid shrink-0 place-items-center rounded-[10px] bg-accent text-accent-ink"
+      style={{ width: tam, height: tam }}
+      aria-hidden
+    >
+      <Check size={tam * 0.6} strokeWidth={2.8} />
+    </div>
+  );
+}
+
+/** Estado vacío con icono + texto útil. */
+export function Vacio({ icono, titulo, texto }: { icono: ReactNode; titulo: string; texto?: string }) {
+  return (
+    <div className="flex flex-col items-center px-8 py-14 text-center">
+      <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-muted">
+        {icono}
+      </div>
+      <p className="font-semibold text-text">{titulo}</p>
+      {texto && <p className="mt-1 max-w-xs text-sm text-muted">{texto}</p>}
+    </div>
+  );
+}
+
+/** Skeleton de tarjetas mientras carga. */
+export function EsqueletoTareas() {
+  return (
+    <div className="flex flex-col gap-2 px-3" aria-label="Cargando">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="tarjeta flex gap-3 p-3.5">
+          <div className="h-[22px] w-[22px] animate-pulse rounded-[7px] bg-surface-3" />
+          <div className="flex-1">
+            <div className="h-4 w-2/3 animate-pulse rounded bg-surface-3" />
+            <div className="mt-3 h-5 w-1/3 animate-pulse rounded bg-surface-2" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -15,32 +15,83 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { TareaConEtiquetas } from "@prodo/core";
+import type { Grupo, TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarDays,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Hash,
+  Plus,
+  Sparkles,
+  SunMedium,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
-import { COLOR } from "@/lib/colores";
-import { claves, useAccion, useEtiquetas, useTareas } from "@/lib/datos";
+import { COLOR, tc } from "@/lib/colores";
+import { claves, useAccion, useEtiquetas, useGrupos, useTareas } from "@/lib/datos";
 import { navegar, type Ruta } from "@/lib/ruta";
+import { NuevaTarea } from "./NuevaTarea";
+import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
 
+const hora = (d: Date) => d.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
+const mismoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+function desplazar(dias: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + dias);
+  return d;
+}
+
+/** Texto corto para la fecha límite: "7:00 p. m.", "Ayer", "Mañana 3:00 p. m.", "mié 16 dic". */
 export function formatearFecha(iso: string | null) {
   if (!iso) return null;
   const d = new Date(iso);
-  const hoy = new Date();
-  const manana = new Date();
-  manana.setDate(hoy.getDate() + 1);
-  const hora = d.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
-  if (d.toDateString() === hoy.toDateString()) return `Hoy ${hora}`;
-  if (d.toDateString() === manana.toDateString()) return `Mañana ${hora}`;
-  return (
-    d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }) + ` ${hora}`
-  );
+  const finDia = d.getHours() === 23 && d.getMinutes() >= 59;
+  if (mismoDia(d, new Date())) return finDia ? "Hoy" : hora(d);
+  if (mismoDia(d, desplazar(-1))) return "Ayer";
+  if (mismoDia(d, desplazar(1))) return finDia ? "Mañana" : `Mañana ${hora(d)}`;
+  const dia = d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" });
+  return finDia ? dia : `${dia}, ${hora(d)}`;
+}
+
+function etiquetaDia(iso: string) {
+  const d = new Date(iso);
+  if (mismoDia(d, desplazar(1))) return "Mañana";
+  const t = d.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "short" });
+  return t[0].toUpperCase() + t.slice(1);
+}
+
+const NOMBRE_VISTA = {
+  hoy: "Hoy",
+  proximas: "Próximas",
+  asignadas: "Asignadas a mí",
+  bandeja: "Sin grupo",
+  todas: "Todas",
+} as const;
+
+const NOMBRE_TIPO_GRUPO = {
+  espacio: "Espacio",
+  proyecto: "Proyecto",
+  lista: "Lista",
+  seccion: "Sección",
+} as const;
+
+interface Seccion {
+  id: string;
+  titulo: string;
+  aviso?: boolean;
+  tareas: TareaConEtiquetas[];
 }
 
 export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const { data: tareas = [], isLoading, error } = useTareas(ruta);
+  const { data: grupos = [] } = useGrupos();
+  const { data: etiquetas = [] } = useEtiquetas();
   const accion = useAccion();
   const qc = useQueryClient();
   const [nuevo, setNuevo] = useState("");
+  const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -52,23 +103,83 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const clave = claves.tareas(
     ruta.grupo ? `g:${ruta.grupo}` : ruta.etiqueta ? `e:${ruta.etiqueta}` : `v:${ruta.vista}`,
   );
+  const grupo = grupos.find((g) => g.id === ruta.grupo);
+  const etiqueta = etiquetas.find((e) => e.id === ruta.etiqueta);
 
-  async function crear(e: React.FormEvent) {
-    e.preventDefault();
-    const titulo = nuevo.trim();
-    if (!titulo) return;
-    setNuevo("");
+  // Encabezado
+  const titulo = grupo
+    ? `${grupo.icono ? grupo.icono + " " : ""}${grupo.nombre}`
+    : etiqueta
+      ? `#${etiqueta.nombre}`
+      : NOMBRE_VISTA[ruta.vista ?? "hoy"];
+  const fecha = new Date()
+    .toLocaleDateString("es", { weekday: "long", day: "numeric", month: "short" })
+    .replace(",", "")
+    .replace(/^(\S+) /, "$1 · ");
+  const antetitulo = grupo
+    ? NOMBRE_TIPO_GRUPO[grupo.tipo]
+    : etiqueta
+      ? "Etiqueta"
+      : ruta.vista === "hoy"
+        ? fecha
+        : `${pendientes.length} pendientes`;
+  // El anillo solo se muestra donde la lista incluye las completadas
+  const conAnillo = Boolean(ruta.grupo || ruta.etiqueta || ruta.vista === "bandeja");
+
+  // Secciones según la vista
+  let secciones: Seccion[];
+  if (ruta.vista === "hoy") {
+    const ahora = new Date();
+    secciones = [
+      {
+        id: "vencidas",
+        titulo: "Vencidas",
+        aviso: true,
+        tareas: pendientes.filter((t) => t.fecha_limite && new Date(t.fecha_limite) < ahora),
+      },
+      {
+        id: "hoy",
+        titulo: "Hoy",
+        tareas: pendientes.filter((t) => !t.fecha_limite || new Date(t.fecha_limite) >= ahora),
+      },
+    ];
+  } else if (ruta.vista === "proximas") {
+    const porDia = new Map<string, TareaConEtiquetas[]>();
+    for (const t of pendientes) {
+      const k = new Date(t.fecha_limite!).toDateString();
+      porDia.set(k, [...(porDia.get(k) ?? []), t]);
+    }
+    secciones = [...porDia.values()].map((l) => ({
+      id: l[0].fecha_limite!,
+      titulo: etiquetaDia(l[0].fecha_limite!),
+      tareas: l,
+    }));
+  } else {
+    secciones = [{ id: "pendientes", titulo: "Pendientes", tareas: pendientes }];
+  }
+  secciones = secciones.filter((s) => s.tareas.length > 0);
+
+  // Valores por defecto para crear en la vista actual
+  function porDefecto(): Record<string, unknown> {
     const extra: Record<string, unknown> = {};
     if (ruta.grupo) extra.grupo_id = ruta.grupo;
     if (ruta.vista === "hoy") {
       const d = new Date();
-      d.setHours(23, 0, 0, 0);
+      d.setHours(23, 59, 0, 0);
       extra.fecha_limite = d.toISOString();
     }
+    return extra;
+  }
+
+  async function crear(e: React.FormEvent) {
+    e.preventDefault();
+    const t = nuevo.trim();
+    if (!t) return;
+    setNuevo("");
     try {
-      const t = await accion<{ id: string }>("crear_tarea", { titulo, ...extra });
+      const creada = await accion<{ id: string }>("crear_tarea", { titulo: t, ...porDefecto() });
       if (ruta.etiqueta)
-        await accion("etiquetar_tarea", { tarea_id: t.id, etiqueta: ruta.etiqueta });
+        await accion("etiquetar_tarea", { tarea_id: creada.id, etiqueta: ruta.etiqueta });
     } catch (err) {
       alert((err as Error).message);
     }
@@ -105,119 +216,259 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-3 py-3">
-      <form onSubmit={crear} className="mb-3">
+    <div className="mx-auto max-w-3xl">
+      <div className="flex items-end justify-between gap-4 px-5 pt-2.5 pb-[18px]">
+        <div className="min-w-0">
+          <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
+          <h1 className="titulo-display mt-1.5 truncate text-[40px] leading-none">{titulo}</h1>
+        </div>
+        {conAnillo && tareas.length > 0 && (
+          <Anillo hechas={completadas.length} total={tareas.length} />
+        )}
+      </div>
+
+      <form
+        onSubmit={crear}
+        className="tarjeta mx-4 mb-[18px] flex h-[50px] items-center gap-2.5 pr-1.5 pl-2 transition focus-within:border-accent-line"
+      >
+        <button
+          type="button"
+          onClick={() => setHoja(nuevo)}
+          aria-label="Nueva tarea con detalles"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:text-text"
+        >
+          <span className="grid h-6 w-6 place-items-center rounded-[7px] border-[1.5px] border-dashed border-line-2">
+            <Plus size={14} strokeWidth={2} />
+          </span>
+        </button>
         <input
-          className="campo"
-          placeholder="＋ Agregar tarea"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
+          placeholder="Añadir tarea…"
           value={nuevo}
           onChange={(e) => setNuevo(e.target.value)}
           enterKeyHint="done"
+          aria-label="Título de la nueva tarea"
         />
+        <button
+          type="button"
+          onClick={() => navegar({ chat: true })}
+          aria-label="Crear con el asistente"
+          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent-text transition hover:brightness-110"
+        >
+          <Sparkles size={20} strokeWidth={1.8} />
+        </button>
       </form>
-      {isLoading && <p className="p-4 text-center text-sm text-zinc-500">Cargando…</p>}
-      {error && <p className="p-4 text-center text-sm text-red-600">{(error as Error).message}</p>}
-      {!isLoading && pendientes.length === 0 && (
-        <p className="p-8 text-center text-sm text-zinc-500">No hay tareas pendientes aquí. 🎉</p>
+
+      {isLoading && <EsqueletoTareas />}
+      {error && (
+        <p className="mx-4 rounded-xl bg-overdue-soft p-4 text-sm text-overdue">
+          No pude cargar las tareas: {(error as Error).message}
+        </p>
       )}
+      {!isLoading && !error && pendientes.length === 0 && (
+        <Vacio
+          icono={<SunMedium size={22} strokeWidth={1.8} />}
+          titulo={completadas.length ? "Todo hecho por aquí" : "Nada pendiente"}
+          texto="Escribe arriba para añadir una tarea, o pídesela al asistente."
+        />
+      )}
+
       <DndContext sensors={sensores} collisionDetection={closestCenter} onDragEnd={soltar}>
         <SortableContext
           items={pendientes.map((t) => t.id)}
           strategy={verticalListSortingStrategy}
           disabled={!ordenable}
         >
-          <ul className="flex flex-col">
-            {pendientes.map((t) => (
-              <FilaTarea key={t.id} tarea={t} onAlternar={() => alternar(t)} />
-            ))}
-          </ul>
+          {secciones.map((s) => (
+            <section key={s.id} aria-label={s.titulo}>
+              <div
+                className={`mx-5 mt-1 mb-2.5 items-center justify-between ${s.id === "pendientes" ? "hidden" : "flex"}`}
+              >
+                <h3
+                  className={`text-[13px] font-semibold ${s.aviso ? "text-overdue" : "text-text-2"}`}
+                >
+                  {s.titulo}
+                </h3>
+                <span className="rounded-md bg-surface-2 px-[7px] py-0.5 text-xs text-muted tabular-nums">
+                  {s.tareas.length}
+                </span>
+              </div>
+              <ul className="mb-5 flex flex-col gap-2 px-3">
+                {s.tareas.map((t) => (
+                  <FilaTarea
+                    key={t.id}
+                    tarea={t}
+                    grupos={grupos}
+                    mostrarGrupo={!ruta.grupo}
+                    onAlternar={() => alternar(t)}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
         </SortableContext>
       </DndContext>
+
       {completadas.length > 0 && (
-        <div className="mt-4">
+        <section className="mb-5">
           <button
-            className="px-2 text-sm text-zinc-500"
+            className="mx-3 flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-muted"
             onClick={() => setVerCompletadas(!verCompletadas)}
+            aria-expanded={verCompletadas}
           >
-            {verCompletadas ? "▾" : "▸"} Completadas ({completadas.length})
+            {verCompletadas ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            Completadas
+            <span className="rounded-md bg-surface-2 px-[7px] py-0.5 text-xs tabular-nums">
+              {completadas.length}
+            </span>
           </button>
           {verCompletadas && (
-            <ul className="flex flex-col opacity-60">
+            <ul className="flex flex-col gap-2 px-3">
               {completadas.map((t) => (
-                <FilaTarea key={t.id} tarea={t} onAlternar={() => alternar(t)} />
+                <FilaTarea
+                  key={t.id}
+                  tarea={t}
+                  grupos={grupos}
+                  mostrarGrupo={!ruta.grupo}
+                  onAlternar={() => alternar(t)}
+                />
               ))}
             </ul>
           )}
-        </div>
+        </section>
+      )}
+
+      {hoja !== null && (
+        <NuevaTarea
+          tituloInicial={hoja}
+          grupoInicial={ruta.grupo}
+          conFechaHoy={ruta.vista === "hoy"}
+          onCerrar={(creada) => {
+            setHoja(null);
+            if (creada) setNuevo("");
+          }}
+        />
       )}
     </div>
   );
 }
 
-function FilaTarea({ tarea, onAlternar }: { tarea: TareaConEtiquetas; onAlternar: () => void }) {
+function FilaTarea({
+  tarea,
+  grupos,
+  mostrarGrupo,
+  onAlternar,
+}: {
+  tarea: TareaConEtiquetas;
+  grupos: Grupo[];
+  mostrarGrupo: boolean;
+  onAlternar: () => void;
+}) {
   const s = useSortable({ id: tarea.id });
   const { data: etiquetas = [] } = useEtiquetas();
   const mias = etiquetas.filter((e) =>
     tarea.tarea_etiquetas?.some((te) => te.etiqueta_id === e.id),
   );
-  const vencida =
-    tarea.fecha_limite && !tarea.completada && new Date(tarea.fecha_limite) < new Date();
+  const grupo = mostrarGrupo ? grupos.find((g) => g.id === tarea.grupo_id) : undefined;
+  const fecha = tarea.fecha_limite ? new Date(tarea.fecha_limite) : null;
+  const vencida = fecha && !tarea.completada && fecha < new Date();
+  const deHoy = fecha && mismoDia(fecha, new Date());
+  const hecha = tarea.completada;
+  const conMeta = fecha || grupo || mias.length > 0 || tarea.asignado_a || tarea.creada_por_ia;
+
   return (
     <li
       ref={s.setNodeRef}
-      style={{ transform: CSS.Transform.toString(s.transform), transition: s.transition }}
-      className={`flex items-center gap-2 border-b border-zinc-100 py-1 dark:border-zinc-900 ${s.isDragging ? "relative z-10 rounded-lg bg-white shadow-lg dark:bg-zinc-900" : ""}`}
+      style={{
+        ...tc(tarea.color),
+        transform: CSS.Transform.toString(s.transform),
+        transition: s.transition,
+      }}
+      className={`tarjeta relative flex gap-3 overflow-hidden py-[13px] pr-3.5 pl-3 transition-colors duration-150 hover:border-line-2 ${
+        s.isDragging ? "z-10 shadow-2xl" : ""
+      }`}
     >
+      <span
+        className="absolute top-3 bottom-3 left-0 w-[3px] rounded-r-[3px]"
+        style={{ background: "var(--tc)" }}
+        aria-hidden
+      />
+      <div className="pt-px">
+        <Casilla
+          marcada={hecha}
+          onCambio={onAlternar}
+          etiqueta={hecha ? "Marcar pendiente" : "Completar"}
+        />
+      </div>
       <button
-        onClick={onAlternar}
-        aria-label={tarea.completada ? "Marcar pendiente" : "Completar"}
-        className={`flex h-10 w-10 shrink-0 items-center justify-center`}
-      >
-        <span
-          className={`flex h-5 w-5 items-center justify-center rounded-full border-2 text-xs text-white ${
-            tarea.completada
-              ? "border-indigo-600 bg-indigo-600"
-              : tarea.color !== "ninguno"
-                ? COLOR[tarea.color].borde
-                : "border-zinc-400"
-          }`}
-        >
-          {tarea.completada ? "✓" : ""}
-        </span>
-      </button>
-      <button
-        className="flex min-w-0 flex-1 touch-manipulation flex-col items-start py-1 text-left"
+        className="flex min-w-0 flex-1 touch-manipulation flex-col items-start text-left"
         onClick={() => navegar({ tarea: tarea.id })}
         {...s.attributes}
         {...s.listeners}
       >
-        <span className={`w-full truncate ${tarea.completada ? "line-through" : ""}`}>
+        <span
+          className={`w-full text-[15px] leading-[1.35] font-medium tracking-[-0.005em] ${
+            hecha ? "text-muted line-through decoration-line-2" : ""
+          }`}
+        >
           {tarea.titulo}
-          {tarea.creada_por_ia && (
-            <span title="Creada por IA" className="ml-1.5 align-middle text-xs text-indigo-500">
-              ✨
-            </span>
-          )}
         </span>
-        {(tarea.fecha_limite || mias.length > 0 || tarea.asignado_a) && (
-          <span className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-            {tarea.fecha_limite && (
-              <span className={vencida ? "text-red-600" : ""}>
-                📅 {formatearFecha(tarea.fecha_limite)}
+        {conMeta && !hecha && (
+          <span className="mt-[9px] flex flex-wrap gap-1.5">
+            {fecha && (
+              <span
+                className={`chip ${
+                  vencida
+                    ? "!bg-overdue-soft !text-overdue"
+                    : deHoy
+                      ? "!bg-accent-soft !text-accent-text"
+                      : ""
+                }`}
+              >
+                {deHoy && !vencida ? (
+                  <Clock size={14} strokeWidth={2} />
+                ) : (
+                  <CalendarDays size={14} strokeWidth={2} />
+                )}
+                {formatearFecha(tarea.fecha_limite)}
               </span>
             )}
-            {tarea.asignado_a && <span>👤</span>}
+            {grupo && (
+              <span className="chip">
+                <span
+                  className="h-[7px] w-[7px] rounded-[2px]"
+                  style={{
+                    background: grupo.color === "ninguno" ? "var(--muted)" : COLOR[grupo.color].css,
+                  }}
+                />
+                {grupo.nombre}
+              </span>
+            )}
+            {tarea.asignado_a && (
+              <span className="chip">
+                <Users size={14} strokeWidth={2} />
+                Asignada
+              </span>
+            )}
             {mias.map((e) => (
-              <span key={e.id} className={COLOR[e.color].texto}>
-                #{e.nombre}
+              <span key={e.id} className="chip">
+                <Hash
+                  size={13}
+                  strokeWidth={2}
+                  style={{ color: e.color === "ninguno" ? undefined : COLOR[e.color].css }}
+                />
+                {e.nombre}
               </span>
             ))}
+            {tarea.creada_por_ia && (
+              <span className="chip" title="Creada por IA">
+                <Sparkles size={13} strokeWidth={2} className="text-accent-text" />
+                IA
+              </span>
+            )}
           </span>
         )}
       </button>
-      {tarea.color !== "ninguno" && (
-        <span className={`mr-2 h-2.5 w-2.5 shrink-0 rounded-full ${COLOR[tarea.color].punto}`} />
-      )}
     </li>
   );
 }

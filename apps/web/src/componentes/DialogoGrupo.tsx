@@ -1,6 +1,7 @@
 "use client";
 import { TIPOS_GRUPO, type Color, type Grupo, type TipoGrupo } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
+import { Archive, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { claves, useAccion } from "@/lib/datos";
 import { navegar } from "@/lib/ruta";
@@ -76,11 +77,11 @@ export function DialogoGrupo({
         <div className="flex gap-2">
           <input
             className="campo w-16 text-center"
-            placeholder="🙂"
+            placeholder="Ícono"
             maxLength={4}
             value={icono}
             onChange={(e) => setIcono(e.target.value)}
-            aria-label="Ícono (emoji)"
+            aria-label="Ícono (opcional, un emoji)"
           />
           <input
             className="campo"
@@ -91,26 +92,29 @@ export function DialogoGrupo({
             onChange={(e) => setNombre(e.target.value)}
           />
         </div>
+        <div className="etiqueta-seccion -mb-2">Tipo</div>
         <div className="flex flex-wrap gap-2">
           {TIPOS_GRUPO.map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTipo(t)}
-              className={`rounded-full px-3 py-1 text-sm ${tipo === t ? "bg-indigo-600 text-white" : "bg-zinc-100 dark:bg-zinc-800"}`}
+              aria-pressed={tipo === t}
+              className={`inline-flex h-[34px] items-center rounded-[10px] border px-3 text-[13px] font-medium transition ${tipo === t ? "border-accent-line bg-accent-soft text-accent-text" : "border-line-2 bg-surface-2 text-text-2"}`}
             >
               {NOMBRE_TIPO[t]}
             </button>
           ))}
         </div>
+        <div className="etiqueta-seccion -mb-2">Color</div>
         <SelectorColor valor={color} onCambio={setColor} />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button className="boton-primario">{grupo ? "Guardar" : "Crear"}</button>
+        {error && <p className="text-sm text-danger">{error}</p>}
+        <button className="boton-primario h-[50px]">{grupo ? "Guardar" : "Crear grupo"}</button>
         {grupo && (
-          <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+          <div className="flex flex-wrap gap-2 border-t border-line pt-4">
             {esDueno && (
               <button type="button" className="boton-suave" onClick={() => setCompartir(true)}>
-                👥 Compartir
+                <Users size={16} strokeWidth={2} /> Compartir
               </button>
             )}
             <button
@@ -120,12 +124,12 @@ export function DialogoGrupo({
                 hacer(() => accion("archivar_grupo", { id: grupo.id, archivado: true }))
               }
             >
-              🗄️ Archivar
+              <Archive size={16} strokeWidth={2} /> Archivar
             </button>
             {esDueno && (
               <button
                 type="button"
-                className="boton-suave text-red-600!"
+                className="boton-peligro"
                 onClick={() => {
                   if (
                     confirm(
@@ -139,7 +143,7 @@ export function DialogoGrupo({
                   }
                 }}
               >
-                🗑️ Borrar
+                <Trash2 size={16} strokeWidth={2} /> Borrar
               </button>
             )}
           </div>

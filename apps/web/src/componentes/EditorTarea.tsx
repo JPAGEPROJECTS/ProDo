@@ -1,8 +1,19 @@
 "use client";
 import { perfilesPorId, type Color } from "@prodo/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CalendarDays,
+  ChevronLeft,
+  Hash,
+  SlidersHorizontal,
+  Sparkles,
+  Trash2,
+  User,
+  Users,
+  X,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { COLOR } from "@/lib/colores";
+import { tc } from "@/lib/colores";
 import {
   claves,
   useAccion,
@@ -17,6 +28,7 @@ import { supabase } from "@/lib/supabase";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { EditorBloques } from "./EditorBloques";
 import { SelectorColor } from "./SelectorColor";
+import { Casilla } from "./ui";
 
 /** ISO → valor para <input type="datetime-local"> en hora local. */
 function aLocal(iso: string | null) {
@@ -49,14 +61,20 @@ export function EditorTarea({ id }: { id: string }) {
     queryFn: async () => (await perfilesPorId(supabase(), [tarea!.asignado_a!]))[0] ?? null,
   });
 
-  if (isLoading) return <p className="p-6 text-sm text-zinc-500">Cargando…</p>;
+  if (isLoading)
+    return (
+      <div className="p-6" aria-label="Cargando">
+        <div className="mt-14 h-7 w-2/3 animate-pulse rounded-lg bg-surface-3" />
+        <div className="mt-4 h-5 w-1/3 animate-pulse rounded-lg bg-surface-2" />
+      </div>
+    );
   if (error || !tarea) {
     return (
       <div className="p-6">
         <button className="boton-suave mb-4" onClick={() => navegar({ tarea: null })}>
-          ← Volver
+          <ChevronLeft size={18} /> Volver
         </button>
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-danger">
           {(error as Error)?.message ?? "No encontré esta tarea."}
         </p>
       </div>
@@ -82,27 +100,24 @@ export function EditorTarea({ id }: { id: string }) {
     qc.invalidateQueries({ queryKey: ["tareas"] });
   }
 
+  const seccion = "etiqueta-seccion mb-2";
   return (
     <div className="flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="sticky top-0 z-10 flex items-center gap-1 border-b border-zinc-200 bg-white/90 px-2 py-1 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
+      <div className="sticky top-0 z-10 flex h-[58px] items-center gap-1 bg-bg/90 px-4 pt-1.5 backdrop-blur">
         <button
-          className="boton-icono"
-          aria-label="Cerrar"
+          className="boton-icono bg-surface-2"
+          aria-label="Volver"
           onClick={() => navegar({ tarea: null })}
         >
-          ←
+          <ChevronLeft size={20} strokeWidth={1.8} />
         </button>
-        <div className="flex-1 truncate text-sm text-zinc-500">
+        <div className="flex min-w-0 flex-1 gap-1.5 px-2">
           {tarea.creada_por_ia && (
-            <span className="mr-2 rounded bg-indigo-100 px-1.5 py-0.5 text-xs text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-              ✨ Creada por IA
+            <span className="chip !bg-accent-soft !text-accent-text">
+              <Sparkles size={13} strokeWidth={2} /> Creada por IA
             </span>
           )}
-          {soloLectura && (
-            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs dark:bg-zinc-800">
-              Solo lectura
-            </span>
-          )}
+          {soloLectura && <span className="chip">Solo lectura</span>}
         </div>
         {esDueno && (
           <button
@@ -111,38 +126,41 @@ export function EditorTarea({ id }: { id: string }) {
             title="Compartir"
             onClick={() => setCompartir(true)}
           >
-            👥
+            <Users size={20} strokeWidth={1.8} />
           </button>
         )}
         <button
-          className="boton-icono"
+          className={`boton-icono ${detalles ? "bg-surface-2 text-text" : ""}`}
           aria-label="Detalles"
+          aria-expanded={detalles}
           title="Detalles"
           onClick={() => setDetalles(!detalles)}
         >
-          ⚙️
+          <SlidersHorizontal size={20} strokeWidth={1.8} />
         </button>
       </div>
 
-      <div className="px-3 pt-3">
-        <div className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-2 h-6 w-6 accent-indigo-600"
-            checked={tarea.completada}
-            disabled={soloLectura}
-            onChange={(e) =>
-              cambiar(
-                "completar_tarea",
-                { id, completada: e.target.checked },
-                { completada: e.target.checked },
-              )
-            }
-            aria-label="Completada"
-          />
+      <div className="px-5 pt-3">
+        <div className="flex items-start gap-3" style={tc(tarea.color)}>
+          <div className="pt-[7px]">
+            <Casilla
+              tam="grande"
+              marcada={tarea.completada}
+              deshabilitada={soloLectura}
+              etiqueta={tarea.completada ? "Marcar pendiente" : "Completar"}
+              onCambio={() =>
+                cambiar(
+                  "completar_tarea",
+                  { id, completada: !tarea.completada },
+                  { completada: !tarea.completada },
+                )
+              }
+            />
+          </div>
           <textarea
             rows={1}
-            className={`flex-1 resize-none bg-transparent text-2xl font-bold outline-none ${tarea.completada ? "line-through opacity-60" : ""} ${COLOR[tarea.color].texto}`}
+            aria-label="Título"
+            className={`flex-1 resize-none bg-transparent text-[26px] leading-tight font-semibold tracking-[-0.02em] outline-none ${tarea.completada ? "text-muted line-through" : ""}`}
             value={titulo}
             readOnly={soloLectura}
             onChange={(e) => setTitulo(e.target.value.replace(/\n/g, ""))}
@@ -155,82 +173,88 @@ export function EditorTarea({ id }: { id: string }) {
           />
         </div>
 
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="mt-3 ml-9 flex flex-wrap items-center gap-1.5">
           {tarea.fecha_limite && (
-            <span>
-              📅{" "}
+            <span
+              className={`chip ${!tarea.completada && new Date(tarea.fecha_limite) < new Date() ? "!bg-overdue-soft !text-overdue" : ""}`}
+            >
+              <CalendarDays size={14} strokeWidth={2} />
               {new Date(tarea.fecha_limite).toLocaleString("es", {
                 dateStyle: "medium",
                 timeStyle: "short",
               })}
             </span>
           )}
-          {asignado && <span>👤 {asignado.nombre ?? asignado.correo}</span>}
+          {asignado && (
+            <span className="chip">
+              <User size={14} strokeWidth={2} /> {asignado.nombre ?? asignado.correo}
+            </span>
+          )}
           {tarea.etiquetas.map((e) => (
-            <span
-              key={e.id}
-              className={`rounded-full bg-zinc-100 px-2 py-0.5 text-xs dark:bg-zinc-800 ${COLOR[e.color].texto}`}
-            >
-              #{e.nombre}
+            <span key={e.id} className="chip !pr-0">
+              <Hash size={13} strokeWidth={2} />
+              {e.nombre}
               <button
-                className="ml-1 text-zinc-400"
-                aria-label="Quitar etiqueta"
+                className="grid h-6 w-7 place-items-center text-muted hover:text-text"
+                aria-label={`Quitar etiqueta ${e.nombre}`}
                 onClick={() => cambiar("quitar_etiqueta", { tarea_id: id, etiqueta: e.id })}
               >
-                ×
+                <X size={12} strokeWidth={2} />
               </button>
             </span>
           ))}
         </div>
 
         {detalles && (
-          <div className="mt-3 grid gap-3 rounded-xl border border-zinc-200 p-3 text-sm dark:border-zinc-800">
+          <div className="tarjeta animar-aparecer mt-4 grid gap-[18px] p-4 text-sm">
             {!soloLectura && (
               <>
                 <div>
-                  <div className="mb-1 font-medium">Color</div>
+                  <div className={seccion}>Color</div>
                   <SelectorColor
                     valor={tarea.color as Color}
                     onCambio={(c) => cambiar("editar_tarea", { id, color: c }, { color: c })}
                   />
                 </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="grid gap-1">
+                    <span className={seccion}>Fecha límite</span>
+                    <input
+                      type="datetime-local"
+                      className="campo"
+                      value={aLocal(tarea.fecha_limite)}
+                      onChange={(e) =>
+                        cambiar("editar_tarea", {
+                          id,
+                          fecha_limite: e.target.value
+                            ? new Date(e.target.value).toISOString()
+                            : null,
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="grid gap-1">
+                    <span className={seccion}>Recordatorio</span>
+                    <input
+                      type="datetime-local"
+                      className="campo"
+                      value={aLocal(tarea.recordatorio)}
+                      onChange={(e) =>
+                        cambiar("editar_tarea", {
+                          id,
+                          recordatorio: e.target.value
+                            ? new Date(e.target.value).toISOString()
+                            : null,
+                        })
+                      }
+                    />
+                  </label>
+                </div>
+                <p className="-mt-3 text-xs text-muted">
+                  Si no eliges recordatorio, te aviso 1 hora antes de la fecha límite.
+                </p>
                 <label className="grid gap-1">
-                  <span className="font-medium">Fecha límite</span>
-                  <input
-                    type="datetime-local"
-                    className="campo"
-                    value={aLocal(tarea.fecha_limite)}
-                    onChange={(e) =>
-                      cambiar("editar_tarea", {
-                        id,
-                        fecha_limite: e.target.value
-                          ? new Date(e.target.value).toISOString()
-                          : null,
-                      })
-                    }
-                  />
-                </label>
-                <label className="grid gap-1">
-                  <span className="font-medium">Recordatorio</span>
-                  <input
-                    type="datetime-local"
-                    className="campo"
-                    value={aLocal(tarea.recordatorio)}
-                    onChange={(e) =>
-                      cambiar("editar_tarea", {
-                        id,
-                        recordatorio: e.target.value
-                          ? new Date(e.target.value).toISOString()
-                          : null,
-                      })
-                    }
-                  />
-                  <span className="text-xs text-zinc-500">
-                    Por defecto, 1 hora antes de la fecha límite.
-                  </span>
-                </label>
-                <label className="grid gap-1">
-                  <span className="font-medium">Grupo</span>
+                  <span className={seccion}>Grupo</span>
                   <select
                     className="campo"
                     value={tarea.grupo_id ?? ""}
@@ -255,7 +279,7 @@ export function EditorTarea({ id }: { id: string }) {
                     setCorreoAsignar("");
                   }}
                 >
-                  <span className="font-medium">Asignar a</span>
+                  <span className={seccion}>Asignar a</span>
                   <div className="flex gap-2">
                     <input
                       className="campo"
@@ -287,10 +311,10 @@ export function EditorTarea({ id }: { id: string }) {
                 qc.invalidateQueries({ queryKey: claves.etiquetas });
               }}
             >
-              <span className="font-medium">Etiquetas (personales)</span>
+              <span className={seccion}>Etiquetas (personales)</span>
               <input
                 className="campo"
-                placeholder="#etiqueta y Enter"
+                placeholder="Escribe una etiqueta y pulsa Enter"
                 list="mis-etiquetas"
                 value={nuevaEtiqueta}
                 onChange={(e) => setNuevaEtiqueta(e.target.value)}
@@ -303,21 +327,21 @@ export function EditorTarea({ id }: { id: string }) {
             </form>
             {!soloLectura && (
               <button
-                className="boton-suave justify-self-start text-red-600!"
+                className="boton-peligro justify-self-start"
                 onClick={async () => {
                   if (!confirm(`¿Borrar la tarea "${tarea.titulo}"? No se puede deshacer.`)) return;
                   await cambiar("borrar_tarea", { id });
                   navegar({ tarea: null });
                 }}
               >
-                🗑️ Borrar tarea
+                <Trash2 size={16} strokeWidth={2} /> Borrar tarea
               </button>
             )}
           </div>
         )}
       </div>
 
-      <div className="mt-3 px-1">
+      <div className="mt-4 px-2">
         <EditorBloques tarea={tarea} soloLectura={soloLectura} />
       </div>
 

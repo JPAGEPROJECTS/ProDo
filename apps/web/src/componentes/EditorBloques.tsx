@@ -25,15 +25,25 @@ import {
   type TipoBloque,
 } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
+import {
+  GripVertical,
+  Heading,
+  ListChecks,
+  Minus,
+  Pilcrow,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { COLOR } from "@/lib/colores";
+import { COLOR, fondoSuave } from "@/lib/colores";
+import { Casilla } from "./ui";
 import { claves, useAccion, type TareaDetalle } from "@/lib/datos";
 
-const NOMBRE_TIPO: Record<TipoBloque, { nombre: string; icono: string }> = {
-  texto: { nombre: "Texto", icono: "¶" },
-  checkbox: { nombre: "Casilla", icono: "☑" },
-  titulo: { nombre: "Título", icono: "H" },
-  separador: { nombre: "Separador", icono: "—" },
+const NOMBRE_TIPO: Record<TipoBloque, { nombre: string; Icono: LucideIcon }> = {
+  texto: { nombre: "Texto", Icono: Pilcrow },
+  checkbox: { nombre: "Casilla", Icono: ListChecks },
+  titulo: { nombre: "Título", Icono: Heading },
+  separador: { nombre: "Separador", Icono: Minus },
 };
 
 export function EditorBloques({
@@ -152,35 +162,23 @@ export function EditorBloques({
         </SortableContext>
       </DndContext>
       {!soloLectura && (
-        <div className="mt-2 flex flex-wrap gap-2 px-2">
-          <button
-            className="boton-suave text-xs"
-            onClick={() => agregarDespues(bloques.at(-1)?.id ?? null, "texto")}
-          >
-            ¶ Texto
-          </button>
-          <button
-            className="boton-suave text-xs"
-            onClick={() => agregarDespues(bloques.at(-1)?.id ?? null, "checkbox")}
-          >
-            ☑ Casilla
-          </button>
-          <button
-            className="boton-suave text-xs"
-            onClick={() => agregarDespues(bloques.at(-1)?.id ?? null, "titulo")}
-          >
-            H Título
-          </button>
-          <button
-            className="boton-suave text-xs"
-            onClick={() => agregarDespues(bloques.at(-1)?.id ?? null, "separador")}
-          >
-            — Separador
-          </button>
+        <div className="mt-3 flex flex-wrap gap-2 px-3">
+          {TIPOS_BLOQUE.map((t) => {
+            const { nombre, Icono } = NOMBRE_TIPO[t];
+            return (
+              <button
+                key={t}
+                className="inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border border-line-2 bg-surface-2 px-3 text-[13px] font-medium text-text-2 transition hover:bg-surface-3"
+                onClick={() => agregarDespues(bloques.at(-1)?.id ?? null, t)}
+              >
+                <Icono size={14} strokeWidth={2} /> {nombre}
+              </button>
+            );
+          })}
         </div>
       )}
       {!soloLectura && bloques.length > 0 && (
-        <p className="mt-3 hidden px-3 text-xs text-zinc-400 md:block">
+        <p className="mt-3 hidden px-3 text-xs text-muted md:block">
           Enter: nuevo bloque · / : cambiar tipo · Tab / Shift+Tab: sangría · Retroceso en vacío:
           borrar
         </p>
@@ -272,7 +270,7 @@ function FilaBloque(props: {
     b.tipo === "titulo"
       ? "text-lg font-semibold"
       : b.tipo === "checkbox" && b.marcado
-        ? "line-through text-zinc-400"
+        ? "line-through text-muted"
         : "";
 
   return (
@@ -282,34 +280,37 @@ function FilaBloque(props: {
         transform: CSS.Transform.toString(s.transform),
         transition: s.transition,
         paddingLeft: b.nivel * 24,
+        background: s.isDragging ? undefined : fondoSuave(color),
       }}
-      className={`group relative flex items-start gap-1 rounded-md ${s.isDragging ? "z-10 bg-white shadow-lg dark:bg-zinc-900" : ""} ${color !== "ninguno" ? COLOR[color].fondo : ""}`}
+      className={`group relative flex items-start gap-1 rounded-lg ${s.isDragging ? "z-10 bg-surface shadow-2xl" : ""}`}
     >
       {!soloLectura && (
         <button
-          className="mt-1 flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-zinc-300 hover:text-zinc-600 dark:text-zinc-600"
+          className="mt-0.5 flex h-9 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-line-2 transition hover:text-muted"
           aria-label="Arrastrar u opciones"
           {...s.attributes}
           {...s.listeners}
           onClick={() => setMenu(menu === "opciones" ? null : "opciones")}
         >
-          ⋮⋮
+          <GripVertical size={16} strokeWidth={1.8} />
         </button>
       )}
       {b.tipo === "checkbox" && (
-        <input
-          type="checkbox"
-          className="mt-2.5 h-5 w-5 shrink-0 accent-indigo-600"
-          checked={b.marcado}
-          disabled={soloLectura}
-          onChange={(e) => props.onEditar({ marcado: e.target.checked })}
-          aria-label="Marcar"
-        />
+        <div className="mt-[11px] mr-1" style={{ "--tc-fill": "var(--accent)" } as React.CSSProperties}>
+          <Casilla
+            tam="chica"
+            marcada={b.marcado}
+            deshabilitada={soloLectura}
+            onCambio={() => props.onEditar({ marcado: !b.marcado })}
+            etiqueta="Marcar"
+          />
+        </div>
       )}
       {b.tipo === "separador" ? (
         <div className="flex min-h-10 flex-1 items-center" tabIndex={-1}>
           <hr
-            className={`w-full border-t-2 ${color !== "ninguno" ? COLOR[color].borde : "border-zinc-200 dark:border-zinc-700"}`}
+            className="w-full border-t-2"
+            style={{ borderColor: color !== "ninguno" ? COLOR[color].css : "var(--line-2)" }}
           />
           <textarea
             ref={ref}
@@ -328,7 +329,7 @@ function FilaBloque(props: {
           placeholder={
             enfocado ? (b.tipo === "titulo" ? "Título" : "Escribe, o / para cambiar el tipo") : ""
           }
-          className={`min-h-10 flex-1 resize-none bg-transparent px-1 py-2 leading-6 outline-none ${estiloTexto} ${color !== "ninguno" && b.tipo !== "checkbox" ? COLOR[color].texto : ""}`}
+          className={`min-h-10 flex-1 resize-none bg-transparent px-1 py-2 text-base leading-6 text-text outline-none placeholder:text-muted ${estiloTexto}`}
           onFocus={() => setEnfocado(true)}
           onBlur={() => {
             setEnfocado(false);
@@ -346,21 +347,24 @@ function FilaBloque(props: {
       )}
 
       {menu && (
-        <div className="absolute top-10 left-6 z-30 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-          <div className="mb-1 px-1 text-xs text-zinc-500">Tipo de bloque</div>
+        <div className="animar-aparecer absolute top-10 left-6 z-30 w-60 rounded-[14px] border border-line-2 bg-sheet p-2 shadow-2xl">
+          <div className="etiqueta-seccion mb-1 px-2 pt-1">Tipo de bloque</div>
           {TIPOS_BLOQUE.map((t) => (
             <button
               key={t}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => cambiarTipo(t)}
-              className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 ${b.tipo === t ? "font-semibold" : ""}`}
+              className={`flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm transition hover:bg-surface-2 ${b.tipo === t ? "font-semibold text-text" : "text-text-2"}`}
             >
-              <span className="w-5 text-center">{NOMBRE_TIPO[t].icono}</span>{" "}
+              {(() => {
+                const I = NOMBRE_TIPO[t].Icono;
+                return <I size={16} strokeWidth={1.8} className="text-muted" />;
+              })()}
               {NOMBRE_TIPO[t].nombre}
             </button>
           ))}
-          <div className="mt-2 mb-1 px-1 text-xs text-zinc-500">Color</div>
-          <div className="flex flex-wrap gap-1.5 px-1">
+          <div className="etiqueta-seccion mt-2 mb-1.5 px-2">Color</div>
+          <div className="flex flex-wrap gap-1.5 px-2 pb-1">
             {COLORES.map((c) => (
               <button
                 key={c}
@@ -370,7 +374,12 @@ function FilaBloque(props: {
                   props.onEditar({ color: c });
                   setMenu(null);
                 }}
-                className={`h-6 w-6 rounded-full ${COLOR[c].punto} ${b.color === c ? "ring-2 ring-indigo-500 ring-offset-1" : ""}`}
+                aria-label={COLOR[c].nombre}
+                className={`h-7 w-7 rounded-lg ${c === "ninguno" ? "border-[1.5px] border-dashed border-line-2" : ""}`}
+                style={{
+                  background: c === "ninguno" ? undefined : COLOR[c].css,
+                  boxShadow: b.color === c ? "0 0 0 2px var(--sheet), 0 0 0 4px var(--text-2)" : undefined,
+                }}
               />
             ))}
           </div>
@@ -380,9 +389,9 @@ function FilaBloque(props: {
                 setMenu(null);
                 props.onBorrar();
               }}
-              className="mt-2 w-full rounded px-2 py-1.5 text-left text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+              className="mt-2 flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 text-left text-sm text-danger transition hover:bg-surface-2"
             >
-              🗑️ Borrar bloque
+              <Trash2 size={16} strokeWidth={1.8} /> Borrar bloque
             </button>
           )}
         </div>

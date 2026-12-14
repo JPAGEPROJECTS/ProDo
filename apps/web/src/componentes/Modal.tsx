@@ -1,14 +1,18 @@
 "use client";
+import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 
+/** Hoja inferior en el celular, diálogo centrado en escritorio. */
 export function Modal({
   titulo,
   onCerrar,
   children,
+  sinCabecera,
 }: {
   titulo: string;
   onCerrar: () => void;
   children: ReactNode;
+  sinCabecera?: boolean;
 }) {
   useEffect(() => {
     const f = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
@@ -17,22 +21,26 @@ export function Modal({
   }, [onCerrar]);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center"
+      className="animar-aparecer fixed inset-0 z-50 flex items-end justify-center bg-[var(--scrim)] sm:items-center"
       onClick={onCerrar}
     >
       <div
         role="dialog"
+        aria-modal="true"
         aria-label={titulo}
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 shadow-xl sm:max-w-md sm:rounded-2xl dark:bg-zinc-900"
-        style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}
+        className="animar-subir max-h-[92dvh] w-full overflow-y-auto rounded-t-[28px] border-t border-line-2 bg-sheet px-[18px] pt-2.5 sm:max-w-md sm:rounded-[20px] sm:border sm:pt-4"
+        style={{ paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{titulo}</h2>
-          <button className="boton-icono" onClick={onCerrar} aria-label="Cerrar">
-            ✕
-          </button>
-        </div>
+        <div className="mx-auto mb-4 h-[5px] w-10 rounded-full bg-line-2 sm:hidden" aria-hidden />
+        {!sinCabecera && (
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-[21px] font-semibold tracking-[-0.015em]">{titulo}</h2>
+            <button className="boton-icono -mr-2" onClick={onCerrar} aria-label="Cerrar">
+              <X size={20} strokeWidth={1.8} />
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </div>

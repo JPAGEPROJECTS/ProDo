@@ -24,12 +24,12 @@ export function ConfigServidor({ onListo }: { onListo?: () => void }) {
         else location.reload();
       }}
     >
-      <h1 className="text-2xl font-bold">Conectar con tu servidor</h1>
-      <p className="text-sm text-zinc-500">
+      <h1 className="titulo-display mt-6 text-[30px] leading-tight">Conectar con tu servidor</h1>
+      <p className="text-sm text-muted">
         Escribe los datos de tu proyecto de Supabase (Project Settings → API). Solo hace falta una
         vez.
       </p>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-medium text-text-2">
         URL de Supabase
         <input
           className="campo mt-1"
@@ -39,7 +39,7 @@ export function ConfigServidor({ onListo }: { onListo?: () => void }) {
           onChange={(e) => setUrl(e.target.value)}
         />
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-medium text-text-2">
         Clave pública (anon / publishable)
         <input
           className="campo mt-1"
@@ -48,7 +48,7 @@ export function ConfigServidor({ onListo }: { onListo?: () => void }) {
           onChange={(e) => setClave(e.target.value)}
         />
       </label>
-      <label className="text-sm font-medium">
+      <label className="text-sm font-medium text-text-2">
         URL de la app web (para el chat con Gemini)
         <input
           className="campo mt-1"
@@ -57,7 +57,7 @@ export function ConfigServidor({ onListo }: { onListo?: () => void }) {
           onChange={(e) => setApi(e.target.value)}
         />
       </label>
-      <button className="boton-primario mt-2">Guardar</button>
+      <button className="boton-primario mt-2 h-[50px]">Guardar</button>
     </form>
   );
 }

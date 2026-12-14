@@ -1,20 +1,64 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
+import { ArrowUp, RotateCcw, Sparkles, TriangleAlert, X, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { urlApi } from "@/lib/config";
 import { usePerfil } from "@/lib/datos";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
+import { Markdown } from "./Markdown";
 
 interface Mensaje {
   rol: "usuario" | "modelo";
   texto: string;
   acciones?: string[];
   error?: boolean;
+  hora?: string;
 }
 
 const CLAVE_AVISO = "prodo-aviso-gemini";
 const CLAVE_HISTORIAL = "prodo-chat";
+
+const SUGERENCIAS = [
+  "¿Qué tengo para hoy?",
+  "Mover vencidas a mañana",
+  "Resumen de la semana",
+  "Crea una tarea para mañana a las 9 am",
+];
+
+const NOMBRE_ACCION: Record<string, string> = {
+  crear_tarea: "Tarea creada",
+  editar_tarea: "Tarea editada",
+  completar_tarea: "Tarea completada",
+  borrar_tarea: "Tarea borrada",
+  mover_tarea: "Tarea movida",
+  asignar_tarea: "Tarea asignada",
+  crear_grupo: "Grupo creado",
+  editar_grupo: "Grupo editado",
+  archivar_grupo: "Grupo archivado",
+  borrar_grupo: "Grupo borrado",
+  compartir: "Compartido",
+  dejar_de_compartir: "Acceso quitado",
+  agregar_bloques: "Contenido agregado",
+  editar_bloque: "Contenido editado",
+  marcar_checkbox: "Casilla marcada",
+  reordenar_bloques: "Contenido reordenado",
+  borrar_bloque: "Contenido borrado",
+  etiquetar_tarea: "Etiqueta puesta",
+  quitar_etiqueta: "Etiqueta quitada",
+};
+// Las de solo lectura no se muestran como acciones
+const SOLO_LECTURA = new Set([
+  "buscar_tareas",
+  "ver_tarea",
+  "listar_grupos",
+  "listar_etiquetas",
+  "ver_compartidos",
+]);
+
+function horaAhora() {
+  return new Date().toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
+}
 
 export function Chat() {
   const [mensajes, setMensajes] = useState<Mensaje[]>(() => {
@@ -34,13 +78,18 @@ export function Chat() {
   useEffect(() => {
     sessionStorage.setItem(CLAVE_HISTORIAL, JSON.stringify(mensajes.slice(-40)));
     fin.current?.scrollIntoView({ behavior: "smooth" });
-  }, [mensajes]);
+  }, [mensajes, pensando]);
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    const t = texto.trim();
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => e.key === "Escape" && navegar({ chat: false });
+    window.addEventListener("keydown", f);
+    return () => window.removeEventListener("keydown", f);
+  }, []);
+
+  async function enviar(t: string) {
+    t = t.trim();
     if (!t || pensando) return;
-    const nuevos: Mensaje[] = [...mensajes, { rol: "usuario", texto: t }];
+    const nuevos: Mensaje[] = [...mensajes, { rol: "usuario", texto: t, hora: horaAhora() }];
     setMensajes(nuevos);
     setTexto("");
     setPensando(true);
@@ -86,98 +135,181 @@ export function Chat() {
     }
   }
 
+  const primeraHora = mensajes.find((m) => m.hora)?.hora;
+
   return (
     <aside
-      className="fixed inset-0 z-50 flex flex-col bg-white md:inset-y-0 md:right-0 md:left-auto md:w-[400px] md:border-l md:border-zinc-200 md:shadow-2xl dark:bg-zinc-950 md:dark:border-zinc-800"
+      className="animar-aparecer fixed inset-0 z-50 flex flex-col bg-bg md:inset-y-0 md:right-0 md:left-auto md:w-[420px] md:border-l md:border-line"
       style={{
         paddingTop: "env(safe-area-inset-top)",
         paddingBottom: "env(safe-area-inset-bottom)",
       }}
+      aria-label="Asistente"
     >
-      <div className="flex items-center gap-2 border-b border-zinc-200 px-3 py-2 dark:border-zinc-800">
-        <span className="text-lg">✨</span>
-        <span className="flex-1 font-semibold">Asistente (Gemini)</span>
+      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 pt-2 pb-3.5">
+        <div className="grid h-[38px] w-[38px] place-items-center rounded-xl border border-accent-line bg-accent-soft text-accent-text">
+          <Sparkles size={20} strokeWidth={1.8} />
+        </div>
+        <div className="flex-1">
+          <b className="block text-base font-semibold">Asistente</b>
+          <span className="flex items-center gap-1.5 text-xs text-muted">
+            <i className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--c-mint)]" />
+            Gemini · conectado
+          </span>
+        </div>
         {mensajes.length > 0 && (
-          <button className="text-xs text-zinc-500" onClick={() => setMensajes([])}>
-            Limpiar
+          <button
+            className="boton-icono"
+            aria-label="Nueva conversación"
+            title="Nueva conversación"
+            onClick={() => setMensajes([])}
+          >
+            <RotateCcw size={20} strokeWidth={1.8} />
           </button>
         )}
         <button
-          className="boton-icono"
-          aria-label="Cerrar chat"
+          className="boton-icono bg-surface-2"
+          aria-label="Cerrar asistente"
           onClick={() => navegar({ chat: false })}
         >
-          ✕
+          <X size={20} strokeWidth={1.8} />
         </button>
       </div>
 
-      {aviso && (
-        <div className="m-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
-          <b>Aviso:</b> este chat usa el nivel gratuito de Gemini. En ese nivel, Google puede usar
-          lo que escribas para mejorar sus modelos. No compartas datos sensibles.
-          <button
-            className="mt-2 block font-semibold underline"
-            onClick={() => {
-              localStorage.setItem(CLAVE_AVISO, "1");
-              setAviso(false);
-            }}
-          >
-            Entendido
-          </button>
-        </div>
-      )}
+      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 py-[18px]">
+        {aviso && (
+          <div className="tarjeta flex gap-3 p-3.5 text-[13px] leading-relaxed text-text-2">
+            <TriangleAlert size={18} strokeWidth={1.8} className="mt-0.5 shrink-0 text-overdue" />
+            <div>
+              Este chat usa el nivel gratuito de Gemini: Google puede usar lo que escribas para
+              mejorar sus modelos. No compartas datos sensibles.
+              <button
+                className="mt-2 block min-h-9 font-semibold text-accent-text"
+                onClick={() => {
+                  localStorage.setItem(CLAVE_AVISO, "1");
+                  setAviso(false);
+                }}
+              >
+                Entendido
+              </button>
+            </div>
+          </div>
+        )}
 
-      <div className="flex-1 space-y-3 overflow-y-auto p-3">
         {mensajes.length === 0 && (
-          <div className="mt-6 text-center text-sm text-zinc-500">
-            <p>Pídeme cosas como:</p>
-            <p className="mt-2 italic">
-              “Crea una tarea para mañana a las 3 pm: comprar materiales, con una lista de pintura,
-              pinceles y lienzo”
-            </p>
-            <p className="mt-2 italic">“¿Qué tengo vencido?”</p>
-            <p className="mt-2 italic">
-              “Comparte el proyecto Tesis con beto@correo.com como lector”
+          <div className="mt-6 px-2 text-center">
+            <p className="text-[15px] font-semibold">Pídele algo a tus tareas</p>
+            <p className="mx-auto mt-1 max-w-xs text-sm text-muted">
+              Puedo crear, mover, completar y compartir tareas por ti. Por ejemplo: “Crea una
+              tarea para mañana a las 3 pm con una lista de pintura, pinceles y lienzo”.
             </p>
           </div>
         )}
-        {mensajes.map((m, i) => (
-          <div key={i} className={`flex ${m.rol === "usuario" ? "justify-end" : "justify-start"}`}>
+
+        {primeraHora && (
+          <div className="self-center rounded-lg bg-surface px-2.5 py-1 text-[11.5px] text-muted">
+            Hoy, {primeraHora}
+          </div>
+        )}
+
+        {mensajes.map((m, i) =>
+          m.rol === "usuario" ? (
             <div
-              className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${
-                m.rol === "usuario"
-                  ? "bg-indigo-600 text-white"
-                  : m.error
-                    ? "bg-red-50 text-red-800 dark:bg-red-950 dark:text-red-200"
-                    : "bg-zinc-100 dark:bg-zinc-800"
-              }`}
+              key={i}
+              className="max-w-[80%] self-end rounded-[18px_18px_6px_18px] border border-line-2 bg-surface-2 px-3.5 py-[11px] text-[15px] leading-[1.4] whitespace-pre-wrap"
             >
               {m.texto}
-              {m.acciones && m.acciones.length > 0 && (
-                <div className="mt-1 text-[11px] opacity-60">🔧 {m.acciones.join(", ")}</div>
-              )}
             </div>
+          ) : (
+            <div
+              key={i}
+              className={`max-w-[92%] text-[15px] leading-normal ${m.error ? "text-overdue" : "text-text-2"}`}
+            >
+              {m.error ? (
+                <p className="flex gap-2">
+                  <TriangleAlert size={18} strokeWidth={1.8} className="mt-0.5 shrink-0" />
+                  {m.texto}
+                </p>
+              ) : (
+                <Markdown texto={m.texto} />
+              )}
+              <TarjetaAcciones acciones={m.acciones} />
+            </div>
+          ),
+        )}
+        {pensando && (
+          <div className="flex gap-1 py-1" aria-label="Pensando">
+            {[0, 1, 2].map((i) => (
+              <i
+                key={i}
+                className="h-1.5 w-1.5 rounded-full bg-muted"
+                style={{ animation: `latido 1.2s ${i * 0.15}s infinite` }}
+              />
+            ))}
           </div>
-        ))}
-        {pensando && <div className="text-sm text-zinc-500">Pensando…</div>}
+        )}
         <div ref={fin} />
       </div>
 
+      {!pensando && (
+        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]">
+          {SUGERENCIAS.map((s) => (
+            <button
+              key={s}
+              onClick={() => enviar(s)}
+              className="min-h-9 shrink-0 rounded-xl border border-line-2 px-3 text-[13px] whitespace-nowrap text-text-2 transition hover:bg-surface-2"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+
       <form
-        onSubmit={enviar}
-        className="flex gap-2 border-t border-zinc-200 p-2 dark:border-zinc-800"
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviar(texto);
+        }}
+        className="mx-3 mb-3 flex shrink-0 items-center gap-2 rounded-[18px] border border-line-2 bg-surface py-1.5 pr-1.5 pl-4 transition focus-within:border-accent-line"
       >
         <input
-          className="campo"
-          placeholder="Escribe un mensaje…"
+          className="min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
+          placeholder="Pídele algo a tus tareas…"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           enterKeyHint="send"
+          aria-label="Mensaje"
         />
-        <button className="boton-primario" disabled={pensando || !texto.trim()} aria-label="Enviar">
-          ➤
+        <button
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-accent text-accent-ink transition duration-150 active:scale-95 disabled:opacity-40"
+          disabled={pensando || !texto.trim()}
+          aria-label="Enviar"
+        >
+          <ArrowUp size={20} strokeWidth={2.4} />
         </button>
       </form>
     </aside>
+  );
+}
+
+function TarjetaAcciones({ acciones }: { acciones?: string[] }) {
+  const hechas = [...new Set((acciones ?? []).filter((a) => !SOLO_LECTURA.has(a)))];
+  if (!hechas.length) return null;
+  return (
+    <div className="tarjeta mt-2.5 overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-line bg-accent-soft px-3 py-[9px] text-xs font-semibold text-accent-text">
+        <Zap size={14} strokeWidth={2} />
+        {hechas.length === 1 ? NOMBRE_ACCION[hechas[0]] ?? hechas[0] : "Cambios hechos"}
+      </div>
+      {hechas.length > 1 && (
+        <ul className="flex flex-wrap gap-1.5 p-3">
+          {hechas.map((a) => (
+            <li key={a} className="chip">
+              {NOMBRE_ACCION[a] ?? a.replace(/_/g, " ")}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
