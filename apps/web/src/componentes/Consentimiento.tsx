@@ -1,6 +1,6 @@
 "use client";
 // Pantalla de consentimiento del servidor OAuth de Supabase (lo usa Claude para conectar el MCP).
-import { ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { leerConfig } from "@/lib/config";
 import { ProveedorSesion, useSesion } from "@/lib/sesion";
@@ -47,6 +47,13 @@ function Contenido() {
   if (!sesion) return <Login />;
   if (!id) return <p className="p-6">Falta authorization_id.</p>;
 
+  // Cierra la sesión solo en este navegador y muestra el login; la solicitud sigue en la URL
+  async function usarOtraCuenta() {
+    setDetalles(null);
+    setError(null);
+    await supabase().auth.signOut({ scope: "local" });
+  }
+
   async function decidir(aprobar: boolean) {
     const api = supabase().auth.oauth;
     const { data, error } = aprobar
@@ -76,6 +83,13 @@ function Contenido() {
               <b>{sesion.user.email}</b>.
             </p>
             <p className="mt-2 text-xs break-all text-muted">Volverá a: {detalles.redirect_uri}</p>
+            <button
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent-text"
+              onClick={usarOtraCuenta}
+            >
+              <LogOut size={16} strokeWidth={1.8} aria-hidden />
+              Usar otra cuenta de ProDo
+            </button>
             <div className="mt-5 flex gap-2">
               <button className="boton-suave flex-1" onClick={() => decidir(false)}>
                 Rechazar

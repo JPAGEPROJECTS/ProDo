@@ -46,10 +46,16 @@ export function urlBase(req: Request) {
   return `${proto}://${host}`;
 }
 
+/**
+ * Rutas válidas del MCP: /mcp y /mcp/<alias>. El alias (por ejemplo /mcp/lili) no cambia nada
+ * del servidor: solo da otra URL para agregar un segundo conector en Claude con otra cuenta de ProDo.
+ */
+const RUTA_MCP = /^\/mcp(\/[a-z0-9-]{1,30})?$/i;
+
 /** Metadatos del recurso protegido (RFC 9728): le dicen a Claude dónde iniciar sesión. */
-export function metadatosRecurso(base: string) {
+export function metadatosRecurso(base: string, rutaRecurso = "/mcp") {
   return {
-    resource: `${base}/mcp`,
+    resource: `${base}${rutaRecurso}`,
     authorization_servers: [`${env().supabaseUrl}/auth/v1`],
     bearer_methods_supported: ["header"],
     scopes_supported: ["openid", "email", "profile"],
@@ -106,7 +112,11 @@ export async function manejarPeticion(req: Request): Promise<Response> {
   const base = urlBase(req);
 
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
-  if (ruta.startsWith("/.well-known/oauth-protected-resource")) return json(200, metadatosRecurso(base));
+  if (ruta.startsWith("/.well-known/oauth-protected-resource")) {
+    // RFC 9728: el recurso /mcp/lili publica sus metadatos en /.well-known/oauth-protected-resource/mcp/lili
+    const sufijo = ruta.slice("/.well-known/oauth-protected-resource".length);
+    return json(200, metadatosRecurso(base, RUTA_MCP.test(sufijo) ? sufijo : "/mcp"));
+  }
   if (
     ruta.startsWith("/.well-known/oauth-authorization-server") ||
     ruta.startsWith("/.well-known/openid-configuration")
@@ -114,7 +124,7 @@ export async function manejarPeticion(req: Request): Promise<Response> {
     return metadatosAutorizacion();
   }
   if (ruta === "/" && req.method === "GET") return json(200, { nombre: "ProDo MCP", mcp: `${base}/mcp` });
-  if (ruta !== "/mcp") return json(404, { error: "No encontrado" });
+  if (!RUTA_MCP.test(ruta)) return json(404, { error: "No encontrado" });
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   const ctx = token ? await contexto(token) : null;
@@ -122,7 +132,7 @@ export async function manejarPeticion(req: Request): Promise<Response> {
     return json(
       401,
       { error: "invalid_token", error_description: "Inicia sesión en ProDo para usar estas herramientas." },
-      { "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource"` },
+      { "WWW-Authenticate": `Bearer resource_metadata="${base}/.well-known/oauth-protected-resource${ruta}"` },
     );
   }
   if (req.method !== "POST") {

@@ -102,6 +102,10 @@ Va en **el mismo proyecto de Vercel** que la web: la ruta `/mcp` (y `/.well-know
 3. Toca **Conectar**: se abre ProDo; inicia sesión y toca **Permitir**.
 4. En un chat, activa el conector y pide, por ejemplo: _"Crea en ProDo una tarea para el viernes con una lista: comprar pintura, pinceles y lienzo"_.
 
+### Varias cuentas de ProDo en el mismo Claude
+
+Cada conector queda unido a una cuenta de ProDo. Para usar otra cuenta, agrega un segundo conector con otra URL: `/mcp/<alias>` (letras, números o guiones), por ejemplo `https://prodo-one.vercel.app/mcp/lili`. Es el mismo servidor; solo cambia la URL. Al conectarlo, en la pantalla de permiso toca **Usar otra cuenta de ProDo** e inicia sesión con la otra cuenta. En cada chat activa solo el conector de la cuenta que quieras usar.
+
 Alternativas si no se quisiera usar Supabase como proveedor OAuth: un proveedor externo gratuito (Auth0 o Stytch, con planes gratis limitados) o implementar el servidor OAuth dentro del propio MCP con `mcpAuthRouter` del SDK; ambas son más trabajo y añaden otra cuenta de usuario.
 
 Local: `pnpm --filter @prodo/mcp dev` → `http://localhost:3001/mcp`.
