@@ -52,7 +52,7 @@ rmSync(join(web, "out/descargas"), { recursive: true, force: true });
 if (!existsSync(join(web, "android"))) correr("npx cap add android");
 correr("npx cap sync android");
 
-// Volver a la app después de iniciar sesión con Google (com.prodo.app://login)
+// Volver a la app después de iniciar sesión con Google (com.prodo.app://login) y abrirla desde los widgets (com.prodo.app://abrir)
 const manifiesto = join(web, "android/app/src/main/AndroidManifest.xml");
 let xml = readFileSync(manifiesto, "utf8");
 if (!xml.includes('android:scheme="com.prodo.app"')) {
@@ -65,6 +65,7 @@ if (!xml.includes('android:scheme="com.prodo.app"')) {
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.prodo.app" android:host="login" />
+                <data android:scheme="com.prodo.app" android:host="abrir" />
             </intent-filter>`,
   );
   writeFileSync(manifiesto, xml);

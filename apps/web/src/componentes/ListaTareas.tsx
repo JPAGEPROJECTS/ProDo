@@ -32,7 +32,7 @@ import {
   UserCheck,
   Users,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
 import {
   claves,
@@ -46,6 +46,7 @@ import {
   type MotivoSugerencia,
 } from "@/lib/datos";
 import { navegar, type Ruta } from "@/lib/ruta";
+import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { DialogoGrupo } from "./DialogoGrupo";
 import { NuevaTarea } from "./NuevaTarea";
 import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
@@ -108,6 +109,12 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const [nuevo, setNuevo] = useState("");
   const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
+  // El widget "Nueva tarea" de Android abre la hoja de tarea nueva
+  useEffect(() => {
+    const abrir = () => setHoja("");
+    window.addEventListener(EVENTO_NUEVA_TAREA, abrir);
+    return () => window.removeEventListener(EVENTO_NUEVA_TAREA, abrir);
+  }, []);
   const [editarGrupo, setEditarGrupo] = useState(false);
   const miDia = useMiDia();
   const alternarMiDia = useAlternarMiDia();

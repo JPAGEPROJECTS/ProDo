@@ -33,6 +33,7 @@ import {
   useEnLinea,
   useEstadoSync,
 } from "@/lib/sinConexion";
+import { useEnlacesWidgets, useWidgets } from "@/lib/widgets";
 import { Ajustes } from "./Ajustes";
 import { BarraLateral } from "./BarraLateral";
 import { Chat } from "./Chat";
@@ -92,6 +93,9 @@ function Principal() {
   useTiempoRealGeneral();
   useSincronizacion();
   usePrecarga();
+  // Widgets de Android: los mantiene al día y abre lo que se toque en ellos (solo en el APK)
+  useWidgets();
+  useEnlacesWidgets();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);

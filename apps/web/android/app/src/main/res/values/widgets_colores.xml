@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de los widgets (modo claro). Mismos tokens que la app: tinta y lima. -->
+<resources>
+    <color name="w_fondo">#FFFFFF</color>
+    <color name="w_superficie">#EFEFE8</color>
+    <color name="w_linea">#E3E3DA</color>
+    <color name="w_texto">#16161A</color>
+    <color name="w_texto2">#3F3F46</color>
+    <color name="w_tenue">#6C6C66</color>
+    <color name="w_acento">#D4F25A</color>
+    <color name="w_acento_tinta">#16180B</color>
+    <color name="w_acento_texto">#4D6400</color>
+    <color name="w_acento_suave">#2484A800</color>
+    <color name="w_vencida">#C2410C</color>
+</resources>
