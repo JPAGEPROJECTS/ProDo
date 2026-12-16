@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de la pantalla de alarma (siempre oscura): mismos tokens que la app en modo oscuro. -->
+<resources>
+    <color name="a_fondo">#0B0B0D</color>
+    <color name="a_superficie">#131316</color>
+    <color name="a_linea">#24242A</color>
+    <color name="a_texto">#EDEDEF</color>
+    <color name="a_tenue">#8A8A94</color>
+    <color name="a_acento">#D4F25A</color>
+    <color name="a_acento_tinta">#0B0B0D</color>
+</resources>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla completa de un recordatorio (AlarmaActivity). Botones de 56dp, radio 14dp. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/a_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/a_fondo"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.14"
+        android:text="RECORDATORIO"
+        android:textColor="@color/a_acento"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/a_hora"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:fontFamily="sans-serif-light"
+        android:fontFeatureSettings="tnum"
+        android:textColor="@color/a_texto"
+        android:textSize="64sp" />
+
+    <TextView
+        android:id="@+id/a_titulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif"
+        android:letterSpacing="-0.015"
+        android:maxLines="3"
+        android:textColor="@color/a_texto"
+        android:textSize="30sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/a_cuerpo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:maxLines="4"
+        android:ellipsize="end"
+        android:textColor="@color/a_tenue"
+        android:textSize="16sp" />
+
+    <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+
+    <LinearLayout
+        android:id="@+id/a_completar"
+        style="@style/AlarmaBoton"
+        android:background="@drawable/a_boton_acento"
+        android:contentDescription="Completar">
+        <ImageView style="@style/AlarmaBotonIcono" android:src="@drawable/a_ic_check_tinta" />
+        <TextView style="@style/AlarmaBotonTexto" android:text="Completar" android:textColor="@color/a_acento_tinta" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/a_posponer"
+        style="@style/AlarmaBoton"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/a_boton_superficie">
+        <ImageView style="@style/AlarmaBotonIcono" android:src="@drawable/a_ic_reloj_texto" />
+        <TextView android:id="@+id/a_posponer_texto" style="@style/AlarmaBotonTexto" android:text="Posponer" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/a_abrir"
+        style="@style/AlarmaBoton"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/a_boton_contorno">
+        <ImageView style="@style/AlarmaBotonIcono" android:src="@drawable/a_ic_abrir_texto" />
+        <TextView style="@style/AlarmaBotonTexto" android:text="Abrir tarea" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/a_descartar"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/a_boton_texto"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="Descartar"
+        android:textColor="@color/a_tenue"
+        android:textSize="16sp" />
+</LinearLayout>
