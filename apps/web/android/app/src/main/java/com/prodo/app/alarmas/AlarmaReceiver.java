@@ -29,7 +29,7 @@ public class AlarmaReceiver extends BroadcastReceiver {
         String id = intent.getStringExtra(EXTRA_ID);
         if (ACCION_POSPONER.equals(intent.getAction())) {
             Alarma a = AlarmasAlmacen.buscar(ctx, id);
-            if (a != null) NotificationManagerCompat.from(ctx).cancel(a.codigo());
+            if (a != null) NotificationManagerCompat.from(ctx).cancel(a.etiqueta(), 0);
             AlarmasAlmacen.posponer(ctx, id);
             return;
         }
@@ -109,7 +109,7 @@ public class AlarmaReceiver extends BroadcastReceiver {
         }
 
         try {
-            NotificationManagerCompat.from(ctx).notify(codigo, b.build());
+            NotificationManagerCompat.from(ctx).notify(a.etiqueta(), 0, b.build());
         } catch (SecurityException sinPermiso) {
             // Sin permiso de notificaciones: al menos se intenta abrir la pantalla completa
             if (a.pantallaCompleta && Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {

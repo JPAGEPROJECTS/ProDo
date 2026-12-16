@@ -35,6 +35,7 @@ import {
 } from "@/lib/sinConexion";
 import { useEnlacesWidgets, useWidgets } from "@/lib/widgets";
 import { useAlarmas } from "@/lib/alarmas";
+import { usePushNativo } from "@/lib/pushNativo";
 import { AlertaRecordatorio } from "./AlertaRecordatorio";
 import { Ajustes } from "./Ajustes";
 import { BarraLateral } from "./BarraLateral";
@@ -99,6 +100,7 @@ function Principal() {
   useWidgets();
   useEnlacesWidgets();
   useAlarmas();
+  usePushNativo();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);

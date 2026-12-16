@@ -89,7 +89,7 @@ public class AlarmaActivity extends Activity {
             return;
         }
         // La pantalla ya avisa: se quita la notificación para que no suene dos veces
-        NotificationManagerCompat.from(this).cancel(alarma.codigo());
+        NotificationManagerCompat.from(this).cancel(alarma.etiqueta(), 0);
 
         ((TextView) findViewById(R.id.a_titulo)).setText(alarma.titulo);
         TextView cuerpo = findViewById(R.id.a_cuerpo);
@@ -193,7 +193,7 @@ public class AlarmaActivity extends Activity {
 
     private void terminar() {
         detenerSonido();
-        if (alarma != null) NotificationManagerCompat.from(this).cancel(alarma.codigo());
+        if (alarma != null) NotificationManagerCompat.from(this).cancel(alarma.etiqueta(), 0);
         finish();
     }
 

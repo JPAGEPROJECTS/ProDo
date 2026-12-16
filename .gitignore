@@ -27,3 +27,7 @@ apps/web/public/descargas/
 
 # Copias de trabajo de los agentes de Claude Code
 .claude/worktrees/
+
+# Cuenta de servicio de Firebase (secreta: solo va como secreto de Supabase)
+firebase-cuenta*.json
+*-firebase-adminsdk-*.json

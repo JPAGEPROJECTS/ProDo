@@ -49,4 +49,12 @@ public class Alarma {
     public int codigo() {
         return id.hashCode();
     }
+
+    /**
+     * Etiqueta de la notificación. Es la misma que usa el aviso del servidor (Firebase) para esa tarea,
+     * así que si llegan los dos, uno reemplaza al otro en vez de salir doble.
+     */
+    public String etiqueta() {
+        return tareaId == null || tareaId.isEmpty() ? "prodo-prueba" : "prodo-rec-" + tareaId;
+    }
 }

@@ -138,4 +138,13 @@ public class AlarmasPlugin extends Plugin {
                 Uri.parse("package:" + getContext().getPackageName())));
         }
     }
+
+    /** true si el APK se compiló con google-services.json (avisos del servidor por Firebase). */
+    @PluginMethod
+    public void firebase(PluginCall call) {
+        int id = getContext().getResources().getIdentifier("google_app_id", "string", getContext().getPackageName());
+        JSObject r = new JSObject();
+        r.put("configurado", id != 0);
+        call.resolve(r);
+    }
 }

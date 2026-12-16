@@ -134,6 +134,15 @@ export async function guardarSuscripcionPush(
   );
 }
 
+/** Guarda el token de Firebase del APK para recibir avisos con la app cerrada. */
+export async function guardarTokenAndroid(supabase: ClienteSupabase, usuarioId: string, token: string) {
+  return revisar(
+    await supabase
+      .from("suscripciones_push")
+      .upsert({ usuario_id: usuarioId, plataforma: "android", endpoint: token }, { onConflict: "endpoint" }),
+  );
+}
+
 /** Rol del usuario en un grupo: dueno, editor, lector o null. */
 export async function rolEnGrupo(supabase: ClienteSupabase, grupoId: string) {
   return revisar(await supabase.rpc("rol_en_grupo", { p_grupo: grupoId })) as

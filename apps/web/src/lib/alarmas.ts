@@ -38,6 +38,7 @@ interface PluginAlarmas {
   estado(): Promise<EstadoPermisos>;
   pedirPermiso(o: { tipo: TipoPermiso }): Promise<EstadoPermisos>;
   probar(o: { pantallaCompleta: boolean }): Promise<void>;
+  firebase(): Promise<{ configurado: boolean }>;
 }
 
 export const ProdoAlarmas = registerPlugin<PluginAlarmas>("ProdoAlarmas");
