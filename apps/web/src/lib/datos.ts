@@ -1,10 +1,13 @@
 "use client";
 // Hooks de datos (TanStack Query) construidos sobre las acciones del núcleo.
 import {
+  diaLocal,
   ESQUEMA,
+  idsDeMiDia,
   listarNotificaciones,
   misAsignadas,
   miPerfil,
+  tareasDeMiDia,
   tareasEntre,
   type Bloque,
   type Etiqueta,
@@ -33,6 +36,8 @@ export const claves = {
   tarea: (id: string) => ["tarea", id] as const,
   perfil: ["perfil"] as const,
   notificaciones: ["notificaciones"] as const,
+  /** Ids de las tareas en "Mi día" para esa fecha (AAAA-MM-DD, día local del equipo). */
+  miDia: (fecha: string) => ["mi_dia", fecha] as const,
 };
 
 /**
@@ -92,8 +97,16 @@ async function consultarTareas(
   if (ruta.etiqueta)
     return accion("buscar_tareas", { etiqueta: ruta.etiqueta, estado: "todas", limite: 200 });
   switch (ruta.vista) {
-    case "hoy":
-      return tareasEntre(sb, null, finDeHoy()) as Promise<TareaConEtiquetas[]>;
+    case "hoy": {
+      // Hoy = con fecha límite hasta hoy (o vencidas) + las que la persona puso en "Mi día"
+      const [porFecha, miDia] = await Promise.all([
+        tareasEntre(sb, null, finDeHoy()) as Promise<TareaConEtiquetas[]>,
+        // Si falla (por ejemplo, sin la tabla mi_dia todavía), Hoy sigue mostrando las de fecha
+        tareasDeMiDia(sb, diaLocal()).catch(() => [] as TareaConEtiquetas[]),
+      ]);
+      const ids = new Set(porFecha.map((t) => t.id));
+      return [...porFecha, ...miDia.filter((t) => !ids.has(t.id))];
+    }
     case "proximas": {
       const hasta = finDeHoy();
       hasta.setDate(hasta.getDate() + 7);
@@ -115,6 +128,38 @@ async function consultarTareas(
     default:
       return accion("buscar_tareas", { estado: "pendientes", limite: 200 });
   }
+}
+
+/** Ids de las tareas que puse en "Mi día" hoy. */
+export function useMiDia() {
+  const { sesion } = useSesion();
+  const fecha = diaLocal();
+  const q = useQuery({
+    queryKey: claves.miDia(fecha),
+    enabled: Boolean(sesion),
+    queryFn: () => idsDeMiDia(supabase(), fecha),
+  });
+  return { ids: new Set(q.data ?? []), fecha };
+}
+
+/** Agrega o quita una tarea de "Mi día" (al instante en pantalla; sin red queda en cola). */
+export function useAlternarMiDia() {
+  const accion = useAccion();
+  const qc = useQueryClient();
+  return async (id: string, enHoy: boolean) => {
+    const fecha = diaLocal();
+    // Optimista: el sol cambia al instante
+    qc.setQueryData<string[]>(claves.miDia(fecha), (l = []) =>
+      enHoy ? [...new Set([...l, id])] : l.filter((x) => x !== id),
+    );
+    try {
+      await accion("poner_en_hoy", { id, en_hoy: enHoy, fecha });
+    } catch (e) {
+      alert((e as Error).message);
+    }
+    qc.invalidateQueries({ queryKey: ["mi_dia"] });
+    qc.invalidateQueries({ queryKey: claves.tareas("v:hoy") });
+  };
 }
 
 export function useTareas(ruta: Ruta) {
@@ -174,6 +219,7 @@ export function usePrecarga() {
           qc.fetchQuery({ queryKey: claves.etiquetas, queryFn: () => a<Etiqueta[]>("listar_etiquetas", {}) }),
           qc.prefetchQuery({ queryKey: claves.perfil, queryFn: () => miPerfil(supabase(), uid) }),
           qc.prefetchQuery({ queryKey: claves.notificaciones, queryFn: () => listarNotificaciones(supabase()) }),
+          qc.prefetchQuery({ queryKey: claves.miDia(diaLocal()), queryFn: () => idsDeMiDia(supabase(), diaLocal()) }),
         ]);
         const rutas: Pick<Ruta, "vista" | "grupo" | "etiqueta">[] = [
           ...VISTAS.map((vista) => ({ vista, grupo: null, etiqueta: null })),

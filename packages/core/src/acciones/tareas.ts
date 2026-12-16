@@ -10,7 +10,7 @@ import {
   zId,
   type ClienteSupabase,
 } from "../definicion";
-import { nuevoId, patronIlike, resolverUsuario } from "../utiles";
+import { diaLocal, nuevoId, patronIlike, resolverUsuario } from "../utiles";
 
 export const SELECT_TAREA = "*, tarea_etiquetas(etiqueta_id)";
 
@@ -256,6 +256,47 @@ export const completarTarea = definirAccion({
     );
     if (r.length === 0) throw new ErrorAccion("No encontré esa tarea o no puedes editarla.");
     return r[0];
+  },
+});
+
+export const ponerEnHoy = definirAccion({
+  nombre: "poner_en_hoy",
+  descripcion:
+    "Agrega una tarea a la vista Hoy del usuario (\"Mi día\") sin cambiar su fecha límite, o la quita con en_hoy=false. " +
+    "Es personal: los demás no lo ven, aunque la tarea sea compartida. Vale solo para ese día: al día siguiente " +
+    "la tarea sale sola de Hoy. Sirve para cualquier tarea que el usuario pueda ver, también las de sus grupos.",
+  entrada: z.object({
+    id: zId("la tarea"),
+    en_hoy: z.boolean().optional().describe("Por defecto true; false la quita de Hoy"),
+    fecha: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Usa el formato AAAA-MM-DD")
+      .optional()
+      .describe("Día en formato AAAA-MM-DD. Por defecto, hoy en la zona horaria del usuario"),
+  }),
+  async ejecutar({ id, en_hoy, fecha }, { supabase, usuarioId }) {
+    if (en_hoy === false) {
+      revisar(
+        await supabase.from("mi_dia").delete().eq("usuario_id", usuarioId).eq("tarea_id", id),
+      );
+      return { id, en_hoy: false };
+    }
+    let dia = fecha;
+    if (!dia) {
+      const perfil = revisarQuiza(
+        await supabase.from("perfiles").select("zona_horaria").eq("id", usuarioId).maybeSingle(),
+      );
+      dia = diaLocal(perfil?.zona_horaria);
+    }
+    const r = await supabase
+      .from("mi_dia")
+      .upsert({ usuario_id: usuarioId, tarea_id: id, fecha: dia }, { onConflict: "usuario_id,tarea_id" })
+      .select("tarea_id, fecha");
+    // Sin acceso a la tarea, RLS rechaza el insert; si no existe, falla la clave foránea
+    if (r.error && (r.error.code === "42501" || r.error.code === "23503"))
+      throw new ErrorAccion("No encontré esa tarea o no tienes acceso.");
+    revisar(r);
+    return { id, en_hoy: true, fecha: dia };
   },
 });
 

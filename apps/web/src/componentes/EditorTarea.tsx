@@ -7,6 +7,7 @@ import {
   Hash,
   SlidersHorizontal,
   Sparkles,
+  Sun,
   Trash2,
   User,
   Users,
@@ -17,8 +18,10 @@ import { tc } from "@/lib/colores";
 import {
   claves,
   useAccion,
+  useAlternarMiDia,
   useEtiquetas,
   useGrupos,
+  useMiDia,
   useTarea,
   useTiempoRealTarea,
   type TareaDetalle,
@@ -50,6 +53,8 @@ export function EditorTarea({ id }: { id: string }) {
   const [detalles, setDetalles] = useState(false);
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState("");
   const [correoAsignar, setCorreoAsignar] = useState("");
+  const miDia = useMiDia();
+  const alternarMiDia = useAlternarMiDia();
 
   useEffect(() => {
     if (tarea) setTitulo(tarea.titulo);
@@ -119,6 +124,17 @@ export function EditorTarea({ id }: { id: string }) {
           )}
           {soloLectura && <span className="chip">Solo lectura</span>}
         </div>
+        {!tarea.completada && (
+          <button
+            className={`boton-icono ${miDia.ids.has(id) ? "bg-accent-soft text-accent-text" : ""}`}
+            aria-label={miDia.ids.has(id) ? "Quitar de Mi día" : "Agregar a Mi día"}
+            aria-pressed={miDia.ids.has(id)}
+            title={miDia.ids.has(id) ? "Quitar de Mi día" : "Agregar a Mi día"}
+            onClick={() => alternarMiDia(id, !miDia.ids.has(id))}
+          >
+            <Sun size={20} strokeWidth={1.8} />
+          </button>
+        )}
         {esDueno && (
           <button
             className="boton-icono"

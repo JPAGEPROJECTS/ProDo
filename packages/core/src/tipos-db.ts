@@ -157,6 +157,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"mi_dia": {
+                  Row: {
+                    "creado_en": string,"fecha": string,"tarea_id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"fecha": string,"tarea_id": string,"usuario_id"?: string
+                  }
+                  Update: {
+                    "creado_en"?: string,"fecha"?: string,"tarea_id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mi_dia_tarea_id_fkey"
+      columns: ["tarea_id"]
+isOneToOne: false
+      referencedRelation: "tareas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mi_dia_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tarea_etiquetas": {
                   Row: {
                     "etiqueta_id": string,"tarea_id": string

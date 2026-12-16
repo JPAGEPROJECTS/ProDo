@@ -150,3 +150,21 @@ export function armarArbol(grupos: Grupo[]): NodoGrupo[] {
   ordenar(raices);
   return raices;
 }
+
+/** Tareas pendientes que el usuario puso en su "Mi día" para esa fecha (AAAA-MM-DD). */
+export async function tareasDeMiDia(supabase: ClienteSupabase, fecha: string) {
+  const filas = revisar(
+    await supabase
+      .from("mi_dia")
+      .select("tareas(*, tarea_etiquetas(etiqueta_id))")
+      .eq("fecha", fecha),
+  ) as unknown as { tareas: TareaConEtiquetas | null }[];
+  // tareas llega null si la persona ya no tiene acceso (RLS)
+  return filas.map((f) => f.tareas).filter((t): t is TareaConEtiquetas => Boolean(t && !t.completada));
+}
+
+/** Ids de las tareas que el usuario puso en su "Mi día" para esa fecha. */
+export async function idsDeMiDia(supabase: ClienteSupabase, fecha: string) {
+  const filas = revisar(await supabase.from("mi_dia").select("tarea_id").eq("fecha", fecha));
+  return filas.map((f) => f.tarea_id);
+}

@@ -25,12 +25,21 @@ import {
   Hash,
   Plus,
   Sparkles,
+  Sun,
   SunMedium,
   Users,
 } from "lucide-react";
 import { useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
-import { claves, useAccion, useEtiquetas, useGrupos, useTareas } from "@/lib/datos";
+import {
+  claves,
+  useAccion,
+  useAlternarMiDia,
+  useEtiquetas,
+  useGrupos,
+  useMiDia,
+  useTareas,
+} from "@/lib/datos";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { NuevaTarea } from "./NuevaTarea";
 import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
@@ -93,6 +102,8 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const [nuevo, setNuevo] = useState("");
   const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
+  const miDia = useMiDia();
+  const alternarMiDia = useAlternarMiDia();
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
@@ -269,7 +280,11 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
         <Vacio
           icono={<SunMedium size={22} strokeWidth={1.8} />}
           titulo={completadas.length ? "Todo hecho por aquí" : "Nada pendiente"}
-          texto="Escribe arriba para añadir una tarea, o pídesela al asistente."
+          texto={
+            ruta.vista === "hoy"
+              ? "Escribe arriba para añadir una tarea, o toca el sol en cualquier tarea de tus grupos para traerla a Hoy."
+              : "Escribe arriba para añadir una tarea, o pídesela al asistente."
+          }
         />
       )}
 
@@ -301,6 +316,8 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
                     grupos={grupos}
                     mostrarGrupo={!ruta.grupo}
                     onAlternar={() => alternar(t)}
+                    enMiDia={miDia.ids.has(t.id)}
+                    onMiDia={() => alternarMiDia(t.id, !miDia.ids.has(t.id))}
                   />
                 ))}
               </ul>
@@ -358,11 +375,16 @@ function FilaTarea({
   grupos,
   mostrarGrupo,
   onAlternar,
+  enMiDia,
+  onMiDia,
 }: {
   tarea: TareaConEtiquetas;
   grupos: Grupo[];
   mostrarGrupo: boolean;
   onAlternar: () => void;
+  /** Solo en pendientes: botón de sol para "Mi día". */
+  enMiDia?: boolean;
+  onMiDia?: () => void;
 }) {
   const s = useSortable({ id: tarea.id });
   const { data: etiquetas = [] } = useEtiquetas();
@@ -469,6 +491,20 @@ function FilaTarea({
           </span>
         )}
       </button>
+      {onMiDia && !hecha && (
+        <button
+          type="button"
+          onClick={onMiDia}
+          aria-label={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
+          aria-pressed={enMiDia}
+          title={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
+          className={`-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center self-center rounded-[10px] transition-colors duration-150 ${
+            enMiDia ? "text-accent-text hover:bg-accent-soft" : "text-muted hover:bg-surface-2 hover:text-text"
+          }`}
+        >
+          <Sun size={20} strokeWidth={enMiDia ? 2.2 : 1.8} />
+        </button>
+      )}
     </li>
   );
 }

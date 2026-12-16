@@ -18,6 +18,7 @@ export const ACCIONES = [
   tareas.crearTarea,
   tareas.editarTarea,
   tareas.completarTarea,
+  tareas.ponerEnHoy,
   tareas.borrarTarea,
   tareas.moverTarea,
   tareas.asignarTarea,
@@ -45,6 +46,7 @@ export const INSTRUCCIONES_IA = [
   "Antes de borrar una tarea o un grupo, o de dejar de compartir, confirma explícitamente con el usuario.",
   "Usa solo los colores de la paleta: ninguno, rojo, naranja, amarillo, verde, azul, morado, rosado, gris.",
   "Las fechas van en ISO 8601 con zona horaria.",
+  "Si el usuario quiere trabajar hoy en una tarea (\"ponla en Hoy\", \"la hago hoy\"), usa poner_en_hoy: no cambia la fecha límite. Cambia fecha_limite solo si pide cambiar la fecha.",
 ].join("\n");
 
 /** Valida los argumentos con Zod y ejecuta la acción. */

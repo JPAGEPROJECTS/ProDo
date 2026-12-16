@@ -33,6 +33,7 @@ const ENCOLABLES = new Set([
   "crear_tarea",
   "editar_tarea",
   "completar_tarea",
+  "poner_en_hoy",
   "borrar_tarea",
   "mover_tarea",
   "agregar_bloques",
@@ -351,6 +352,25 @@ function aplicarLocal(qc: QueryClient, nombre: string, a: Record<string, unknown
       cambiarListas(qc, (l) => l.map((t) => (t.id === id ? { ...t, ...cambios } : t)));
       cambiarDetalle(qc, id, (t) => ({ ...t, ...cambios }));
       return { id, ...cambios };
+    }
+    case "poner_en_hoy": {
+      const id = a.id as string;
+      const enHoy = a.en_hoy !== false;
+      const fecha = a.fecha as string;
+      qc.setQueryData<string[]>(["mi_dia", fecha], (l = []) =>
+        enHoy ? [...new Set([...l, id])] : l.filter((x) => x !== id),
+      );
+      // Busca la tarea en cualquier lista guardada para mostrarla en Hoy
+      let tarea: TareaConEtiquetas | undefined;
+      for (const [, l] of qc.getQueriesData<TareaConEtiquetas[]>({ queryKey: ["tareas"] }))
+        tarea ??= Array.isArray(l) ? l.find((t) => t.id === id) : undefined;
+      qc.setQueryData<TareaConEtiquetas[]>(["tareas", "v:hoy"], (l) => {
+        if (!l) return l;
+        if (enHoy) return tarea && !l.some((t) => t.id === id) ? [...l, tarea] : l;
+        // Se queda si su fecha límite ya la pone en Hoy
+        return l.filter((t) => t.id !== id || entraEnLista("v:hoy", t, uid));
+      });
+      return { id, en_hoy: enHoy, fecha };
     }
     case "borrar_tarea": {
       const id = a.id as string;

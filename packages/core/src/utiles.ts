@@ -23,3 +23,20 @@ export async function resolverUsuario(supabase: ClienteSupabase, quien: string):
 export function patronIlike(texto: string): string {
   return `%${texto.replace(/[%_\\]/g, (c) => "\\" + c).replace(/[,()]/g, " ")}%`;
 }
+
+/**
+ * Día calendario (AAAA-MM-DD) en una zona horaria; sin zona, el del equipo.
+ * Lo usa "Mi día": la fecha es el día local de la persona, no el de UTC.
+ */
+export function diaLocal(zona?: string | null, cuando: Date = new Date()): string {
+  if (zona) {
+    try {
+      // en-CA da el formato AAAA-MM-DD
+      return new Intl.DateTimeFormat("en-CA", { timeZone: zona }).format(cuando);
+    } catch {
+      // zona inválida: se usa la del equipo
+    }
+  }
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${cuando.getFullYear()}-${p(cuando.getMonth() + 1)}-${p(cuando.getDate())}`;
+}
