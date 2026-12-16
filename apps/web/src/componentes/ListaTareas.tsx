@@ -22,8 +22,10 @@ import {
   ChevronDown,
   ChevronRight,
   Clock,
+  Columns3,
   Hash,
   Lightbulb,
+  List,
   Pencil,
   Plus,
   Sparkles,
@@ -48,6 +50,7 @@ import {
 import { navegar, type Ruta } from "@/lib/ruta";
 import { DialogoGrupo } from "./DialogoGrupo";
 import { NuevaTarea } from "./NuevaTarea";
+import { TableroGrupo, useModoTablero } from "./TableroGrupo";
 import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
 
 const hora = (d: Date) => d.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
@@ -109,6 +112,7 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
   const [editarGrupo, setEditarGrupo] = useState(false);
+  const [modoTablero, setModoTablero] = useModoTablero(ruta.grupo);
   const miDia = useMiDia();
   const alternarMiDia = useAlternarMiDia();
   const sensores = useSensors(
@@ -234,7 +238,7 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={`mx-auto ${grupo && modoTablero ? "max-w-none" : "max-w-3xl"}`}>
       <div className="flex items-end justify-between gap-4 px-5 pt-2.5 pb-[18px]">
         <div className="min-w-0">
           <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
@@ -243,6 +247,30 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
         <div className="flex shrink-0 items-center gap-2">
           {conAnillo && tareas.length > 0 && (
             <Anillo hechas={completadas.length} total={tareas.length} />
+          )}
+          {grupo && (
+            <div className="flex rounded-[12px] border border-line p-0.5" role="group" aria-label="Ver como">
+              {(
+                [
+                  [false, "Lista", List],
+                  [true, "Tablero", Columns3],
+                ] as const
+              ).map(([valor, texto, Icono]) => (
+                <button
+                  key={texto}
+                  type="button"
+                  aria-pressed={modoTablero === valor}
+                  aria-label={`Ver como ${texto.toLowerCase()}`}
+                  title={texto}
+                  onClick={() => setModoTablero(valor)}
+                  className={`grid h-10 w-10 place-items-center rounded-[10px] transition-colors duration-150 ${
+                    modoTablero === valor ? "bg-surface-2 text-text" : "text-muted hover:text-text"
+                  }`}
+                >
+                  <Icono size={18} strokeWidth={1.8} />
+                </button>
+              ))}
+            </div>
           )}
           {grupo && (
             <button
@@ -260,6 +288,11 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
       {editarGrupo && grupo && (
         <DialogoGrupo grupo={grupo} padreId={grupo.padre_id} onCerrar={() => setEditarGrupo(false)} />
       )}
+
+      {grupo && modoTablero ? (
+        <TableroGrupo ruta={ruta} grupo={grupo} />
+      ) : (
+      <>
 
       <form
         onSubmit={crear}
@@ -384,6 +417,9 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
             </ul>
           )}
         </section>
+      )}
+
+      </>
       )}
 
       {hoja !== null && (
