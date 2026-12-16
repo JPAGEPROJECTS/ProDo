@@ -75,3 +75,11 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 ### Iconos PNG desactualizados
 
 - [ ] `apps/web/recursos/icono.png` y los generados en `apps/web/public/` (`icono-192/512`, `icono-maskable-512`, `apple-touch-icon`) tienen el diseño viejo (índigo con punto amarillo). Regenerarlos con el logo actual (cuadrado lima con check, componente `Logo` en `apps/web/src/componentes/ui.tsx`) usando `apps/web/scripts/generar-iconos.mjs`. Afecta al ícono del APK y de la PWA.
+
+## Avisos emergentes en Android (Firebase) — pendiente del usuario
+
+El código ya está (APK, Edge Function `enviar-push`, migración `push_android`). Falta:
+1. Crear proyecto en https://console.firebase.google.com (gratis) y agregar app Android `com.prodo.app`.
+2. Descargar `google-services.json` → `apps/web/android/app/google-services.json`.
+3. Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada → guardar como `firebase-cuenta.json` en la raíz (ignorado por git).
+4. Claude: `supabase secrets set FCM_CUENTA_SERVICIO=...`, `pnpm publicar`, commit y push.
