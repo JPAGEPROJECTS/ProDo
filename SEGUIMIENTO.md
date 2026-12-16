@@ -4,6 +4,16 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Mejoras pedidas el 2026-12-15 (inspiración: To Do, Keep, Notion; solo funciones)
+
+- [x] Mi día: sol en cada tarea/editor, tabla `prodo.mi_dia` (aplicada en producción), acción `poner_en_hoy`.
+- [x] Botón "Editar grupo" en la cabecera del grupo.
+- [x] Sugerencias para hoy (quedó de ayer, vence pronto, asignada a ti).
+- [ ] **Fondos:** ~8 fondos propios (SVG) + subir imágenes. Decidir: sincronizado (bucket en Supabase Storage + columna `fondo`) o solo en el dispositivo.
+- [ ] **Widgets Android (Kotlin):** Hoy, agregar tarea rápida, contador de pendientes/vencidas, un grupo a elección. V1 de solo lectura que abre la app.
+- [ ] Ideas: tareas que se repiten, notas fijadas, vista tablero (kanban), plantillas, ver/restaurar grupos archivados.
+- [ ] Pruebas pendientes con Docker: pgTAP para `mi_dia` y Vitest de `poner_en_hoy`.
+
 ### Login con usuario, correo y contraseña (2026-12-15)
 
 - [x] `Login.tsx`: formulario "Iniciar sesión" / "Crear cuenta" (nombre de usuario, correo, contraseña de mín. 6, botón para ver la contraseña, errores en español). Se quitó el enlace mágico. El nombre va en `user_metadata.full_name` y `asegurarPerfil()` lo copia a `perfiles.nombre`.
