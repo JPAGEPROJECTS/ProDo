@@ -210,7 +210,7 @@ textarea {
 @utility velo-fondo {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--bg) 84%, transparent),
-    color-mix(in srgb, var(--bg) 68%, transparent)
+    color-mix(in srgb, var(--bg) 74%, transparent),
+    color-mix(in srgb, var(--bg) 46%, transparent)
   );
 }

@@ -255,10 +255,11 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
 
   return (
     <div className={`mx-auto ${grupo && modoTablero ? "max-w-none" : "max-w-3xl"}`}>
-      <div className="flex items-end justify-between gap-4 px-5 pt-2.5 pb-[18px]">
-        <div className="min-w-0">
+      {/* Si no cabe, los botones bajan a otra línea en vez de cortar el título */}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5 pt-2.5 pb-[18px]">
+        <div className="min-w-[min(100%,14rem)] flex-1">
           <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
-          <h1 className="titulo-display mt-1.5 truncate text-[40px] leading-none">{titulo}</h1>
+          <h1 className="titulo-display mt-1.5 line-clamp-2 text-[40px] leading-[1.05] break-words">{titulo}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {conAnillo && tareas.length > 0 && (

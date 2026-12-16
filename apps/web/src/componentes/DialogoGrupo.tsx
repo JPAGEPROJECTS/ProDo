@@ -114,6 +114,9 @@ export function DialogoGrupo({
           <>
             <div className="etiqueta-seccion -mb-2">Fondo del grupo</div>
             <SelectorFondo valor={fondo} onCambio={setFondo} textoVacio="Usar el general" />
+            <p className="-mt-2 text-xs text-muted">
+              Se ve solo dentro de este grupo. Para Hoy y las demás vistas, elige el fondo en Ajustes → Fondo.
+            </p>
           </>
         )}
         {error && <p className="text-sm text-danger">{error}</p>}

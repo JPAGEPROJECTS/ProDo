@@ -169,13 +169,13 @@ function Principal() {
 
         <div className="flex min-h-0 flex-1">
           <section
-            className={`min-w-0 flex-1 overflow-y-auto pb-32 lg:pb-10 ${ruta.tarea ? "hidden md:block" : ""}`}
+            className={`min-w-0 flex-1 overflow-y-auto pb-32 lg:pb-10 ${ruta.tarea ? "hidden lg:block" : ""}`}
           >
             <AvisoActualizacion />
             <ListaTareas ruta={ruta} />
           </section>
           {ruta.tarea && (
-            <section className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-bg md:static md:z-auto md:w-[min(560px,55%)] md:border-l md:border-line">
+            <section className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-bg lg:static lg:z-auto lg:w-[min(560px,55%)] lg:border-l lg:border-line">
               <EditorTarea key={ruta.tarea} id={ruta.tarea} />
             </section>
           )}
