@@ -28,6 +28,7 @@ import {
   List,
   Pencil,
   Plus,
+  Repeat,
   Sparkles,
   Sun,
   SunMedium,
@@ -47,6 +48,7 @@ import {
   useTareas,
   type MotivoSugerencia,
 } from "@/lib/datos";
+import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { DialogoGrupo } from "./DialogoGrupo";
@@ -470,7 +472,8 @@ function FilaTarea({
   const vencida = fecha && !tarea.completada && fecha < new Date();
   const deHoy = fecha && mismoDia(fecha, new Date());
   const hecha = tarea.completada;
-  const conMeta = fecha || grupo || mias.length > 0 || tarea.asignado_a || tarea.creada_por_ia;
+  const conMeta =
+    fecha || grupo || mias.length > 0 || tarea.asignado_a || tarea.creada_por_ia || tarea.repetir;
 
   return (
     <li
@@ -538,6 +541,12 @@ function FilaTarea({
                   }}
                 />
                 {grupo.nombre}
+              </span>
+            )}
+            {textoRepeticion(tarea.repetir, tarea.repetir_cada) && (
+              <span className="chip" title="Se repite">
+                <Repeat size={14} strokeWidth={2} />
+                {textoRepeticion(tarea.repetir, tarea.repetir_cada)}
               </span>
             )}
             {tarea.asignado_a && (

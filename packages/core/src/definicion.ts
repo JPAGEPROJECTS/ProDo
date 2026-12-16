@@ -126,3 +126,19 @@ export const zFondo = z
     `Fondo: "incluido:<id>" con id en ${FONDOS_INCLUIDOS.map((f) => f.id).join(", ")}; ` +
       "o la URL de una imagen subida por el usuario; null lo quita.",
   );
+
+export const REPETICIONES = ["diaria", "laborables", "semanal", "mensual", "anual"] as const;
+export type Repeticion = (typeof REPETICIONES)[number];
+export const zRepetir = z
+  .enum(REPETICIONES)
+  .nullable()
+  .describe(
+    "Repetición: diaria, laborables (lunes a viernes), semanal, mensual o anual; null deja de repetir. " +
+      "Al completarla se crea sola la siguiente con la próxima fecha límite.",
+  );
+export const zRepetirCada = z
+  .number()
+  .int()
+  .min(1)
+  .max(365)
+  .describe("Cada cuántos días/semanas/meses/años (por defecto 1; no aplica a laborables)");

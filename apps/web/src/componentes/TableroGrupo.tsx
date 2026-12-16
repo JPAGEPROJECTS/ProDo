@@ -18,10 +18,11 @@ import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } 
 import { CSS } from "@dnd-kit/utilities";
 import type { Grupo, TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ChevronDown, ChevronRight, Inbox, Plus, Sparkles, Users } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronRight, Inbox, Plus, Repeat, Sparkles, Users } from "lucide-react";
 import { useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
 import { claves, useAccion, useGrupos, useTareas } from "@/lib/datos";
+import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { formatearFecha } from "./ListaTareas";
 import { Casilla } from "./ui";
@@ -377,7 +378,7 @@ function TarjetaTablero({
         >
           {tarea.titulo}
         </span>
-        {!hecha && (fecha || tarea.asignado_a || tarea.creada_por_ia) && (
+        {!hecha && (fecha || tarea.asignado_a || tarea.creada_por_ia || tarea.repetir) && (
           <span className="mt-2 flex flex-wrap gap-1.5">
             {fecha && (
               <span
@@ -387,6 +388,12 @@ function TarjetaTablero({
               >
                 <CalendarDays size={13} strokeWidth={2} />
                 {formatearFecha(tarea.fecha_limite)}
+              </span>
+            )}
+            {textoRepeticion(tarea.repetir, tarea.repetir_cada) && (
+              <span className="chip" title="Se repite">
+                <Repeat size={13} strokeWidth={2} />
+                {textoRepeticion(tarea.repetir, tarea.repetir_cada)}
               </span>
             )}
             {tarea.asignado_a && (

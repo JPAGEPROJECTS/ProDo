@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChevronLeft,
   Hash,
+  Repeat,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -26,6 +27,7 @@ import {
   useTiempoRealTarea,
   type TareaDetalle,
 } from "@/lib/datos";
+import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
 import { DialogoCompartir } from "./DialogoCompartir";
@@ -201,6 +203,12 @@ export function EditorTarea({ id }: { id: string }) {
               })}
             </span>
           )}
+          {textoRepeticion(tarea.repetir, tarea.repetir_cada) && (
+            <span className="chip">
+              <Repeat size={14} strokeWidth={2} />
+              {textoRepeticion(tarea.repetir, tarea.repetir_cada)}
+            </span>
+          )}
           {asignado && (
             <span className="chip">
               <User size={14} strokeWidth={2} /> {asignado.nombre ?? asignado.correo}
@@ -269,6 +277,55 @@ export function EditorTarea({ id }: { id: string }) {
                 <p className="-mt-3 text-xs text-muted">
                   Si no eliges recordatorio, te aviso 1 hora antes de la fecha límite.
                 </p>
+                <div className="grid grid-cols-[1fr_auto] gap-3">
+                  <label className="grid gap-1">
+                    <span className={seccion}>Repetir</span>
+                    <select
+                      className="campo"
+                      value={tarea.repetir ?? ""}
+                      onChange={(e) => {
+                        const repetir = e.target.value || null;
+                        const cambios: Record<string, unknown> = { id, repetir };
+                        // Repetir necesita fecha: sin fecha, hoy a las 23:59
+                        if (repetir && !tarea.fecha_limite) {
+                          const d = new Date();
+                          d.setHours(23, 59, 0, 0);
+                          cambios.fecha_limite = d.toISOString();
+                        }
+                        cambiar("editar_tarea", cambios, { repetir });
+                      }}
+                    >
+                      <option value="">No se repite</option>
+                      {REPETICIONES.map((r) => (
+                        <option key={r} value={r}>
+                          {NOMBRE_REPETICION[r]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {tarea.repetir && tarea.repetir !== "laborables" && (
+                    <label className="grid gap-1">
+                      <span className={seccion}>Cada</span>
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={365}
+                        className="campo w-20 text-center tabular-nums"
+                        value={tarea.repetir_cada}
+                        onChange={(e) => {
+                          const n = Math.min(365, Math.max(1, Number(e.target.value) || 1));
+                          cambiar("editar_tarea", { id, repetir_cada: n }, { repetir_cada: n });
+                        }}
+                      />
+                    </label>
+                  )}
+                </div>
+                {tarea.repetir && (
+                  <p className="-mt-3 text-xs text-muted">
+                    Al completarla se crea sola la siguiente con la próxima fecha límite.
+                  </p>
+                )}
                 <label className="grid gap-1">
                   <span className={seccion}>Grupo</span>
                   <select

@@ -8,6 +8,8 @@ import {
   zColor,
   zFecha,
   zId,
+  zRepetir,
+  zRepetirCada,
   type ClienteSupabase,
 } from "../definicion";
 import { diaLocal, nuevoId, patronIlike, resolverUsuario } from "../utiles";
@@ -157,7 +159,8 @@ export const crearTarea = definirAccion({
     "Crea una tarea, suelta o dentro de un grupo, con bloques iniciales opcionales " +
     "(por ejemplo un título, un texto y una lista de checkboxes). " +
     "Si tiene fecha límite y no das recordatorio, se recuerda 1 hora antes. " +
-    "Para asignarla a alguien, esa persona debe tener acceso al grupo.",
+    "Para asignarla a alguien, esa persona debe tener acceso al grupo. " +
+    "Con repetir (diaria, laborables, semanal, mensual, anual) se repite: al completarla se crea la siguiente.",
   entrada: z.object({
     id: z.guid().optional().describe("Opcional: id propio para la tarea (normalmente se omite)"),
     titulo: z.string().min(1).describe("Título de la tarea"),
@@ -166,6 +169,8 @@ export const crearTarea = definirAccion({
     fecha_limite: zFecha.optional(),
     recordatorio: zFecha.optional().describe("Cuándo avisar (ISO 8601)"),
     asignado_a: z.string().optional().describe("Correo o id del usuario asignado"),
+    repetir: zRepetir.optional(),
+    repetir_cada: zRepetirCada.optional(),
     bloques: z.array(zBloqueNuevo).optional().describe("Contenido inicial, en orden"),
   }),
   async ejecutar(a, ctx) {
@@ -191,6 +196,8 @@ export const crearTarea = definirAccion({
         asignado_a: asignado,
         posicion: (primero?.posicion ?? 1) - 1,
         creada_por_ia: origen === "ia",
+        repetir: a.repetir ?? null,
+        repetir_cada: a.repetir_cada ?? 1,
       }),
     );
     if (a.bloques?.length) {
@@ -216,7 +223,7 @@ export const crearTarea = definirAccion({
 export const editarTarea = definirAccion({
   nombre: "editar_tarea",
   descripcion:
-    "Edita los datos de una tarea por id: título, color, fecha límite, recordatorio o completada. " +
+    "Edita los datos de una tarea por id: título, color, fecha límite, recordatorio, repetición o completada. " +
     "Para quitar la fecha límite o el recordatorio, pásalos como null. Para el contenido usa las acciones de bloques.",
   entrada: z.object({
     id: zId("la tarea"),
@@ -225,6 +232,8 @@ export const editarTarea = definirAccion({
     fecha_limite: zFecha.nullable().optional(),
     recordatorio: zFecha.nullable().optional(),
     completada: z.boolean().optional(),
+    repetir: zRepetir.optional(),
+    repetir_cada: zRepetirCada.optional(),
   }),
   async ejecutar({ id, ...c }, { supabase }) {
     const cambios: typeof c & { actualizado_en: string } = {
@@ -241,7 +250,9 @@ export const editarTarea = definirAccion({
 
 export const completarTarea = definirAccion({
   nombre: "completar_tarea",
-  descripcion: "Marca una tarea como completada (o pendiente otra vez con completada=false).",
+  descripcion:
+    "Marca una tarea como completada (o pendiente otra vez con completada=false). " +
+    "Si la tarea se repite, al completarla se crea sola la siguiente con la próxima fecha.",
   entrada: z.object({
     id: zId("la tarea"),
     completada: z.boolean().optional().describe("Por defecto true"),

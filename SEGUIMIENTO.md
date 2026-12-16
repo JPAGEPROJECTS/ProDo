@@ -9,9 +9,13 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] Mi día: sol en cada tarea/editor, tabla `prodo.mi_dia` (aplicada en producción), acción `poner_en_hoy`.
 - [x] Botón "Editar grupo" en la cabecera del grupo.
 - [x] Sugerencias para hoy (quedó de ayer, vence pronto, asignada a ti).
-- [ ] **Fondos:** ~8 fondos propios (SVG) + subir imágenes. Decidir: sincronizado (bucket en Supabase Storage + columna `fondo`) o solo en el dispositivo.
-- [ ] **Widgets Android (Kotlin):** Hoy, agregar tarea rápida, contador de pendientes/vencidas, un grupo a elección. V1 de solo lectura que abre la app.
-- [ ] Ideas: tareas que se repiten, notas fijadas, vista tablero (kanban), plantillas, ver/restaurar grupos archivados.
+- [x] Fondos sincronizados: 8 incluidos, imágenes propias (bucket `prodo-fondos`), fondo por grupo.
+- [x] Widgets Android (Java): Hoy, Nueva tarea, Pendientes, Grupo. Sin probar en dispositivo.
+- [ ] Widgets V2: marcar hechas desde el widget y refrescar al cambiar de día sin abrir la app.
+- [x] Grupos archivados: ver y restaurar desde la barra lateral.
+- [x] Vista tablero en grupos (columnas = secciones).
+- [x] Tareas que se repiten (trigger `tareas_repetir`, aplicado en producción). No copia los compartidos directos de la tarea.
+- [ ] Ideas: notas fijadas, plantillas.
 - [ ] Pruebas pendientes con Docker: pgTAP para `mi_dia` y Vitest de `poner_en_hoy`.
 
 ### Login con usuario, correo y contraseña (2026-12-15)
