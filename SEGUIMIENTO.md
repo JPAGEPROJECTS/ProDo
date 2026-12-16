@@ -7,7 +7,8 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 ### Login con usuario, correo y contraseña (2026-12-15)
 
 - [x] `Login.tsx`: formulario "Iniciar sesión" / "Crear cuenta" (nombre de usuario, correo, contraseña de mín. 6, botón para ver la contraseña, errores en español). Se quitó el enlace mágico. El nombre va en `user_metadata.full_name` y `asegurarPerfil()` lo copia a `perfiles.nombre`.
-- [ ] **Supabase producción → Authentication → Sign In / Providers → Email:** desactivar **Confirm email** y guardar (hoy `mailer_autoconfirm: false`, o sea que pide confirmar).
+- [x] **Confirm email** desactivado en producción (2026-12-15). Probado contra producción por API: registro entra directo, login, contraseña mala → error, perfil se crea, correo repetido → error, cambio de contraseña OK.
+- [ ] Borrar el usuario de prueba `prueba.prodo.1797382799@example.com` (Authentication → Users; el perfil se borra en cascada).
 - [x] "¿Olvidaste tu contraseña?" en el login: manda el correo de Supabase (`resetPasswordForEmail`). Al volver, el evento `PASSWORD_RECOVERY` (en `sesion.tsx`, guardado en sessionStorage) muestra `NuevaContrasena.tsx` (contraseña nueva + repetir). Sirve también para los usuarios viejos del enlace mágico, que no tenían contraseña. Con PKCE, el enlace hay que abrirlo en el mismo dispositivo donde se pidió.
 - [x] Ajustes → sección **Cuenta** → "Cambiar contraseña" (contraseña nueva + repetir, `updateUser`). Necesita conexión.
 - [ ] **Poner la contraseña `temporal` a los usuarios que ya existían** (los de `prodo.perfiles` sin contraseña) con el SQL de abajo, en el SQL Editor de producción. Avisarles que entren con `temporal` y la cambien en Ajustes → Cuenta.
