@@ -12,8 +12,10 @@ import {
   type DragMoveEvent,
 } from "@dnd-kit/core";
 import { armarArbol, type Grupo, type NodoGrupo } from "@prodo/core";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Archive,
+  ArchiveRestore,
   CalendarDays,
   ChevronDown,
   ChevronRight,
@@ -216,6 +218,7 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
           <Plus size={16} strokeWidth={2} />
           Nuevo grupo
         </button>
+        <GruposArchivados />
 
         {etiquetas.length > 0 && (
           <>
@@ -349,6 +352,66 @@ function FilaGrupo(props: {
         </button>
       </div>
       {abierto && hijos.map((h) => <FilaGrupo key={h.id} {...props} nodo={h} nivel={nivel + 1} />)}
+    </div>
+  );
+}
+
+/** Fila plegable con los grupos archivados y un botón para restaurar cada uno. */
+function GruposArchivados() {
+  const accion = useAccion();
+  const qc = useQueryClient();
+  const [abierto, setAbierto] = useState(false);
+  const [restaurando, setRestaurando] = useState<string | null>(null);
+  const { data: archivados = [], isLoading } = useQuery({
+    queryKey: ["grupos", "archivados"],
+    queryFn: async () =>
+      (await accion<Grupo[]>("listar_grupos", { incluir_archivados: true })).filter((g) => g.archivado),
+  });
+  if (isLoading || archivados.length === 0) return null;
+
+  async function restaurar(g: Grupo) {
+    setRestaurando(g.id);
+    try {
+      await accion("archivar_grupo", { id: g.id, archivado: false });
+    } catch (e) {
+      alert((e as Error).message);
+    }
+    setRestaurando(null);
+    qc.invalidateQueries({ queryKey: claves.grupos });
+  }
+
+  return (
+    <div className="mt-1.5">
+      <button
+        className={`${fila} ${filaOff} text-muted`}
+        onClick={() => setAbierto(!abierto)}
+        aria-expanded={abierto}
+      >
+        <Archive size={16} strokeWidth={2} />
+        <span className="flex-1">Archivados</span>
+        <span className="rounded-md bg-surface-2 px-[7px] py-0.5 text-xs tabular-nums">
+          {archivados.length}
+        </span>
+        {abierto ? <ChevronDown size={16} strokeWidth={2} /> : <ChevronRight size={16} strokeWidth={2} />}
+      </button>
+      {abierto &&
+        archivados.map((g) => (
+          <div key={g.id} className="flex min-h-11 items-center gap-2 rounded-xl pr-1 pl-10 text-[15px] text-text-2">
+            <span className="min-w-0 flex-1 truncate">
+              {g.icono && <span className="mr-1.5">{g.icono}</span>}
+              {g.nombre}
+            </span>
+            <button
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text disabled:opacity-50"
+              aria-label={`Restaurar ${g.nombre}`}
+              title="Restaurar"
+              disabled={restaurando === g.id}
+              onClick={() => restaurar(g)}
+            >
+              <ArchiveRestore size={18} strokeWidth={1.8} />
+            </button>
+          </div>
+        ))}
     </div>
   );
 }
