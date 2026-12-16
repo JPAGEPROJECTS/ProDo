@@ -27,8 +27,49 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="com.prodo.app" android:host="login" />
+                <!-- Widgets: com.prodo.app://abrir?tarea=<id> | ?nueva=1 | ?grupo=<id> | ?vista=hoy -->
+                <data android:scheme="com.prodo.app" android:host="abrir" />
             </intent-filter>
 
+        </activity>
+
+        <!-- ===== Widgets de la pantalla de inicio (com.prodo.app.widgets) ===== -->
+        <receiver android:name=".widgets.HoyWidget" android:exported="false" android:label="@string/w_hoy">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_hoy_info" />
+        </receiver>
+        <receiver android:name=".widgets.AgregarWidget" android:exported="false" android:label="@string/w_agregar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_agregar_info" />
+        </receiver>
+        <receiver android:name=".widgets.ContadorWidget" android:exported="false" android:label="@string/w_contador">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_contador_info" />
+        </receiver>
+        <receiver android:name=".widgets.GrupoWidget" android:exported="false" android:label="@string/w_grupo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_grupo_info" />
+        </receiver>
+        <service
+            android:name=".widgets.ListaServicio"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity
+            android:name=".widgets.GrupoConfigActivity"
+            android:exported="true"
+            android:label="@string/w_elegir_grupo"
+            android:theme="@style/AppTheme.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
         </activity>
 
         <provider

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_hoy">Hoy</string>
+    <string name="w_hoy_desc">Tus tareas de hoy y las vencidas</string>
+    <string name="w_agregar">Nueva tarea</string>
+    <string name="w_agregar_desc">Abre ProDo directo en una tarea nueva</string>
+    <string name="w_contador">Pendientes</string>
+    <string name="w_contador_desc">Cuántas tareas tienes hoy y cuántas vencidas</string>
+    <string name="w_grupo">Grupo</string>
+    <string name="w_grupo_desc">Las tareas pendientes de un grupo que elijas</string>
+    <string name="w_vacio_hoy">Nada para hoy. Toca + para añadir.</string>
+    <string name="w_vacio_grupo">Nada pendiente en este grupo. Toca + para añadir.</string>
+    <string name="w_sin_datos">Abre ProDo una vez para ver tus tareas aquí.</string>
+    <string name="w_desactualizado">Abre ProDo para actualizar</string>
+    <string name="w_vencidas">Vencidas</string>
+    <string name="w_elegir_grupo">Elige un grupo</string>
+    <string name="w_elegir_grupo_ayuda">El widget mostrará sus tareas pendientes.</string>
+    <string name="w_sin_grupos">Todavía no hay grupos. Abre ProDo, crea uno y vuelve a agregar el widget.</string>
+    <string name="w_nueva_desc">Añadir tarea</string>
+</resources>

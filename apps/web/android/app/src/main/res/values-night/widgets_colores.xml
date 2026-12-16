@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de los widgets (modo oscuro). -->
+<resources>
+    <color name="w_fondo">#131316</color>
+    <color name="w_superficie">#1A1A1E</color>
+    <color name="w_linea">#2E2E35</color>
+    <color name="w_texto">#EDEDEF</color>
+    <color name="w_texto2">#B4B4BC</color>
+    <color name="w_tenue">#8A8A94</color>
+    <color name="w_acento">#D4F25A</color>
+    <color name="w_acento_tinta">#0B0B0D</color>
+    <color name="w_acento_texto">#D4F25A</color>
+    <color name="w_acento_suave">#1FD4F25A</color>
+    <color name="w_vencida">#FF7A59</color>
+</resources>
