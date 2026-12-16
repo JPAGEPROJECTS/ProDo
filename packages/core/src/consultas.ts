@@ -11,6 +11,7 @@ export type Etiqueta = Tabla<"etiquetas">;
 export type Perfil = Tabla<"perfiles">;
 export type Notificacion = Tabla<"notificaciones">;
 export type Plantilla = Tabla<"plantillas">;
+export type Recordatorio = Tabla<"recordatorios">;
 export type TareaConEtiquetas = Tarea & { tarea_etiquetas: { etiqueta_id: string }[] };
 
 /**
@@ -56,6 +57,9 @@ export async function actualizarPerfil(
       | "notif_recordatorios"
       | "notif_asignaciones"
       | "fondo"
+      | "recordatorio_antes"
+      | "recordatorio_pantalla_completa"
+      | "posponer_min"
     >
   >,
 ) {
@@ -173,4 +177,19 @@ export async function tareasDeMiDia(supabase: ClienteSupabase, fecha: string) {
 export async function idsDeMiDia(supabase: ClienteSupabase, fecha: string) {
   const filas = revisar(await supabase.from("mi_dia").select("tarea_id").eq("fecha", fecha));
   return filas.map((f) => f.tarea_id);
+}
+
+/** Recordatorio personal con el título de su tarea. */
+export type RecordatorioConTarea = Recordatorio & {
+  tareas: { titulo: string; completada: boolean; fecha_limite: string | null } | null;
+};
+
+/** Mis recordatorios personales que aún van a sonar (o los de una tarea). */
+export async function misRecordatorios(supabase: ClienteSupabase, tareaId?: string) {
+  let q = supabase
+    .from("recordatorios")
+    .select("*, tareas(titulo, completada, fecha_limite)")
+    .order("cuando");
+  q = tareaId ? q.eq("tarea_id", tareaId) : q.eq("enviado", false);
+  return revisar(await q) as unknown as RecordatorioConTarea[];
 }

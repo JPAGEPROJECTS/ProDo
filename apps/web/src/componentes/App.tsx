@@ -34,6 +34,8 @@ import {
   useEstadoSync,
 } from "@/lib/sinConexion";
 import { useEnlacesWidgets, useWidgets } from "@/lib/widgets";
+import { useAlarmas } from "@/lib/alarmas";
+import { AlertaRecordatorio } from "./AlertaRecordatorio";
 import { Ajustes } from "./Ajustes";
 import { BarraLateral } from "./BarraLateral";
 import { Chat } from "./Chat";
@@ -96,6 +98,7 @@ function Principal() {
   // Widgets de Android: los mantiene al día y abre lo que se toque en ellos (solo en el APK)
   useWidgets();
   useEnlacesWidgets();
+  useAlarmas();
 
   // Cierra el menú lateral en el celular al navegar
   useEffect(() => setMenu(false), [ruta.vista, ruta.grupo, ruta.etiqueta]);
@@ -209,6 +212,7 @@ function Principal() {
       {ruta.chat && <Chat />}
       {pagina === "notificaciones" && <Notificaciones onCerrar={() => setPagina(null)} />}
       {pagina === "ajustes" && <Ajustes onCerrar={() => setPagina(null)} />}
+      <AlertaRecordatorio />
     </div>
   );
 }

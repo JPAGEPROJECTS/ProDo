@@ -25,6 +25,8 @@ public final class AlarmasAlmacen {
     private static final long CONSERVAR_MS = 24L * 60 * 60 * 1000;
     /** Las de prueba no las borra programar(): la web puede reprogramar justo después de probar. */
     public static final String PREFIJO_PRUEBA = "prueba";
+    /** Las pospuestas desde el teléfono tampoco: la web no las conoce. */
+    public static final String PREFIJO_POSPUESTA = "pospuesta:";
 
     private AlarmasAlmacen() {}
 
@@ -63,7 +65,8 @@ public final class AlarmasAlmacen {
         List<Alarma> final_ = new ArrayList<>(nuevas);
         for (Alarma vieja : leer(ctx)) {
             if (ids.contains(vieja.id)) continue;
-            if (vieja.id.startsWith(PREFIJO_PRUEBA)) {
+            boolean propia = vieja.id.startsWith(PREFIJO_PRUEBA) || vieja.id.startsWith(PREFIJO_POSPUESTA);
+            if (propia && vieja.cuando > System.currentTimeMillis()) {
                 final_.add(vieja);
             } else {
                 cancelar(ctx, vieja);
@@ -87,6 +90,13 @@ public final class AlarmasAlmacen {
     public static void posponer(Context ctx, String id) {
         Alarma a = buscar(ctx, id);
         if (a == null) return;
+        // Se guarda con otro id para que la próxima sincronización de la web no la borre
+        synchronized (AlarmasAlmacen.class) {
+            List<Alarma> resto = new ArrayList<>();
+            for (Alarma x : leer(ctx)) if (!x.id.equals(id)) resto.add(x);
+            guardar(ctx, resto);
+        }
+        if (!a.id.startsWith(PREFIJO_POSPUESTA) && !a.id.startsWith(PREFIJO_PRUEBA)) a.id = PREFIJO_POSPUESTA + a.id;
         a.cuando = System.currentTimeMillis() + a.posponerMin * 60_000L;
         agregar(ctx, a);
     }

@@ -7,6 +7,7 @@ import { registerPlugin } from "@capacitor/core";
 import { diaLocal, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { EVENTO_COMPLETAR } from "./alarmas";
 import { esNativo } from "./plataforma";
 import { navegar } from "./ruta";
 
@@ -137,6 +138,10 @@ function abrirDesdeWidget(url: string) {
   const tarea = p.get("tarea");
   const grupo = p.get("grupo");
   if (tarea) navegar({ tarea });
+  // Botón "Completar" de la alarma a pantalla completa
+  if (tarea && p.get("accion") === "completar") {
+    setTimeout(() => window.dispatchEvent(new CustomEvent(EVENTO_COMPLETAR, { detail: tarea })), 0);
+  }
   else if (grupo) navegar({ grupo });
   else if (p.get("vista") === "hoy" || p.get("nueva")) navegar({ vista: "hoy" });
   if (p.get("nueva")) {

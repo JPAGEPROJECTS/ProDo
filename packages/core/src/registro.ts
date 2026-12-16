@@ -7,6 +7,7 @@ import * as tareas from "./acciones/tareas";
 import * as bloques from "./acciones/bloques";
 import * as compartir from "./acciones/compartir";
 import * as plantillas from "./acciones/plantillas";
+import * as recordatorios from "./acciones/recordatorios";
 
 export const ACCIONES = [
   grupos.listarGrupos,
@@ -38,6 +39,10 @@ export const ACCIONES = [
   plantillas.guardarPlantilla,
   plantillas.crearDesdePlantilla,
   plantillas.borrarPlantilla,
+  recordatorios.ponerRecordatorio,
+  recordatorios.listarRecordatorios,
+  recordatorios.editarRecordatorio,
+  recordatorios.quitarRecordatorio,
 ] as unknown as Accion[];
 
 export const ACCIONES_POR_NOMBRE: ReadonlyMap<string, Accion> = new Map(
@@ -52,6 +57,7 @@ export const INSTRUCCIONES_IA = [
   "Usa solo los colores de la paleta: ninguno, rojo, naranja, amarillo, verde, azul, morado, rosado, gris.",
   "Las fechas van en ISO 8601 con zona horaria.",
   "Si el usuario quiere trabajar hoy en una tarea (\"ponla en Hoy\", \"la hago hoy\"), usa poner_en_hoy: no cambia la fecha límite. Cambia fecha_limite solo si pide cambiar la fecha.",
+  "Para \"recuérdame\" o \"avísame\" usa poner_recordatorio (se pueden poner varios por tarea y repetirse); si la tarea no existe, créala primero. Pon pantalla_completa: true si pide una alarma o que suene fuerte.",
 ].join("\n");
 
 /** Valida los argumentos con Zod y ejecuta la acción. */

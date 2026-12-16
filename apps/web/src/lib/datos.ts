@@ -15,6 +15,7 @@ import {
   type Notificacion,
   type Perfil,
   type Plantilla,
+  type RecordatorioConTarea,
   type TareaConEtiquetas,
 } from "@prodo/core";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -38,6 +39,9 @@ export const claves = {
   perfil: ["perfil"] as const,
   notificaciones: ["notificaciones"] as const,
   plantillas: ["plantillas"] as const,
+  /** Mis recordatorios personales: ["recordatorios"] = los que van a sonar; con id = los de esa tarea. */
+  recordatorios: (tareaId?: string) =>
+    (tareaId ? ["recordatorios", tareaId] : ["recordatorios"]) as readonly string[],
   /** Ids de las tareas en "Mi día" para esa fecha (AAAA-MM-DD, día local del equipo). */
   miDia: (fecha: string) => ["mi_dia", fecha] as const,
 };
@@ -139,6 +143,18 @@ export function usePlantillas() {
     queryKey: claves.plantillas,
     enabled: Boolean(sesion),
     queryFn: () => accion<Plantilla[]>("listar_plantillas", {}),
+  });
+}
+
+/** Mis recordatorios personales que van a sonar, o los de una tarea. */
+export function useRecordatorios(tareaId?: string) {
+  const accion = useAccion();
+  const { sesion } = useSesion();
+  return useQuery({
+    queryKey: claves.recordatorios(tareaId),
+    enabled: Boolean(sesion),
+    queryFn: () =>
+      accion<RecordatorioConTarea[]>("listar_recordatorios", tareaId ? { tarea_id: tareaId } : {}),
   });
 }
 
@@ -279,6 +295,10 @@ export function usePrecarga() {
           qc.prefetchQuery({ queryKey: claves.notificaciones, queryFn: () => listarNotificaciones(supabase()) }),
           qc.prefetchQuery({ queryKey: claves.miDia(diaLocal()), queryFn: () => idsDeMiDia(supabase(), diaLocal()) }),
           qc.prefetchQuery({ queryKey: claves.plantillas, queryFn: () => a<Plantilla[]>("listar_plantillas", {}) }),
+          qc.prefetchQuery({
+            queryKey: claves.recordatorios(),
+            queryFn: () => a<RecordatorioConTarea[]>("listar_recordatorios", {}),
+          }),
         ]);
         const rutas: Pick<Ruta, "vista" | "grupo" | "etiqueta">[] = [
           ...VISTAS.map((vista) => ({ vista, grupo: null, etiqueta: null })),

@@ -33,6 +33,7 @@ import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repetici
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
 import { DialogoCompartir } from "./DialogoCompartir";
+import { RecordatoriosTarea } from "./RecordatoriosTarea";
 import { EditorBloques } from "./EditorBloques";
 import { SelectorColor } from "./SelectorColor";
 import { Casilla } from "./ui";
@@ -273,7 +274,7 @@ export function EditorTarea({ id }: { id: string }) {
                     />
                   </label>
                   <label className="grid gap-1">
-                    <span className={seccion}>Recordatorio</span>
+                    <span className={seccion}>Aviso para todos</span>
                     <input
                       type="datetime-local"
                       className="campo"
@@ -290,7 +291,8 @@ export function EditorTarea({ id }: { id: string }) {
                   </label>
                 </div>
                 <p className="-mt-3 text-xs text-muted">
-                  Si no eliges recordatorio, te aviso 1 hora antes de la fecha límite.
+                  Le llega a todos los que ven la tarea. Si no lo eliges, se pone solo antes de la fecha
+                  límite (Ajustes → Recordatorios).
                 </p>
                 <div className="grid grid-cols-[1fr_auto] gap-3">
                   <label className="grid gap-1">
@@ -341,6 +343,7 @@ export function EditorTarea({ id }: { id: string }) {
                     Al completarla se crea sola la siguiente con la próxima fecha límite.
                   </p>
                 )}
+                <RecordatoriosTarea tareaId={id} fechaLimite={tarea.fecha_limite} />
                 <label className="grid gap-1">
                   <span className={seccion}>Grupo</span>
                   <select

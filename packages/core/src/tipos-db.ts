@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"zona_horaria": string
+                    "correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"posponer_min": number,"recordatorio_antes": number | null,"recordatorio_pantalla_completa": boolean,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
+                    "correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"zona_horaria"?: string
                   }
                   Update: {
-                    "correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
+                    "correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"zona_horaria"?: string
                   }
                   Relationships: [
                     
@@ -196,6 +196,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"recordatorios": {
+                  Row: {
+                    "creado_en": string,"cuando": string,"enviado": boolean,"id": string,"pantalla_completa": boolean,"repetir": string | null,"repetir_cada": number,"tarea_id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"cuando": string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"tarea_id": string,"usuario_id"?: string
+                  }
+                  Update: {
+                    "creado_en"?: string,"cuando"?: string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"tarea_id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recordatorios_tarea_id_fkey"
+      columns: ["tarea_id"]
+isOneToOne: false
+      referencedRelation: "tareas"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"tarea_etiquetas": {
                   Row: {
