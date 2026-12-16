@@ -223,7 +223,7 @@ export const crearTarea = definirAccion({
 export const editarTarea = definirAccion({
   nombre: "editar_tarea",
   descripcion:
-    "Edita los datos de una tarea por id: título, color, fecha límite, recordatorio, repetición o completada. " +
+    "Edita los datos de una tarea por id: título, color, fecha límite, recordatorio, repetición, fijada (arriba de su lista) o completada. " +
     "Para quitar la fecha límite o el recordatorio, pásalos como null. Para el contenido usa las acciones de bloques.",
   entrada: z.object({
     id: zId("la tarea"),
@@ -234,6 +234,7 @@ export const editarTarea = definirAccion({
     completada: z.boolean().optional(),
     repetir: zRepetir.optional(),
     repetir_cada: zRepetirCada.optional(),
+    fijada: z.boolean().optional().describe("true la fija arriba de su lista; la ven así todos los que la comparten"),
   }),
   async ejecutar({ id, ...c }, { supabase }) {
     const cambios: typeof c & { actualizado_en: string } = {

@@ -9,12 +9,14 @@ import {
   Download,
   Globe,
   KeyRound,
+  LayoutTemplate,
   LogOut,
   Monitor,
   Moon,
   Server,
   Share2,
   Sun,
+  Trash2,
   UserCheck,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -25,7 +27,7 @@ import {
   VERSION_APP,
 } from "@/lib/actualizacion";
 import { guardarConfig, leerConfig } from "@/lib/config";
-import { claves, useAccion, usePerfil } from "@/lib/datos";
+import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
@@ -215,6 +217,43 @@ function CambiarContrasena() {
   );
 }
 
+/** Plantillas de tareas: se crean desde una tarea (Detalles → Guardar como plantilla). */
+function SeccionPlantillas() {
+  const { data: plantillas = [], isLoading } = usePlantillas();
+  const accion = useAccion();
+  const qc = useQueryClient();
+  if (isLoading) return null;
+  return (
+    <Seccion titulo="Plantillas">
+      {plantillas.length === 0 && (
+        <div className="flex min-h-[54px] items-center gap-3 px-3.5 py-3 text-sm text-muted">
+          <LayoutTemplate size={16} strokeWidth={2} className="shrink-0" />
+          Abre una tarea, ve a Detalles y toca “Guardar como plantilla”.
+        </div>
+      )}
+      {plantillas.map((p) => (
+        <Fila key={p.id} icono={<LayoutTemplate size={16} strokeWidth={2} />} texto={p.nombre}>
+          <button
+            className="grid h-11 w-11 place-items-center rounded-[10px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-danger"
+            aria-label={`Borrar plantilla ${p.nombre}`}
+            onClick={async () => {
+              if (!confirm(`¿Borrar la plantilla "${p.nombre}"? Las tareas creadas con ella no cambian.`)) return;
+              try {
+                await accion("borrar_plantilla", { id: p.id });
+              } catch (e) {
+                alert((e as Error).message);
+              }
+              qc.invalidateQueries({ queryKey: claves.plantillas });
+            }}
+          >
+            <Trash2 size={16} strokeWidth={2} />
+          </button>
+        </Fila>
+      ))}
+    </Seccion>
+  );
+}
+
 export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const { sesion } = useSesion();
   const { data: perfil } = usePerfil();
@@ -375,6 +414,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
             </p>
           </div>
         </section>
+
+        <SeccionPlantillas />
 
         <Seccion titulo="Avisarme cuando…">
           {(

@@ -1,10 +1,10 @@
 "use client";
-import type { Color } from "@prodo/core";
+import type { BloqueNuevo, Color } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Clock, Plus, Sparkles, Sun, Sunrise, X } from "lucide-react";
+import { CalendarDays, Clock, LayoutTemplate, Plus, Sparkles, Sun, Sunrise, X } from "lucide-react";
 import { useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
-import { useAccion, useGrupos } from "@/lib/datos";
+import { useAccion, useGrupos, usePlantillas } from "@/lib/datos";
 import { navegar } from "@/lib/ruta";
 import { Modal } from "./Modal";
 import { SelectorColor } from "./SelectorColor";
@@ -47,6 +47,10 @@ export function NuevaTarea({
   const [paso, setPaso] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { data: plantillas = [] } = usePlantillas();
+  const [plantillaId, setPlantillaId] = useState<string | null>(null);
+  const plantilla = plantillas.find((p) => p.id === plantillaId);
+  const bloquesPlantilla = (Array.isArray(plantilla?.bloques) ? plantilla.bloques : []) as BloqueNuevo[];
   const grupo = grupos.find((g) => g.id === grupoId);
   const hoy = enDias(0);
   const manana = enDias(1);
@@ -59,6 +63,7 @@ export function NuevaTarea({
     setError(null);
     const todos = paso.trim() ? [...pasos, paso.trim()] : pasos;
     const bloques = [
+      ...bloquesPlantilla.map(({ id: _id, ...b }) => b),
       ...(notas.trim() ? [{ tipo: "texto" as const, contenido: notas.trim() }] : []),
       ...todos.map((contenido) => ({ tipo: "checkbox" as const, contenido })),
     ];
@@ -109,6 +114,34 @@ export function NuevaTarea({
           onChange={(e) => setNotas(e.target.value)}
           aria-label="Notas"
         />
+
+        {plantillas.length > 0 && (
+          <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Plantillas">
+            {plantillas.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={plantillaId === p.id}
+                className={`${opcion} shrink-0 ${plantillaId === p.id ? opcionOn : opcionOff}`}
+                onClick={() => {
+                  if (plantillaId === p.id) return setPlantillaId(null);
+                  setPlantillaId(p.id);
+                  if (!titulo.trim()) setTitulo(p.titulo || p.nombre);
+                  setColor(p.color as Color);
+                }}
+              >
+                <LayoutTemplate size={14} strokeWidth={2} />
+                {p.nombre}
+              </button>
+            ))}
+          </div>
+        )}
+        {plantilla && (
+          <p className="-mt-1 mb-3 text-xs text-muted">
+            Se añadirán {bloquesPlantilla.length} bloques de la plantilla “{plantilla.nombre}”.
+          </p>
+        )}
 
         <div className="mb-[18px] flex flex-wrap gap-2">
           <button

@@ -6,4 +6,5 @@ export * from "./acciones/grupos";
 export * from "./acciones/tareas";
 export * from "./acciones/bloques";
 export * from "./acciones/compartir";
+export * from "./acciones/plantillas";
 export type { Database } from "./tipos-db";

@@ -15,7 +15,8 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] Grupos archivados: ver y restaurar desde la barra lateral.
 - [x] Vista tablero en grupos (columnas = secciones).
 - [x] Tareas que se repiten (trigger `tareas_repetir`, aplicado en producción). No copia los compartidos directos de la tarea.
-- [ ] Ideas: notas fijadas, plantillas.
+- [x] Tareas fijadas (sección "Fijadas" arriba; botón de chincheta en el editor).
+- [x] Plantillas: guardar desde Detalles, elegir al crear tarea, borrar en Ajustes; acciones para Claude/Gemini.
 - [ ] Pruebas pendientes con Docker: pgTAP para `mi_dia` y Vitest de `poner_en_hoy`.
 
 ### Login con usuario, correo y contraseña (2026-12-15)

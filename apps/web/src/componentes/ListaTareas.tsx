@@ -186,7 +186,14 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
       tareas: l,
     }));
   } else {
-    secciones = [{ id: "pendientes", titulo: "Pendientes", tareas: pendientes }];
+    // Las fijadas van arriba, en su propia sección
+    const fijadas = pendientes.filter((t) => t.fijada);
+    secciones = fijadas.length
+      ? [
+          { id: "fijadas", titulo: "Fijadas", tareas: fijadas },
+          { id: "otras", titulo: "Otras", tareas: pendientes.filter((t) => !t.fijada) },
+        ]
+      : [{ id: "pendientes", titulo: "Pendientes", tareas: pendientes }];
   }
   secciones = secciones.filter((s) => s.tareas.length > 0);
 

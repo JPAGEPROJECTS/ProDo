@@ -14,6 +14,7 @@ import {
   type Grupo,
   type Notificacion,
   type Perfil,
+  type Plantilla,
   type TareaConEtiquetas,
 } from "@prodo/core";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +37,7 @@ export const claves = {
   tarea: (id: string) => ["tarea", id] as const,
   perfil: ["perfil"] as const,
   notificaciones: ["notificaciones"] as const,
+  plantillas: ["plantillas"] as const,
   /** Ids de las tareas en "Mi día" para esa fecha (AAAA-MM-DD, día local del equipo). */
   miDia: (fecha: string) => ["mi_dia", fecha] as const,
 };
@@ -128,6 +130,16 @@ async function consultarTareas(
     default:
       return accion("buscar_tareas", { estado: "pendientes", limite: 200 });
   }
+}
+
+export function usePlantillas() {
+  const accion = useAccion();
+  const { sesion } = useSesion();
+  return useQuery({
+    queryKey: claves.plantillas,
+    enabled: Boolean(sesion),
+    queryFn: () => accion<Plantilla[]>("listar_plantillas", {}),
+  });
 }
 
 /** Ids de las tareas que puse en "Mi día" hoy. */
@@ -266,6 +278,7 @@ export function usePrecarga() {
           qc.prefetchQuery({ queryKey: claves.perfil, queryFn: () => miPerfil(supabase(), uid) }),
           qc.prefetchQuery({ queryKey: claves.notificaciones, queryFn: () => listarNotificaciones(supabase()) }),
           qc.prefetchQuery({ queryKey: claves.miDia(diaLocal()), queryFn: () => idsDeMiDia(supabase(), diaLocal()) }),
+          qc.prefetchQuery({ queryKey: claves.plantillas, queryFn: () => a<Plantilla[]>("listar_plantillas", {}) }),
         ]);
         const rutas: Pick<Ruta, "vista" | "grupo" | "etiqueta">[] = [
           ...VISTAS.map((vista) => ({ vista, grupo: null, etiqueta: null })),

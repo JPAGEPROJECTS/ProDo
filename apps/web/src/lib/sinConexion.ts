@@ -319,6 +319,7 @@ function aplicarLocal(qc: QueryClient, nombre: string, a: Record<string, unknown
         repetir: (a.repetir as string | null) ?? null,
         repetir_cada: (a.repetir_cada as number) ?? 1,
         repeticion_creada: false,
+        fijada: false,
         posicion: -1,
         creado_en: ahora,
         actualizado_en: ahora,

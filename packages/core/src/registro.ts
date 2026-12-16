@@ -6,6 +6,7 @@ import * as grupos from "./acciones/grupos";
 import * as tareas from "./acciones/tareas";
 import * as bloques from "./acciones/bloques";
 import * as compartir from "./acciones/compartir";
+import * as plantillas from "./acciones/plantillas";
 
 export const ACCIONES = [
   grupos.listarGrupos,
@@ -33,6 +34,10 @@ export const ACCIONES = [
   compartir.listarEtiquetas,
   compartir.etiquetarTarea,
   compartir.quitarEtiqueta,
+  plantillas.listarPlantillas,
+  plantillas.guardarPlantilla,
+  plantillas.crearDesdePlantilla,
+  plantillas.borrarPlantilla,
 ] as unknown as Accion[];
 
 export const ACCIONES_POR_NOMBRE: ReadonlyMap<string, Accion> = new Map(

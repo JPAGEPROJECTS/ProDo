@@ -4,7 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   ChevronLeft,
+  BookmarkPlus,
   Hash,
+  Pin,
   Repeat,
   SlidersHorizontal,
   Sparkles,
@@ -55,6 +57,8 @@ export function EditorTarea({ id }: { id: string }) {
   const [detalles, setDetalles] = useState(false);
   const [nuevaEtiqueta, setNuevaEtiqueta] = useState("");
   const [correoAsignar, setCorreoAsignar] = useState("");
+  const [nombrePlantilla, setNombrePlantilla] = useState<string | null>(null);
+  const [avisoPlantilla, setAvisoPlantilla] = useState<string | null>(null);
   const miDia = useMiDia();
   const alternarMiDia = useAlternarMiDia();
 
@@ -126,6 +130,17 @@ export function EditorTarea({ id }: { id: string }) {
           )}
           {soloLectura && <span className="chip">Solo lectura</span>}
         </div>
+        {!soloLectura && (
+          <button
+            className={`boton-icono ${tarea.fijada ? "bg-accent-soft text-accent-text" : ""}`}
+            aria-label={tarea.fijada ? "Desfijar" : "Fijar arriba de la lista"}
+            aria-pressed={tarea.fijada}
+            title={tarea.fijada ? "Desfijar" : "Fijar arriba de la lista"}
+            onClick={() => cambiar("editar_tarea", { id, fijada: !tarea.fijada }, { fijada: !tarea.fijada })}
+          >
+            <Pin size={20} strokeWidth={1.8} />
+          </button>
+        )}
         {!tarea.completada && (
           <button
             className={`boton-icono ${miDia.ids.has(id) ? "bg-accent-soft text-accent-text" : ""}`}
@@ -398,6 +413,51 @@ export function EditorTarea({ id }: { id: string }) {
                 ))}
               </datalist>
             </form>
+            <div>
+              {nombrePlantilla === null ? (
+                <button
+                  type="button"
+                  className="boton-suave"
+                  onClick={() => {
+                    setAvisoPlantilla(null);
+                    setNombrePlantilla(tarea.titulo);
+                  }}
+                >
+                  <BookmarkPlus size={16} strokeWidth={2} /> Guardar como plantilla
+                </button>
+              ) : (
+                <form
+                  className="flex gap-2"
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!nombrePlantilla.trim()) return;
+                    try {
+                      await accion("guardar_plantilla", { tarea_id: id, nombre: nombrePlantilla.trim() });
+                      qc.invalidateQueries({ queryKey: claves.plantillas });
+                      setAvisoPlantilla(`Plantilla "${nombrePlantilla.trim()}" guardada. Úsala al crear una tarea.`);
+                      setNombrePlantilla(null);
+                    } catch (err) {
+                      setAvisoPlantilla((err as Error).message);
+                    }
+                  }}
+                >
+                  <input
+                    className="campo min-w-0 flex-1"
+                    aria-label="Nombre de la plantilla"
+                    placeholder="Nombre de la plantilla"
+                    maxLength={80}
+                    autoFocus
+                    value={nombrePlantilla}
+                    onChange={(e) => setNombrePlantilla(e.target.value)}
+                  />
+                  <button className="boton-primario">Guardar</button>
+                  <button type="button" className="boton-suave" onClick={() => setNombrePlantilla(null)}>
+                    Cancelar
+                  </button>
+                </form>
+              )}
+              {avisoPlantilla && <p className="mt-2 text-xs text-muted">{avisoPlantilla}</p>}
+            </div>
             {!soloLectura && (
               <button
                 className="boton-peligro justify-self-start"

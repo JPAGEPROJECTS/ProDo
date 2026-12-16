@@ -10,6 +10,7 @@ export type Bloque = Tabla<"bloques">;
 export type Etiqueta = Tabla<"etiquetas">;
 export type Perfil = Tabla<"perfiles">;
 export type Notificacion = Tabla<"notificaciones">;
+export type Plantilla = Tabla<"plantillas">;
 export type TareaConEtiquetas = Tarea & { tarea_etiquetas: { etiqueta_id: string }[] };
 
 /**
