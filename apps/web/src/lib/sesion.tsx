@@ -9,13 +9,50 @@ import { supabase } from "./supabase";
 interface EstadoSesion {
   cargando: boolean;
   sesion: Session | null;
+  /** Llegó desde el enlace de "Olvidaste tu contraseña": falta poner la nueva. */
+  recuperando: boolean;
 }
 
-const Ctx = createContext<EstadoSesion>({ cargando: true, sesion: null });
+const Ctx = createContext<EstadoSesion>({ cargando: true, sesion: null, recuperando: false });
+
+// Se guarda en sessionStorage para que recargar la página no salte la pantalla de contraseña nueva
+const CLAVE_RECUPERANDO = "prodo-recuperando";
+const avisos = new Set<(v: boolean) => void>();
+
+function leerRecuperando(): boolean {
+  try {
+    return sessionStorage.getItem(CLAVE_RECUPERANDO) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function fijarRecuperando(v: boolean) {
+  try {
+    if (v) sessionStorage.setItem(CLAVE_RECUPERANDO, "1");
+    else sessionStorage.removeItem(CLAVE_RECUPERANDO);
+  } catch {}
+  avisos.forEach((f) => f(v));
+}
+
+/** Cierra la pantalla de contraseña nueva (ya se cambió o la persona la saltó). */
+export function terminarRecuperacion() {
+  fijarRecuperando(false);
+}
 
 export function ProveedorSesion({ children }: { children: ReactNode }) {
-  const [estado, setEstado] = useState<EstadoSesion>({ cargando: true, sesion: null });
+  const [estado, setEstado] = useState<Omit<EstadoSesion, "recuperando">>({
+    cargando: true,
+    sesion: null,
+  });
+  const [recuperando, setRecuperando] = useState(leerRecuperando);
   const qc = useQueryClient();
+  useEffect(() => {
+    avisos.add(setRecuperando);
+    return () => {
+      avisos.delete(setRecuperando);
+    };
+  }, []);
   useEffect(() => {
     const sb = supabase();
     sb.auth.getSession().then(({ data, error }) => {
@@ -27,7 +64,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     });
     const { data } = sb.auth.onAuthStateChange((evento, sesion) => {
       if (evento === "INITIAL_SESSION" && !sesion) return; // lo resuelve getSession
-      if (evento === "SIGNED_OUT") limpiarDatosLocales(qc);
+      if (evento === "SIGNED_OUT") {
+        limpiarDatosLocales(qc);
+        fijarRecuperando(false);
+      }
+      if (evento === "PASSWORD_RECOVERY") fijarRecuperando(true);
       setEstado({ cargando: false, sesion });
       // Realtime usa el JWT vigente para aplicar RLS a los cambios que recibe
       if (sesion) {
@@ -38,7 +79,11 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [qc]);
-  return <Ctx.Provider value={estado}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={{ ...estado, recuperando: recuperando && Boolean(estado.sesion) }}>
+      {children}
+    </Ctx.Provider>
+  );
 }
 
 export const useSesion = () => useContext(Ctx);

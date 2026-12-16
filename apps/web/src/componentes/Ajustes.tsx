@@ -8,6 +8,7 @@ import {
   Cpu,
   Download,
   Globe,
+  KeyRound,
   LogOut,
   Monitor,
   Moon,
@@ -29,6 +30,7 @@ import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
+import { CampoContrasena, LARGO_MINIMO, traducirError } from "./Login";
 import { Avatar, CabeceraPagina, Interruptor } from "./ui";
 
 const ZONAS = [
@@ -154,6 +156,64 @@ function Seccion({ titulo, children }: { titulo?: string; children: ReactNode })
   );
 }
 
+/** Cambiar la contraseña desde adentro de la app (necesita conexión). */
+function CambiarContrasena() {
+  const [abierto, setAbierto] = useState(false);
+  const [contrasena, setContrasena] = useState("");
+  const [repetida, setRepetida] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [listo, setListo] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+
+  function alternar() {
+    setAbierto((v) => !v);
+    setError(null);
+    setListo(false);
+    setContrasena("");
+    setRepetida("");
+  }
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (contrasena.length < LARGO_MINIMO) {
+      return setError(`La contraseña debe tener al menos ${LARGO_MINIMO} caracteres.`);
+    }
+    if (contrasena !== repetida) return setError("Las contraseñas no coinciden.");
+    setOcupado(true);
+    const { error } = await supabase().auth.updateUser({ password: contrasena });
+    setOcupado(false);
+    if (error) return setError(traducirError(error.message));
+    setListo(true);
+    setAbierto(false);
+    setContrasena("");
+    setRepetida("");
+  }
+
+  return (
+    <Seccion titulo="Cuenta">
+      <Fila icono={<KeyRound size={16} strokeWidth={2} />} texto="Cambiar contraseña" onClick={alternar}>
+        {listo && <span className="text-sm text-muted">Guardada</span>}
+        <ChevronRight
+          size={16}
+          strokeWidth={2}
+          className={`text-muted transition-transform duration-150 ${abierto ? "rotate-90" : ""}`}
+        />
+      </Fila>
+      {abierto && (
+        <form onSubmit={guardar} className="flex flex-col gap-3 border-t border-line px-3.5 py-3.5">
+          <CampoContrasena valor={contrasena} cambiar={setContrasena} nueva etiqueta="Contraseña nueva" />
+          <CampoContrasena valor={repetida} cambiar={setRepetida} nueva etiqueta="Repite la contraseña" />
+          {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+          <button className="boton-primario h-[48px]" disabled={ocupado}>
+            {ocupado ? "Guardando…" : "Guardar contraseña"}
+          </button>
+        </form>
+      )}
+    </Seccion>
+  );
+}
+
 export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const { sesion } = useSesion();
   const { data: perfil } = usePerfil();
@@ -249,6 +309,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
             </div>
           </div>
         </Seccion>
+
+        <CambiarContrasena />
 
         <Seccion titulo="General">
           <Fila icono={<Globe size={16} strokeWidth={2} />} texto="Zona horaria">

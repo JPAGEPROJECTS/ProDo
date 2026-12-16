@@ -33,6 +33,7 @@ import { ConfigServidor } from "./ConfigServidor";
 import { EditorTarea } from "./EditorTarea";
 import { ListaTareas } from "./ListaTareas";
 import { Login } from "./Login";
+import { NuevaContrasena } from "./NuevaContrasena";
 import { Notificaciones } from "./Notificaciones";
 import { Logo } from "./ui";
 
@@ -47,7 +48,7 @@ export default function App() {
 }
 
 function Puerta() {
-  const { cargando, sesion } = useSesion();
+  const { cargando, sesion, recuperando } = useSesion();
   if (cargando) {
     return (
       <div className="flex min-h-dvh items-center justify-center">
@@ -57,6 +58,7 @@ function Puerta() {
       </div>
     );
   }
+  if (sesion && recuperando) return <NuevaContrasena />;
   return sesion ? <Principal /> : <Login />;
 }
 
