@@ -79,14 +79,14 @@ isOneToOne: false
                   ]
                 },"grupos": {
                   Row: {
-                    "archivado": boolean,"color": Database["prodo"]['Enums']["color_app"],"creado_en": string,"descripcion": string | null,"dueno_id": string,"icono": string | null,"id": string,"nombre": string,"padre_id": string | null,"posicion": number,"tipo": Database["prodo"]['Enums']["tipo_grupo"]
+                    "archivado": boolean,"color": Database["prodo"]['Enums']["color_app"],"creado_en": string,"descripcion": string | null,"dueno_id": string,"fondo": string | null,"icono": string | null,"id": string,"nombre": string,"padre_id": string | null,"posicion": number,"tipo": Database["prodo"]['Enums']["tipo_grupo"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "archivado"?: boolean,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"descripcion"?: string | null,"dueno_id": string,"icono"?: string | null,"id"?: string,"nombre": string,"padre_id"?: string | null,"posicion"?: number,"tipo"?: Database["prodo"]['Enums']["tipo_grupo"]
+                    "archivado"?: boolean,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"descripcion"?: string | null,"dueno_id": string,"fondo"?: string | null,"icono"?: string | null,"id"?: string,"nombre": string,"padre_id"?: string | null,"posicion"?: number,"tipo"?: Database["prodo"]['Enums']["tipo_grupo"]
                   }
                   Update: {
-                    "archivado"?: boolean,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"descripcion"?: string | null,"dueno_id"?: string,"icono"?: string | null,"id"?: string,"nombre"?: string,"padre_id"?: string | null,"posicion"?: number,"tipo"?: Database["prodo"]['Enums']["tipo_grupo"]
+                    "archivado"?: boolean,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"descripcion"?: string | null,"dueno_id"?: string,"fondo"?: string | null,"icono"?: string | null,"id"?: string,"nombre"?: string,"padre_id"?: string | null,"posicion"?: number,"tipo"?: Database["prodo"]['Enums']["tipo_grupo"]
                   }
                   Relationships: [
                     {
@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "correo": string,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"zona_horaria": string
+                    "correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "correo": string,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
+                    "correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
                   }
                   Update: {
-                    "correo"?: string,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
+                    "correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"zona_horaria"?: string
                   }
                   Relationships: [
                     

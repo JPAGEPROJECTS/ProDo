@@ -49,7 +49,12 @@ export async function actualizarPerfil(
   cambios: Partial<
     Pick<
       Perfil,
-      "nombre" | "zona_horaria" | "notif_compartidos" | "notif_recordatorios" | "notif_asignaciones"
+      | "nombre"
+      | "zona_horaria"
+      | "notif_compartidos"
+      | "notif_recordatorios"
+      | "notif_asignaciones"
+      | "fondo"
     >
   >,
 ) {

@@ -9,6 +9,7 @@ import { useSesion } from "@/lib/sesion";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { Modal } from "./Modal";
 import { SelectorColor } from "./SelectorColor";
+import { SelectorFondo } from "./SelectorFondo";
 
 const NOMBRE_TIPO: Record<TipoGrupo, string> = {
   espacio: "Espacio",
@@ -33,6 +34,7 @@ export function DialogoGrupo({
   const [tipo, setTipo] = useState<TipoGrupo>(grupo?.tipo ?? (padreId ? "lista" : "proyecto"));
   const [color, setColor] = useState<Color>(grupo?.color ?? "ninguno");
   const [icono, setIcono] = useState(grupo?.icono ?? "");
+  const [fondo, setFondo] = useState<string | null>(grupo?.fondo ?? null);
   const [error, setError] = useState<string | null>(null);
   const [compartir, setCompartir] = useState(false);
   const esDueno = !grupo || grupo.dueno_id === sesion?.user.id;
@@ -67,7 +69,7 @@ export function DialogoGrupo({
           const datos = { nombre: nombre.trim(), tipo, color, icono: icono.trim() || undefined };
           hacer(() =>
             grupo
-              ? accion("editar_grupo", { id: grupo.id, ...datos, icono: icono.trim() || null })
+              ? accion("editar_grupo", { id: grupo.id, ...datos, icono: icono.trim() || null, fondo })
               : accion<Grupo>("crear_grupo", { ...datos, padre_id: padreId ?? undefined }).then(
                   (g) => navegar({ grupo: g.id }),
                 ),
@@ -108,6 +110,12 @@ export function DialogoGrupo({
         </div>
         <div className="etiqueta-seccion -mb-2">Color</div>
         <SelectorColor valor={color} onCambio={setColor} />
+        {grupo && (
+          <>
+            <div className="etiqueta-seccion -mb-2">Fondo del grupo</div>
+            <SelectorFondo valor={fondo} onCambio={setFondo} textoVacio="Usar el general" />
+          </>
+        )}
         {error && <p className="text-sm text-danger">{error}</p>}
         <button className="boton-primario h-[50px]">{grupo ? "Guardar" : "Crear grupo"}</button>
         {grupo && (

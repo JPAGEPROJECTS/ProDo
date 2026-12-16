@@ -17,7 +17,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { descargarActualizacion, useActualizacion } from "@/lib/actualizacion";
 import { leerConfig } from "@/lib/config";
-import { useNotificaciones, usePrecarga, useTiempoRealGeneral } from "@/lib/datos";
+import {
+  useGrupos,
+  useNotificaciones,
+  usePerfil,
+  usePrecarga,
+  useTiempoRealGeneral,
+} from "@/lib/datos";
+import { urlFondo } from "@/lib/fondos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { ProveedorSesion, useCtx, useSesion } from "@/lib/sesion";
 import {
@@ -77,6 +84,11 @@ function Principal() {
   const [pagina, setPagina] = useState<Pagina>(null);
   const { data: notificaciones = [] } = useNotificaciones();
   const sinLeer = notificaciones.filter((n) => !n.leida).length;
+  const { data: perfil } = usePerfil();
+  const { data: grupos = [] } = useGrupos();
+  // El fondo del grupo abierto manda; si no tiene, el general de la persona
+  const grupoAbierto = ruta.grupo ? grupos.find((g) => g.id === ruta.grupo) : undefined;
+  const fondo = urlFondo(grupoAbierto?.fondo) ?? urlFondo(perfil?.fondo);
   useTiempoRealGeneral();
   useSincronizacion();
   usePrecarga();
@@ -116,7 +128,14 @@ function Principal() {
         <BarraLateral onAjustes={() => setPagina("ajustes")} />
       </aside>
 
-      <main className="relative flex min-w-0 flex-1 flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <main className="relative isolate flex min-w-0 flex-1 flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        {fondo && (
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("${fondo}")` }} />
+            {/* Velo con el color de la app para que el texto se lea en claro y en oscuro */}
+            <div className="velo-fondo absolute inset-0" />
+          </div>
+        )}
         <header className="flex h-[58px] shrink-0 items-center justify-between px-4 pt-1.5">
           <button className="boton-icono lg:invisible" aria-label="Menú" onClick={() => setMenu(true)}>
             <Menu size={20} strokeWidth={1.8} />

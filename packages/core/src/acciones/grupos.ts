@@ -6,6 +6,7 @@ import {
   revisarQuiza,
   TIPOS_GRUPO,
   zColor,
+  zFondo,
   zId,
 } from "../definicion";
 import { nuevoId } from "../utiles";
@@ -78,7 +79,7 @@ export const crearGrupo = definirAccion({
 export const editarGrupo = definirAccion({
   nombre: "editar_grupo",
   descripcion:
-    "Edita un grupo por id: nombre, tipo, color, ícono, descripción, posición o padre (para moverlo dentro de otro; null lo deja en la raíz).",
+    "Edita un grupo por id: nombre, tipo, color, ícono, fondo, descripción, posición o padre (para moverlo dentro de otro; null lo deja en la raíz).",
   entrada: z.object({
     id: zId("el grupo"),
     nombre: z.string().min(1).optional(),
@@ -86,6 +87,7 @@ export const editarGrupo = definirAccion({
     color: zColor.optional(),
     icono: z.string().max(8).nullable().optional(),
     descripcion: z.string().nullable().optional(),
+    fondo: zFondo.optional(),
     padre_id: zId("el nuevo grupo padre").nullable().optional(),
     posicion: z.number().int().optional(),
   }),

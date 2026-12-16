@@ -105,3 +105,24 @@ export const zBloqueNuevo = z.object({
   nivel: z.number().int().min(0).max(3).optional().describe("Sangría de 0 a 3"),
 });
 export type BloqueNuevo = z.infer<typeof zBloqueNuevo>;
+
+/** Fondos que trae la app (archivos en apps/web/public/fondos/<id>.svg). */
+export const FONDOS_INCLUIDOS = [
+  { id: "amanecer", nombre: "Amanecer" },
+  { id: "bosque", nombre: "Bosque" },
+  { id: "mar", nombre: "Mar" },
+  { id: "dunas", nombre: "Dunas" },
+  { id: "montanas", nombre: "Montañas" },
+  { id: "cuadricula", nombre: "Cuadrícula" },
+  { id: "topografico", nombre: "Topográfico" },
+  { id: "confeti", nombre: "Confeti" },
+] as const;
+
+export const zFondo = z
+  .string()
+  .max(500)
+  .nullable()
+  .describe(
+    `Fondo: "incluido:<id>" con id en ${FONDOS_INCLUIDOS.map((f) => f.id).join(", ")}; ` +
+      "o la URL de una imagen subida por el usuario; null lo quita.",
+  );

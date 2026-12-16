@@ -205,3 +205,12 @@ textarea {
 @utility titulo-display {
   @apply font-semibold tracking-[-0.03em];
 }
+
+/* Velo sobre la imagen de fondo: el color de la app, más denso arriba (títulos) */
+@utility velo-fondo {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 84%, transparent),
+    color-mix(in srgb, var(--bg) 68%, transparent)
+  );
+}

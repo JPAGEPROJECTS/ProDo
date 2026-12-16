@@ -31,6 +31,7 @@ import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
 import { CampoContrasena, LARGO_MINIMO, traducirError } from "./Login";
+import { SelectorFondo } from "./SelectorFondo";
 import { Avatar, CabeceraPagina, Interruptor } from "./ui";
 
 const ZONAS = [
@@ -364,6 +365,16 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
             ))}
           </div>
         </Seccion>
+
+        <section className="mx-4 mb-[18px]">
+          <h2 className="etiqueta-seccion mb-2.5 pl-1">Fondo</h2>
+          <div className="rounded-[20px] border border-line bg-surface p-3.5">
+            <SelectorFondo valor={perfil?.fondo ?? null} onCambio={(fondo) => guardar({ fondo })} />
+            <p className="mt-2 text-xs text-muted">
+              Se ve en todos tus dispositivos. Cada grupo puede tener el suyo (Editar grupo).
+            </p>
+          </div>
+        </section>
 
         <Seccion titulo="Avisarme cuando…">
           {(
