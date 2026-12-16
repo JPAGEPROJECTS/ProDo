@@ -142,6 +142,51 @@ export function useMiDia() {
   return { ids: new Set(q.data ?? []), fecha };
 }
 
+export type MotivoSugerencia = "ayer" | "pronto" | "asignada";
+export interface Sugerencia {
+  tarea: TareaConEtiquetas;
+  motivo: MotivoSugerencia;
+}
+
+/**
+ * Sugerencias para "Mi día": lo que quedó de ayer en Mi día, lo que vence en los próximos 3 días
+ * y lo asignado a mí. Sin las completadas; la vista quita las que ya están en Hoy.
+ */
+export function useSugerenciasMiDia(activo: boolean) {
+  const { sesion } = useSesion();
+  const fecha = diaLocal();
+  return useQuery({
+    queryKey: ["sugerencias", fecha],
+    enabled: Boolean(sesion) && activo,
+    staleTime: 60_000,
+    queryFn: async (): Promise<Sugerencia[]> => {
+      const sb = supabase();
+      const ayer = new Date();
+      ayer.setDate(ayer.getDate() - 1);
+      const en3dias = finDeHoy();
+      en3dias.setDate(en3dias.getDate() + 3);
+      const [deAyer, pronto, asignadas] = await Promise.all([
+        tareasDeMiDia(sb, diaLocal(null, ayer)).catch(() => [] as TareaConEtiquetas[]),
+        tareasEntre(sb, finDeHoy(), en3dias) as Promise<TareaConEtiquetas[]>,
+        misAsignadas(sb).catch(() => []),
+      ]);
+      const vistas = new Set<string>();
+      const lista: Sugerencia[] = [];
+      const agregar = (l: TareaConEtiquetas[], motivo: MotivoSugerencia) => {
+        for (const t of l) {
+          if (t.completada || vistas.has(t.id)) continue;
+          vistas.add(t.id);
+          lista.push({ tarea: t, motivo });
+        }
+      };
+      agregar(deAyer, "ayer");
+      agregar(pronto, "pronto");
+      agregar(asignadas.map((t) => ({ ...t, tarea_etiquetas: [] })) as TareaConEtiquetas[], "asignada");
+      return lista;
+    },
+  });
+}
+
 /** Agrega o quita una tarea de "Mi día" (al instante en pantalla; sin red queda en cola). */
 export function useAlternarMiDia() {
   const accion = useAccion();
@@ -159,6 +204,7 @@ export function useAlternarMiDia() {
     }
     qc.invalidateQueries({ queryKey: ["mi_dia"] });
     qc.invalidateQueries({ queryKey: claves.tareas("v:hoy") });
+    qc.invalidateQueries({ queryKey: ["sugerencias"] });
   };
 }
 

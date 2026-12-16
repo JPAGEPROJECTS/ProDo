@@ -23,10 +23,13 @@ import {
   ChevronRight,
   Clock,
   Hash,
+  Lightbulb,
+  Pencil,
   Plus,
   Sparkles,
   Sun,
   SunMedium,
+  UserCheck,
   Users,
 } from "lucide-react";
 import { useState } from "react";
@@ -38,9 +41,12 @@ import {
   useEtiquetas,
   useGrupos,
   useMiDia,
+  useSugerenciasMiDia,
   useTareas,
+  type MotivoSugerencia,
 } from "@/lib/datos";
 import { navegar, type Ruta } from "@/lib/ruta";
+import { DialogoGrupo } from "./DialogoGrupo";
 import { NuevaTarea } from "./NuevaTarea";
 import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
 
@@ -102,6 +108,7 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
   const [nuevo, setNuevo] = useState("");
   const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
+  const [editarGrupo, setEditarGrupo] = useState(false);
   const miDia = useMiDia();
   const alternarMiDia = useAlternarMiDia();
   const sensores = useSensors(
@@ -233,10 +240,26 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
           <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
           <h1 className="titulo-display mt-1.5 truncate text-[40px] leading-none">{titulo}</h1>
         </div>
-        {conAnillo && tareas.length > 0 && (
-          <Anillo hechas={completadas.length} total={tareas.length} />
-        )}
+        <div className="flex shrink-0 items-center gap-2">
+          {conAnillo && tareas.length > 0 && (
+            <Anillo hechas={completadas.length} total={tareas.length} />
+          )}
+          {grupo && (
+            <button
+              type="button"
+              className="boton-icono border border-line"
+              aria-label={`Editar grupo ${grupo.nombre}`}
+              title="Editar, archivar o eliminar el grupo"
+              onClick={() => setEditarGrupo(true)}
+            >
+              <Pencil size={18} strokeWidth={1.8} />
+            </button>
+          )}
+        </div>
       </div>
+      {editarGrupo && grupo && (
+        <DialogoGrupo grupo={grupo} padreId={grupo.padre_id} onCerrar={() => setEditarGrupo(false)} />
+      )}
 
       <form
         onSubmit={crear}
@@ -325,6 +348,14 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
           ))}
         </SortableContext>
       </DndContext>
+
+      {ruta.vista === "hoy" && !isLoading && (
+        <Sugerencias
+          enHoy={new Set(tareas.map((t) => t.id))}
+          abiertoInicial={pendientes.length === 0}
+          onAgregar={(id) => alternarMiDia(id, true)}
+        />
+      )}
 
       {completadas.length > 0 && (
         <section className="mb-5">
@@ -506,5 +537,83 @@ function FilaTarea({
         </button>
       )}
     </li>
+  );
+}
+
+const MOTIVO: Record<MotivoSugerencia, { texto: string; Icono: typeof Clock }> = {
+  ayer: { texto: "Quedó de ayer", Icono: SunMedium },
+  pronto: { texto: "Vence pronto", Icono: CalendarDays },
+  asignada: { texto: "Asignada a ti", Icono: UserCheck },
+};
+
+/** Panel de sugerencias para "Mi día" dentro de Hoy. */
+function Sugerencias({
+  enHoy,
+  abiertoInicial,
+  onAgregar,
+}: {
+  enHoy: Set<string>;
+  abiertoInicial: boolean;
+  onAgregar: (id: string) => void;
+}) {
+  const [abierto, setAbierto] = useState(abiertoInicial);
+  const { data = [], isLoading } = useSugerenciasMiDia(true);
+  const lista = data.filter((s) => !enHoy.has(s.tarea.id)).slice(0, 8);
+  if (!isLoading && lista.length === 0) return null;
+
+  return (
+    <section className="mb-5" aria-label="Sugerencias para Mi día">
+      <button
+        className="mx-3 flex min-h-11 items-center gap-1.5 px-2 text-[13px] font-semibold text-text-2"
+        onClick={() => setAbierto(!abierto)}
+        aria-expanded={abierto}
+      >
+        {abierto ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        <Lightbulb size={15} strokeWidth={2} className="text-accent-text" />
+        Sugerencias para hoy
+        {!isLoading && (
+          <span className="rounded-md bg-surface-2 px-[7px] py-0.5 text-xs text-muted tabular-nums">
+            {lista.length}
+          </span>
+        )}
+      </button>
+      {abierto && (
+        <ul className="flex flex-col gap-2 px-3">
+          {isLoading && (
+            <li className="tarjeta h-[58px] animate-pulse" aria-label="Cargando sugerencias" />
+          )}
+          {lista.map(({ tarea, motivo }) => {
+            const { texto, Icono } = MOTIVO[motivo];
+            return (
+              <li
+                key={tarea.id}
+                className="tarjeta flex items-center gap-3 border-dashed py-2.5 pr-1.5 pl-3.5 transition-colors duration-150 hover:border-line-2"
+              >
+                <button
+                  className="flex min-w-0 flex-1 flex-col items-start text-left"
+                  onClick={() => navegar({ tarea: tarea.id })}
+                >
+                  <span className="w-full truncate text-[15px] font-medium">{tarea.titulo}</span>
+                  <span className="mt-1 flex items-center gap-1 text-xs text-muted">
+                    <Icono size={13} strokeWidth={2} />
+                    {texto}
+                    {motivo === "pronto" && tarea.fecha_limite && ` · ${formatearFecha(tarea.fecha_limite)}`}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAgregar(tarea.id)}
+                  aria-label={`Agregar "${tarea.titulo}" a Mi día`}
+                  title="Agregar a Mi día"
+                  className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-accent-text transition-colors duration-150 hover:bg-accent-soft"
+                >
+                  <Plus size={20} strokeWidth={2} />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -121,7 +121,10 @@ export function DialogoGrupo({
               type="button"
               className="boton-suave"
               onClick={() =>
-                hacer(() => accion("archivar_grupo", { id: grupo.id, archivado: true }))
+                hacer(async () => {
+                  await accion("archivar_grupo", { id: grupo.id, archivado: true });
+                  navegar({ vista: "hoy" });
+                })
               }
             >
               <Archive size={16} strokeWidth={2} /> Archivar
