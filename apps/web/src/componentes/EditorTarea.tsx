@@ -35,6 +35,7 @@ import { supabase } from "@/lib/supabase";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { RecordatoriosTarea } from "./RecordatoriosTarea";
 import { EditorBloques } from "./EditorBloques";
+import { OpcionesListas } from "./OpcionesListas";
 import { SelectorColor } from "./SelectorColor";
 import { Casilla } from "./ui";
 
@@ -345,7 +346,7 @@ export function EditorTarea({ id }: { id: string }) {
                 )}
                 <RecordatoriosTarea tareaId={id} fechaLimite={tarea.fecha_limite} />
                 <label className="grid gap-1">
-                  <span className={seccion}>Grupo</span>
+                  <span className={seccion}>Lista</span>
                   <select
                     className="campo"
                     value={tarea.grupo_id ?? ""}
@@ -353,12 +354,7 @@ export function EditorTarea({ id }: { id: string }) {
                       cambiar("mover_tarea", { id, grupo_id: e.target.value || null })
                     }
                   >
-                    <option value="">Sin grupo</option>
-                    {grupos.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.icono ?? ""} {g.nombre}
-                      </option>
-                    ))}
+                    <OpcionesListas grupos={grupos} />
                   </select>
                 </label>
                 <form

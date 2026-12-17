@@ -134,7 +134,22 @@ describe.skipIf(!disponible)("acciones contra Supabase local", () => {
     );
     const lista = (await ejecutarAccion("listar_grupos", {}, ana)) as { id: string }[];
     expect(lista.map((x) => x.id)).toEqual(expect.arrayContaining([g.id, h.id]));
+    // Las tareas no van directo en un grupo de listas
+    await expect(
+      ejecutarAccion("crear_tarea", { titulo: "x", grupo_id: g.id }, ana),
+    ).rejects.toThrow(/en una lista/);
+    // Una lista no va dentro de otra lista
+    await expect(
+      ejecutarAccion("crear_grupo", { nombre: "Nieta", padre_id: h.id }, ana),
+    ).rejects.toThrow(/dentro de un grupo/);
+    // Borrar el grupo deja sus listas sueltas
     await ejecutarAccion("borrar_grupo", { id: g.id }, ana);
+    const despues = (await ejecutarAccion("listar_grupos", {}, ana)) as {
+      id: string;
+      padre_id: string | null;
+    }[];
+    expect(despues.find((x) => x.id === h.id)?.padre_id).toBeNull();
+    await ejecutarAccion("borrar_grupo", { id: h.id }, ana);
   });
 
   it("etiqueta, comparte y asigna", async () => {

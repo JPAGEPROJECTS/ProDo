@@ -81,6 +81,18 @@ export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
 
 export const TIPOS_GRUPO = ["espacio", "proyecto", "lista", "seccion"] as const;
 export type TipoGrupo = (typeof TIPOS_GRUPO)[number];
+/**
+ * Tipos que se pueden elegir (como en Microsoft To Do). "proyecto" queda solo por compatibilidad:
+ * la base lo guarda como "lista".
+ * - lista: tiene tareas; va en la raíz o dentro de un grupo.
+ * - espacio: el "grupo" de To Do, una carpeta que solo contiene listas; siempre en la raíz.
+ * - seccion: columna del tablero dentro de una lista.
+ */
+export const TIPOS_GRUPO_ELEGIBLES = ["lista", "espacio", "seccion"] as const;
+export const DESCRIPCION_TIPOS_GRUPO =
+  "lista (por defecto): contiene tareas, va en la raíz o dentro de un grupo; " +
+  "espacio: un grupo de listas (carpeta), siempre en la raíz y sin tareas propias; " +
+  "seccion: columna del tablero dentro de una lista";
 
 export const ROLES = ["lector", "editor"] as const;
 

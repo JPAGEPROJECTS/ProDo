@@ -20,6 +20,7 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 
 ## Detalles técnicos aprendidos
 
+- **Listas y grupos (como Microsoft To Do)**: en `grupos.tipo`, `lista` tiene tareas; `espacio` es el "grupo de listas" (solo en la raíz, sin tareas); `seccion` es una columna del tablero dentro de una lista. `proyecto` no se usa (el trigger `grupos_validar` lo guarda como lista). La UI dice "Lista" / "Grupo" (`apps/web/src/lib/listas.ts`). Borrar un grupo deja sus listas sueltas.
 - **Insertar sin `returning` en `grupos` y `tareas`**: la política de SELECT llama a `rol_en_grupo/rol_en_tarea`, que consultan la tabla y no ven la fila recién insertada en la misma sentencia. Por eso el id se genera en el cliente (`nuevoId()`), se inserta y luego se lee.
 - Realtime: los DELETE no admiten filtro y solo traen el id; se escuchan sin filtro y se quitan del estado por id.
 - La web es una sola página con el estado en la URL (`?vista=`, `?grupo=`, `?tarea=`, `?chat=1`). En Vercel, `/tareas/:id` y `/grupos/:id` (URLs de las notificaciones) redirigen a `/?tarea=` / `/?grupo=`.

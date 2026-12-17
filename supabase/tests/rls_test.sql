@@ -2,7 +2,7 @@
 -- Usa los datos de seed.sql: Ana es dueña del proyecto "Tesis" y se lo compartió a Beto como editor.
 begin;
 set search_path = prodo, public, extensions;
-select plan(16);
+select plan(21);
 
 -- Usuarios extra para las pruebas
 insert into auth.users (id, email, aud, role) values
@@ -77,6 +77,27 @@ select throws_ok(
 select throws_ok(
   $$update grupos set padre_id = 'aaaaaaaa-0000-4000-8000-000000000003' where id = 'aaaaaaaa-0000-4000-8000-000000000001'$$,
   'P0001', 'Un grupo no puede quedar dentro de sí mismo', 'no se pueden crear ciclos en los grupos');
+
+-- ---------- 6) Listas y grupos (como Microsoft To Do) ----------
+select throws_ok(
+  $$insert into grupos (dueno_id, padre_id, tipo, nombre) values
+    ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 'lista', 'x')$$,
+  'P0001', 'Una lista solo puede ir dentro de un grupo', 'una lista no va dentro de otra lista');
+select throws_ok(
+  $$insert into grupos (dueno_id, padre_id, tipo, nombre) values
+    ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000001', 'espacio', 'x')$$,
+  'P0001', 'Un grupo no puede ir dentro de otro grupo ni de una lista', 'un grupo va siempre en la raíz');
+select throws_ok(
+  $$update tareas set grupo_id = 'aaaaaaaa-0000-4000-8000-000000000001' where id = 'bbbbbbbb-0000-4000-8000-000000000002'$$,
+  'P0001', 'Las tareas van en una lista, no en un grupo', 'una tarea no va directo en un grupo');
+select throws_ok(
+  $$insert into grupos (dueno_id, padre_id, tipo, nombre) values
+    ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000001', 'seccion', 'x')$$,
+  'P0001', 'Una sección solo puede ir dentro de una lista', 'una sección va dentro de una lista');
+select lives_ok(
+  $$insert into grupos (dueno_id, padre_id, tipo, nombre) values
+    ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000001', 'proyecto', 'Vieja')$$,
+  'un cliente viejo que crea un proyecto dentro de un grupo crea una lista');
 
 reset role;
 select * from finish();

@@ -25,11 +25,11 @@ insert into perfiles (id, correo, nombre) values
   ('11111111-1111-4111-8111-111111111111', 'ana@ejemplo.com', 'Ana Pérez'),
   ('22222222-2222-4222-8222-222222222222', 'beto@ejemplo.com', 'Beto Gómez');
 
--- Espacio y proyecto de Ana; el proyecto se comparte con Beto como editor
+-- Grupo UTP de Ana con la lista Tesis (compartida con Beto como editor) y su sección Pendientes
 insert into grupos (id, dueno_id, padre_id, tipo, nombre, color, icono, posicion) values
   ('aaaaaaaa-0000-4000-8000-000000000001', '11111111-1111-4111-8111-111111111111', null, 'espacio', 'UTP', 'azul', '🎓', 0),
-  ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000001', 'proyecto', 'Tesis', 'morado', '📚', 0),
-  ('aaaaaaaa-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 'lista', 'Pendientes', 'ninguno', null, 0);
+  ('aaaaaaaa-0000-4000-8000-000000000002', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000001', 'lista', 'Tesis', 'morado', '📚', 0),
+  ('aaaaaaaa-0000-4000-8000-000000000003', '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-000000000002', 'seccion', 'Pendientes', 'ninguno', null, 0);
 
 insert into compartidos (grupo_id, usuario_id, rol) values
   ('aaaaaaaa-0000-4000-8000-000000000002', '22222222-2222-4222-8222-222222222222', 'editor');

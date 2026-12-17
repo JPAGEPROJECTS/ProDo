@@ -7,6 +7,7 @@ import { COLOR, tc } from "@/lib/colores";
 import { useAccion, useGrupos, usePlantillas } from "@/lib/datos";
 import { navegar } from "@/lib/ruta";
 import { Modal } from "./Modal";
+import { OpcionesListas } from "./OpcionesListas";
 import { SelectorColor } from "./SelectorColor";
 import { Casilla } from "./ui";
 
@@ -205,19 +206,14 @@ export function NuevaTarea({
                   grupo && grupo.color !== "ninguno" ? COLOR[grupo.color].css : "var(--muted)",
               }}
             />
-            {grupo ? grupo.nombre : "Sin grupo"}
+            {grupo ? grupo.nombre : "Sin lista"}
             <select
               className="absolute inset-0 cursor-pointer opacity-0"
               value={grupoId}
               onChange={(e) => setGrupoId(e.target.value)}
-              aria-label="Grupo"
+              aria-label="Lista"
             >
-              <option value="">Sin grupo</option>
-              {grupos.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.nombre}
-                </option>
-              ))}
+              <OpcionesListas grupos={grupos} />
             </select>
           </label>
         </div>

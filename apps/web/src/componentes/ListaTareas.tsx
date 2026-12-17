@@ -23,6 +23,7 @@ import {
   ChevronRight,
   Clock,
   Columns3,
+  FolderOpen,
   Hash,
   Lightbulb,
   List,
@@ -48,6 +49,7 @@ import {
   useTareas,
   type MotivoSugerencia,
 } from "@/lib/datos";
+import { esGrupoDeListas, NOMBRE_TIPO } from "@/lib/listas";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
@@ -87,16 +89,10 @@ const NOMBRE_VISTA = {
   hoy: "Hoy",
   proximas: "Próximas",
   asignadas: "Asignadas a mí",
-  bandeja: "Sin grupo",
+  bandeja: "Sin lista",
   todas: "Todas",
 } as const;
 
-const NOMBRE_TIPO_GRUPO = {
-  espacio: "Espacio",
-  proyecto: "Proyecto",
-  lista: "Lista",
-  seccion: "Sección",
-} as const;
 
 interface Seccion {
   id: string;
@@ -106,6 +102,59 @@ interface Seccion {
 }
 
 export function ListaTareas({ ruta }: { ruta: Ruta }) {
+  const { data: grupos = [] } = useGrupos();
+  const grupo = grupos.find((g) => g.id === ruta.grupo);
+  // Un grupo de listas no tiene tareas: se muestran sus listas (llega aquí desde un enlace viejo)
+  if (grupo && esGrupoDeListas(grupo)) return <VistaGrupoDeListas grupo={grupo} grupos={grupos} />;
+  return <ListaDeTareas ruta={ruta} />;
+}
+
+function VistaGrupoDeListas({ grupo, grupos }: { grupo: Grupo; grupos: Grupo[] }) {
+  const listas = grupos
+    .filter((g) => g.padre_id === grupo.id && !g.archivado)
+    .sort((a, b) => a.posicion - b.posicion);
+  return (
+    <div className="mx-auto max-w-3xl">
+      <div className="px-5 pt-2.5 pb-[18px]">
+        <div className="etiqueta-seccion !text-xs">Grupo</div>
+        <h1 className="titulo-display mt-1.5 line-clamp-2 text-[40px] leading-[1.05] break-words">
+          {grupo.nombre}
+        </h1>
+      </div>
+      {listas.length === 0 ? (
+        <div className="mx-4 flex flex-col items-center gap-2 rounded-[14px] border border-dashed border-line-2 px-6 py-10 text-center">
+          <FolderOpen size={24} strokeWidth={1.8} className="text-muted" />
+          <p className="text-[15px] font-medium">Este grupo aún no tiene listas</p>
+          <p className="text-[13px] text-muted">Arrastra una lista sobre el grupo en la barra lateral, o créala con el + del grupo.</p>
+        </div>
+      ) : (
+        <div className="tarjeta mx-4 overflow-hidden">
+          {listas.map((l) => (
+            <button
+              key={l.id}
+              className="flex min-h-[52px] w-full items-center gap-3 border-b border-line px-4 text-left text-[15px] font-medium transition-colors duration-150 last:border-b-0 hover:bg-surface-2"
+              onClick={() => navegar({ grupo: l.id })}
+            >
+              {l.icono ? (
+                <span className="grid w-5 place-items-center">{l.icono}</span>
+              ) : (
+                <List
+                  size={20}
+                  strokeWidth={1.8}
+                  style={{ color: l.color === "ninguno" ? "var(--muted)" : COLOR[l.color].css }}
+                />
+              )}
+              <span className="min-w-0 flex-1 truncate">{l.nombre}</span>
+              <ChevronRight size={18} strokeWidth={1.8} className="text-muted" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ListaDeTareas({ ruta }: { ruta: Ruta }) {
   const { data: tareas = [], isLoading, error } = useTareas(ruta);
   const { data: grupos = [] } = useGrupos();
   const { data: etiquetas = [] } = useEtiquetas();
@@ -148,7 +197,7 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
     .replace(",", "")
     .replace(/^(\S+) /, "$1 · ");
   const antetitulo = grupo
-    ? NOMBRE_TIPO_GRUPO[grupo.tipo]
+    ? NOMBRE_TIPO[grupo.tipo]
     : etiqueta
       ? "Etiqueta"
       : ruta.vista === "hoy"
@@ -293,8 +342,8 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
             <button
               type="button"
               className="boton-icono border border-line"
-              aria-label={`Editar grupo ${grupo.nombre}`}
-              title="Editar, archivar o eliminar el grupo"
+              aria-label={`Editar lista ${grupo.nombre}`}
+              title="Editar, compartir, archivar o borrar la lista"
               onClick={() => setEditarGrupo(true)}
             >
               <Pencil size={18} strokeWidth={1.8} />
@@ -355,7 +404,7 @@ export function ListaTareas({ ruta }: { ruta: Ruta }) {
           titulo={completadas.length ? "Todo hecho por aquí" : "Nada pendiente"}
           texto={
             ruta.vista === "hoy"
-              ? "Escribe arriba para añadir una tarea, o toca el sol en cualquier tarea de tus grupos para traerla a Hoy."
+              ? "Escribe arriba para añadir una tarea, o toca el sol en cualquier tarea de tus listas para traerla a Hoy."
               : "Escribe arriba para añadir una tarea, o pídesela al asistente."
           }
         />

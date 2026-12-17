@@ -19,18 +19,24 @@ import {
   CalendarDays,
   ChevronDown,
   ChevronRight,
+  Folder,
+  FolderOpen,
+  FolderPlus,
   Hash,
   Inbox,
+  List,
   ListChecks,
   MoreHorizontal,
   Plus,
   SlidersHorizontal,
   Sun,
   UserCheck,
+  Users,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { COLOR } from "@/lib/colores";
 import { claves, useAccion, useEtiquetas, useGrupos, usePerfil } from "@/lib/datos";
+import { esGrupoDeListas } from "@/lib/listas";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { useSesion } from "@/lib/sesion";
 import { DialogoGrupo } from "./DialogoGrupo";
@@ -42,7 +48,7 @@ const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
   { id: "hoy", nombre: "Hoy", Icono: Sun },
   { id: "proximas", nombre: "Próximas", Icono: CalendarDays },
   { id: "asignadas", nombre: "Asignadas a mí", Icono: UserCheck },
-  { id: "bandeja", nombre: "Sin grupo", Icono: Inbox },
+  { id: "bandeja", nombre: "Sin lista", Icono: Inbox },
   { id: "todas", nombre: "Todas las pendientes", Icono: ListChecks },
 ];
 
@@ -51,18 +57,22 @@ const fila =
 const filaOff = "text-text-2 hover:bg-surface-2";
 const filaOn = "bg-surface-2 text-text";
 
+type Edicion = { grupo: Grupo } | { nuevo: "lista" | "espacio"; padreId: string | null };
+
 export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
   const { sesion } = useSesion();
   const { data: perfil } = usePerfil();
   const correo = sesion?.user.email ?? "";
+  const uid = sesion?.user.id;
   const nombre = perfil?.nombre || correo.split("@")[0];
   const ruta = useRuta();
   const { data: grupos = [] } = useGrupos();
   const { data: etiquetas = [] } = useEtiquetas();
-  const arbol = useMemo(() => armarArbol(grupos), [grupos]);
-  const [abiertos, setAbiertos] = useState<Record<string, boolean>>({});
-  const [editando, setEditando] = useState<Grupo | "nuevo" | null>(null);
-  const [padreNuevo, setPadreNuevo] = useState<string | null>(null);
+  // Las secciones son columnas del tablero de una lista: no salen en la barra
+  const visibles = useMemo(() => grupos.filter((g) => g.tipo !== "seccion"), [grupos]);
+  const arbol = useMemo(() => armarArbol(visibles), [visibles]);
+  const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
+  const [editando, setEditando] = useState<Edicion | null>(null);
   const [destino, setDestino] = useState<{ id: string; zona: Zona } | null>(null);
   const accion = useAccion();
   const qc = useQueryClient();
@@ -72,52 +82,66 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
 
+  /** Dónde caería lo que se arrastra. Una lista sobre un grupo entra; un grupo solo se reordena en la raíz. */
   function zonaDe(e: DragMoveEvent | DragEndEvent): { id: string; zona: Zona } | null {
     if (!e.over || e.over.id === e.active.id) return null;
+    const movido = visibles.find((g) => g.id === e.active.id);
+    let objetivo = visibles.find((g) => g.id === e.over!.id);
+    if (!movido || !objetivo) return null;
     const inicio = e.activatorEvent as PointerEvent | TouchEvent;
     const y0 = "touches" in inicio ? (inicio.touches[0]?.clientY ?? 0) : inicio.clientY;
     const y = y0 + e.delta.y;
     const r = e.over.rect;
     const rel = (y - r.top) / r.height;
-    return {
-      id: String(e.over.id),
-      zona: rel < 0.25 ? "antes" : rel > 0.75 ? "despues" : "dentro",
-    };
+    if (esGrupoDeListas(movido)) {
+      // Un grupo no entra en nada: si cae sobre una lista de otro grupo, se ubica junto a ese grupo
+      if (objetivo.padre_id) objetivo = visibles.find((g) => g.id === objetivo!.padre_id) ?? objetivo;
+      if (objetivo.id === movido.id) return null;
+      return { id: objetivo.id, zona: rel < 0.5 ? "antes" : "despues" };
+    }
+    if (esGrupoDeListas(objetivo))
+      return { id: objetivo.id, zona: rel < 0.25 ? "antes" : rel > 0.75 && cerrados[objetivo.id] ? "despues" : "dentro" };
+    return { id: objetivo.id, zona: rel < 0.5 ? "antes" : "despues" };
   }
 
   async function soltar(e: DragEndEvent) {
     const d = zonaDe(e);
     setDestino(null);
     if (!d) return;
-    const movido = grupos.find((g) => g.id === e.active.id);
-    const objetivo = grupos.find((g) => g.id === d.id);
+    const movido = visibles.find((g) => g.id === e.active.id);
+    const objetivo = visibles.find((g) => g.id === d.id);
     if (!movido || !objetivo) return;
-    // No soltar un grupo dentro de sus propios descendientes (la base también lo impide)
-    let p: Grupo | undefined = objetivo;
-    while (p) {
-      if (p.id === movido.id) return;
-      p = grupos.find((g) => g.id === p!.padre_id);
-    }
     try {
       if (d.zona === "dentro") {
-        const hijos = grupos.filter((g) => g.padre_id === objetivo.id);
+        if (movido.padre_id === objetivo.id) return;
+        const hijos = visibles.filter((g) => g.padre_id === objetivo.id);
         await accion("editar_grupo", {
           id: movido.id,
           padre_id: objetivo.id,
           posicion: Math.max(-1, ...hijos.map((h) => h.posicion)) + 1,
         });
-        setAbiertos((a) => ({ ...a, [objetivo.id]: true }));
+        setCerrados((a) => ({ ...a, [objetivo.id]: false }));
       } else {
-        const hermanos = grupos
-          .filter((g) => g.padre_id === objetivo.padre_id && g.id !== movido.id)
+        // Si el padre del objetivo no es visible para mí (lista compartida), se ordena en la raíz
+        const padre = visibles.some((g) => g.id === objetivo.padre_id) ? objetivo.padre_id : null;
+        const hermanos = visibles
+          .filter(
+            (g) =>
+              (visibles.some((p) => p.id === g.padre_id) ? g.padre_id : null) === padre &&
+              g.id !== movido.id,
+          )
           .sort((a, b) => a.posicion - b.posicion);
         const i = hermanos.findIndex((g) => g.id === objetivo.id) + (d.zona === "despues" ? 1 : 0);
         hermanos.splice(i, 0, movido);
         await Promise.all(
           hermanos.map((g, pos) =>
             g.id === movido.id
-              ? accion("editar_grupo", { id: g.id, padre_id: objetivo.padre_id, posicion: pos })
-              : g.posicion !== pos
+              ? accion("editar_grupo", {
+                  id: g.id,
+                  posicion: pos,
+                  ...(movido.padre_id !== padre ? { padre_id: padre } : {}),
+                })
+              : g.posicion !== pos && g.dueno_id === uid
                 ? accion("editar_grupo", { id: g.id, posicion: pos })
                 : null,
           ),
@@ -129,6 +153,16 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
       qc.invalidateQueries({ queryKey: claves.grupos });
     }
   }
+
+  const propsFila = {
+    cerrados,
+    alternar: (id: string) => setCerrados((a) => ({ ...a, [id]: !a[id] })),
+    activo: ruta.grupo,
+    destino,
+    uid,
+    onEditar: (g: Grupo) => setEditando({ grupo: g }),
+    onNuevaLista: (padreId: string) => setEditando({ nuevo: "lista", padreId }),
+  };
 
   return (
     <nav className="flex h-full flex-col" aria-label="Navegación">
@@ -169,21 +203,8 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
           })}
         </div>
 
-        <div className="flex items-center justify-between px-3 pt-[22px] pb-2">
-          <span className="etiqueta-seccion">Grupos</span>
-          <button
-            className="-my-2 -mr-2 grid h-11 w-11 place-items-center"
-            aria-label="Nuevo grupo"
-            onClick={() => {
-              setPadreNuevo(null);
-              setEditando("nuevo");
-            }}
-          >
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-2 text-text-2">
-              <Plus size={14} strokeWidth={2} />
-            </span>
-          </button>
-        </div>
+        <div className="mx-3 mt-4 mb-2 border-t border-line" />
+        <div className="etiqueta-seccion px-3 pt-2 pb-2">Listas</div>
         <DndContext
           sensors={sensores}
           collisionDetection={pointerWithin}
@@ -191,33 +212,36 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
           onDragEnd={soltar}
           onDragCancel={() => setDestino(null)}
         >
-          {arbol.map((n) => (
-            <FilaGrupo
-              key={n.id}
-              nodo={n}
-              nivel={0}
-              abiertos={abiertos}
-              alternar={(id) => setAbiertos((a) => ({ ...a, [id]: !(a[id] ?? true) }))}
-              activo={ruta.grupo}
-              destino={destino}
-              onEditar={setEditando}
-              onNuevoHijo={(id) => {
-                setPadreNuevo(id);
-                setEditando("nuevo");
-              }}
-            />
-          ))}
+          {arbol.map((n) =>
+            esGrupoDeListas(n) ? (
+              <FilaGrupoDeListas key={n.id} nodo={n} {...propsFila} />
+            ) : (
+              <FilaLista key={n.id} lista={n} nivel={0} {...propsFila} />
+            ),
+          )}
         </DndContext>
-        <button
-          className={`${fila} mt-1.5 border border-dashed border-line-2 text-muted hover:text-text-2`}
-          onClick={() => {
-            setPadreNuevo(null);
-            setEditando("nuevo");
-          }}
-        >
-          <Plus size={16} strokeWidth={2} />
-          Nuevo grupo
-        </button>
+        {arbol.length === 0 && (
+          <p className="px-3 pt-1 pb-2 text-[13px] leading-snug text-muted">
+            Crea una lista para juntar tareas, y un grupo para juntar listas.
+          </p>
+        )}
+        <div className="mt-1.5 flex gap-1.5">
+          <button
+            className={`${fila} flex-1 border border-dashed border-line-2 text-muted hover:text-text-2`}
+            onClick={() => setEditando({ nuevo: "lista", padreId: null })}
+          >
+            <Plus size={16} strokeWidth={2} />
+            Nueva lista
+          </button>
+          <button
+            className="grid min-h-11 w-11 shrink-0 place-items-center rounded-xl border border-dashed border-line-2 text-muted transition duration-150 hover:text-text-2"
+            aria-label="Nuevo grupo de listas"
+            title="Nuevo grupo de listas"
+            onClick={() => setEditando({ nuevo: "espacio", padreId: null })}
+          >
+            <FolderPlus size={18} strokeWidth={1.8} />
+          </button>
+        </div>
         <GruposArchivados />
 
         {etiquetas.length > 0 && (
@@ -256,8 +280,9 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
       </div>
       {editando && (
         <DialogoGrupo
-          grupo={editando === "nuevo" ? null : editando}
-          padreId={padreNuevo}
+          grupo={"grupo" in editando ? editando.grupo : null}
+          tipo={"nuevo" in editando ? editando.nuevo : undefined}
+          padreId={"nuevo" in editando ? editando.padreId : null}
           onCerrar={() => setEditando(null)}
         />
       )}
@@ -265,24 +290,88 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
   );
 }
 
-function FilaGrupo(props: {
-  nodo: NodoGrupo;
-  nivel: number;
-  abiertos: Record<string, boolean>;
+interface PropsFila {
+  cerrados: Record<string, boolean>;
   alternar: (id: string) => void;
   activo: string | null;
   destino: { id: string; zona: Zona } | null;
+  uid: string | undefined;
   onEditar: (g: Grupo) => void;
-  onNuevoHijo: (id: string) => void;
-}) {
-  const { nodo, nivel, abiertos, activo, destino } = props;
-  const arrastre = useDraggable({ id: nodo.id });
+  onNuevaLista: (padreId: string) => void;
+}
+
+function Marcas({ marca }: { marca: Zona | null }) {
+  return (
+    <>
+      {marca === "antes" && <div className="absolute inset-x-2 -top-px h-0.5 bg-accent" />}
+      {marca === "despues" && <div className="absolute inset-x-2 -bottom-px h-0.5 bg-accent" />}
+    </>
+  );
+}
+
+const botonFila =
+  "grid h-11 w-9 shrink-0 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100";
+
+/** Una lista: se abre al tocarla y se arrastra para ordenarla o meterla en un grupo. */
+function FilaLista(props: PropsFila & { lista: NodoGrupo; nivel: number }) {
+  const { lista, nivel, activo, destino, uid } = props;
+  // Solo se arrastran mis listas: moverlas cambia el lugar para todos los que la comparten
+  const arrastre = useDraggable({ id: lista.id, disabled: lista.dueno_id !== uid });
+  const soltar = useDroppable({ id: lista.id });
+  const marca = destino?.id === lista.id ? destino.zona : null;
+  const activa = activo === lista.id;
+  const compartida = lista.dueno_id !== uid;
+  return (
+    <div
+      ref={(el) => {
+        arrastre.setNodeRef(el);
+        soltar.setNodeRef(el);
+      }}
+      className={`group relative flex min-h-11 items-center rounded-xl text-[15px] font-medium transition duration-150 ${
+        activa ? "bg-surface-2 text-text" : "text-text-2 hover:bg-surface-2"
+      } ${arrastre.isDragging ? "opacity-40" : ""}`}
+      style={{ paddingLeft: nivel * 18 }}
+    >
+      <Marcas marca={marca} />
+      <button
+        className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-3 pl-3 text-left"
+        {...arrastre.listeners}
+        {...arrastre.attributes}
+        onClick={() => navegar({ grupo: lista.id })}
+        aria-current={activa ? "page" : undefined}
+      >
+        {lista.icono ? (
+          <span className="grid w-5 shrink-0 place-items-center">{lista.icono}</span>
+        ) : (
+          <List
+            size={20}
+            strokeWidth={1.8}
+            className="shrink-0"
+            style={{ color: lista.color === "ninguno" ? "var(--muted)" : COLOR[lista.color].css }}
+          />
+        )}
+        <span className="truncate">{lista.nombre}</span>
+        {compartida && (
+          <Users size={14} strokeWidth={2} className="shrink-0 text-muted" aria-label="Compartida contigo" />
+        )}
+      </button>
+      <button className={botonFila} aria-label={`Editar ${lista.nombre}`} onClick={() => props.onEditar(lista)}>
+        <MoreHorizontal size={18} strokeWidth={1.8} />
+      </button>
+    </div>
+  );
+}
+
+/** Un grupo de listas: se pliega al tocarlo y recibe listas que se le sueltan encima. */
+function FilaGrupoDeListas(props: PropsFila & { nodo: NodoGrupo }) {
+  const { nodo, cerrados, destino, uid } = props;
+  const arrastre = useDraggable({ id: nodo.id, disabled: nodo.dueno_id !== uid });
   const soltar = useDroppable({ id: nodo.id });
-  const abierto = abiertos[nodo.id] ?? true;
+  const abierto = !cerrados[nodo.id];
   const marca = destino?.id === nodo.id ? destino.zona : null;
   const { hijos, ...grupo } = nodo;
-
-  const activa = activo === nodo.id;
+  const listas = hijos.filter((h) => !esGrupoDeListas(h));
+  const Carpeta = abierto ? FolderOpen : Folder;
   return (
     <div className={arrastre.isDragging ? "opacity-40" : ""}>
       <div
@@ -290,68 +379,58 @@ function FilaGrupo(props: {
           arrastre.setNodeRef(el);
           soltar.setNodeRef(el);
         }}
-        className={`group relative flex min-h-11 items-center rounded-xl text-[15px] font-medium transition duration-150 ${
-          activa ? "bg-surface-2 text-text" : "text-text-2 hover:bg-surface-2"
-        } ${marca === "dentro" ? "ring-2 ring-accent" : ""}`}
-        style={{ paddingLeft: nivel * 16 }}
+        className={`group relative flex min-h-11 items-center rounded-xl text-[15px] font-medium text-text-2 transition duration-150 hover:bg-surface-2 ${
+          marca === "dentro" ? "ring-2 ring-accent" : ""
+        }`}
       >
-        {marca === "antes" && <div className="absolute inset-x-2 -top-px h-0.5 bg-accent" />}
-        {marca === "despues" && <div className="absolute inset-x-2 -bottom-px h-0.5 bg-accent" />}
+        <Marcas marca={marca} />
         <button
-          className={`grid h-11 w-7 shrink-0 place-items-center text-muted ${hijos.length ? "" : "pointer-events-none"}`}
-          onClick={() => props.alternar(nodo.id)}
-          aria-label={hijos.length ? (abierto ? "Contraer" : "Expandir") : undefined}
-          tabIndex={hijos.length ? 0 : -1}
-        >
-          {hijos.length > 0 ? (
-            abierto ? (
-              <ChevronDown size={14} strokeWidth={2} />
-            ) : (
-              <ChevronRight size={14} strokeWidth={2} />
-            )
-          ) : (
-            <span
-              className="h-2.5 w-2.5 rounded-[3px]"
-              style={{
-                background: nodo.color === "ninguno" ? "var(--muted)" : COLOR[nodo.color].css,
-              }}
-            />
-          )}
-        </button>
-        <button
-          className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-2 pl-1.5 text-left"
+          className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-3 pl-3 text-left"
           {...arrastre.listeners}
           {...arrastre.attributes}
-          onClick={() => navegar({ grupo: nodo.id })}
-          aria-current={activa ? "page" : undefined}
+          onClick={() => props.alternar(nodo.id)}
+          aria-expanded={abierto}
         >
-          {hijos.length > 0 && (
-            <span
-              className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-              style={{
-                background: nodo.color === "ninguno" ? "var(--muted)" : COLOR[nodo.color].css,
-              }}
-            />
-          )}
-          {nodo.icono && <span>{nodo.icono}</span>}
+          <Carpeta size={20} strokeWidth={1.8} className="shrink-0 text-muted" />
           <span className="truncate">{nodo.nombre}</span>
+          {!abierto && listas.length > 0 && (
+            <span className="rounded-md bg-surface-2 px-[7px] py-0.5 text-xs text-muted tabular-nums">
+              {listas.length}
+            </span>
+          )}
+          <ChevronDown
+            size={16}
+            strokeWidth={2}
+            className={`ml-auto shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${abierto ? "" : "-rotate-90"}`}
+          />
         </button>
         <button
-          className="grid h-11 w-9 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
-          aria-label={`Nuevo subgrupo en ${nodo.nombre}`}
-          onClick={() => props.onNuevoHijo(nodo.id)}
+          className={botonFila}
+          aria-label={`Nueva lista en ${nodo.nombre}`}
+          title="Nueva lista en este grupo"
+          onClick={() => props.onNuevaLista(nodo.id)}
         >
           <Plus size={16} strokeWidth={1.8} />
         </button>
-        <button
-          className="grid h-11 w-9 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
-          aria-label={`Editar ${nodo.nombre}`}
-          onClick={() => props.onEditar(grupo)}
-        >
+        <button className={botonFila} aria-label={`Editar grupo ${nodo.nombre}`} onClick={() => props.onEditar(grupo)}>
           <MoreHorizontal size={18} strokeWidth={1.8} />
         </button>
       </div>
-      {abierto && hijos.map((h) => <FilaGrupo key={h.id} {...props} nodo={h} nivel={nivel + 1} />)}
+      {abierto && (
+        <div className="relative">
+          {listas.length > 0 && (
+            <div className="pointer-events-none absolute top-1 bottom-1 left-[21px] w-px bg-line" aria-hidden />
+          )}
+          {listas.map((l) => (
+            <FilaLista key={l.id} {...props} lista={l} nivel={1} />
+          ))}
+          {listas.length === 0 && (
+            <p className="py-2 pr-3 pl-[50px] text-[13px] text-muted">
+              Arrastra listas aquí o toca + para crear una.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -365,7 +444,9 @@ function GruposArchivados() {
   const { data: archivados = [], isLoading } = useQuery({
     queryKey: ["grupos", "archivados"],
     queryFn: async () =>
-      (await accion<Grupo[]>("listar_grupos", { incluir_archivados: true })).filter((g) => g.archivado),
+      (await accion<Grupo[]>("listar_grupos", { incluir_archivados: true })).filter(
+        (g) => g.archivado && g.tipo !== "seccion",
+      ),
   });
   if (isLoading || archivados.length === 0) return null;
 

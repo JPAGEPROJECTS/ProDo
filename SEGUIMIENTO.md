@@ -4,6 +4,18 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Listas y grupos como Microsoft To Do (2026-12-16)
+
+- [x] Modelo: `lista` (tiene tareas), `espacio` = grupo de listas (carpeta, solo en la raíz, sin tareas), `seccion` = columna del tablero dentro de una lista. `proyecto` queda solo por compatibilidad (se guarda como lista). Reglas por trigger en `20261217000000_listas_y_grupos.sql`, que también convierte los datos viejos (las tareas que estaban directo en un grupo pasan a una lista "General").
+- [x] Barra lateral: sección "Listas" con grupos plegables y listas; abajo "Nueva lista" + botón de carpeta "Nuevo grupo". Arrastrar una lista sobre un grupo la mete; las secciones ya no salen en la barra.
+- [x] Diálogos separados de lista (con selector de grupo) y de grupo (nombre y "Desagrupar listas"). Borrar un grupo deja sus listas sueltas (`borrar_grupo`).
+- [x] Selectores de destino de tareas: solo listas (y sus secciones), agrupadas por grupo.
+- [x] Probado con PGlite (sin Docker): conversión de datos y reglas.
+- [ ] **Aplicar `supabase/migrations/20261217000000_listas_y_grupos.sql` en el SQL Editor de producción.** Hasta entonces la base no hace cumplir las reglas y las listas anidadas viejas no se ven en la barra.
+- [ ] Correr `pnpm db:test` y `pnpm test` con Docker (pgTAP con 5 pruebas nuevas e integración de `borrar_grupo`).
+- [ ] Revisar en el celular (390×844) la barra lateral nueva y el arrastre de listas.
+- [ ] Más adelante: que cada persona ubique en sus propios grupos las listas que le comparten (hoy el grupo es del dueño de la lista).
+
 ### Mejoras pedidas el 2026-12-15 (inspiración: To Do, Keep, Notion; solo funciones)
 
 - [x] Mi día: sol en cada tarea/editor, tabla `prodo.mi_dia` (aplicada en producción), acción `poner_en_hoy`.

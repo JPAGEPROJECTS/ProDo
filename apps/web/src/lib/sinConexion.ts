@@ -472,9 +472,14 @@ function aplicarLocal(qc: QueryClient, nombre: string, a: Record<string, unknown
     case "archivar_grupo":
     case "borrar_grupo": {
       if (nombre === "archivar_grupo" && a.archivado === false) return { id: a.id };
-      // Quita el grupo y sus subgrupos de la barra lateral
-      qc.setQueryData<{ id: string; padre_id: string | null }[]>(["grupos"], (l) => {
+      // Quita el grupo y sus subgrupos de la barra lateral. Borrar un grupo de listas no borra
+      // sus listas: quedan sueltas (como hace borrar_grupo en el servidor).
+      qc.setQueryData<{ id: string; padre_id: string | null; tipo?: string }[]>(["grupos"], (l) => {
         if (!l) return l;
+        if (nombre === "borrar_grupo" && l.find((g) => g.id === a.id)?.tipo === "espacio")
+          return l
+            .filter((g) => g.id !== a.id)
+            .map((g) => (g.padre_id === a.id ? { ...g, padre_id: null, posicion: 9999 } : g));
         const fuera = new Set([a.id as string]);
         let creció = true;
         while (creció) {

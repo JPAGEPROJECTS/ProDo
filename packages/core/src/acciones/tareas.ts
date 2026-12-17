@@ -25,12 +25,12 @@ export const buscarTareas = definirAccion({
   soloLectura: true,
   entrada: z.object({
     texto: z.string().optional().describe("Texto a buscar"),
-    grupo_id: zId("el grupo").optional(),
+    grupo_id: zId("la lista (o el grupo de listas, con incluir_subgrupos)").optional(),
     incluir_subgrupos: z
       .boolean()
       .optional()
-      .describe("Con grupo_id: incluir también tareas de sus subgrupos"),
-    sin_grupo: z.boolean().optional().describe("Solo tareas sueltas (sin grupo)"),
+      .describe("Con grupo_id: incluir también las tareas de sus listas (si es un grupo) o de sus secciones"),
+    sin_grupo: z.boolean().optional().describe("Solo tareas sueltas (sin lista)"),
     etiqueta: z.string().optional().describe("Nombre o id de una etiqueta del usuario"),
     asignado_a: z.string().optional().describe('"yo", un correo o un id de usuario'),
     estado: z
@@ -156,7 +156,7 @@ export const verTarea = definirAccion({
 export const crearTarea = definirAccion({
   nombre: "crear_tarea",
   descripcion:
-    "Crea una tarea, suelta o dentro de un grupo, con bloques iniciales opcionales " +
+    "Crea una tarea, suelta o dentro de una lista (las tareas no van directo en un grupo de listas), con bloques iniciales opcionales " +
     "(por ejemplo un título, un texto y una lista de checkboxes). " +
     "Si tiene fecha límite y no das recordatorio, se recuerda 1 hora antes. " +
     "Para asignarla a alguien, esa persona debe tener acceso al grupo. " +
@@ -164,7 +164,7 @@ export const crearTarea = definirAccion({
   entrada: z.object({
     id: z.guid().optional().describe("Opcional: id propio para la tarea (normalmente se omite)"),
     titulo: z.string().min(1).describe("Título de la tarea"),
-    grupo_id: zId("el grupo donde va").optional(),
+    grupo_id: zId("la lista donde va (o una sección de la lista)").optional(),
     color: zColor.optional(),
     fecha_limite: zFecha.optional(),
     recordatorio: zFecha.optional().describe("Cuándo avisar (ISO 8601)"),
@@ -329,10 +329,10 @@ export const borrarTarea = definirAccion({
 export const moverTarea = definirAccion({
   nombre: "mover_tarea",
   descripcion:
-    "Mueve una tarea a otro grupo (grupo_id null la deja suelta) y/o cambia su posición dentro de la lista.",
+    "Mueve una tarea a otra lista (grupo_id null la deja suelta; no puede ir directo en un grupo de listas) y/o cambia su posición dentro de la lista.",
   entrada: z.object({
     id: zId("la tarea"),
-    grupo_id: zId("el grupo destino").nullable().optional(),
+    grupo_id: zId("la lista destino").nullable().optional(),
     posicion: z.number().int().optional().describe("Posición nueva (0 = arriba)"),
   }),
   async ejecutar({ id, grupo_id, posicion }, { supabase }) {
