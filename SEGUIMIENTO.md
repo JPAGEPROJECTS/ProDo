@@ -4,6 +4,16 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Exportar e importar mis datos (2026-12-17)
+
+- [x] Ajustes → "Tus datos": "Exportar mis datos" (JSON) e "Importar datos". Lógica en `packages/core/src/respaldo.ts` (no es herramienta de IA), con el JWT del usuario.
+- [x] Solo lo propio: listas y grupos del usuario, sus tareas y las de sus listas, bloques, etiquetas, Mi día, plantillas, recordatorios y preferencias. No incluye lo compartido por otros.
+- [x] Importar desde la misma cuenta conserva los ids y no duplica (solo crea lo que falta); desde otra cuenta usa ids nuevos. Etiquetas se juntan por nombre.
+- [x] En el APK el archivo se guarda con `@capacitor/filesystem` y se abre el menú de compartir (`@capacitor/share`).
+- [x] Pruebas con cliente simulado (`packages/core/test/respaldo.test.ts`).
+- [ ] Probar en producción: exportar, borrar una tarea de prueba, importar y ver que vuelve.
+- [ ] Probar en el APK (necesita `pnpm publicar` para incluir los plugins nuevos).
+
 ### Listas y grupos como Microsoft To Do (2026-12-16)
 
 - [x] Modelo: `lista` (tiene tareas), `espacio` = grupo de listas (carpeta, solo en la raíz, sin tareas), `seccion` = columna del tablero dentro de una lista. `proyecto` queda solo por compatibilidad (se guarda como lista). Reglas por trigger en `20261217000000_listas_y_grupos.sql`, que también convierte los datos viejos (las tareas que estaban directo en un grupo pasan a una lista "General").

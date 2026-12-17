@@ -32,6 +32,7 @@ import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
+import { AjustesDatos } from "./AjustesDatos";
 import { AjustesRecordatorios } from "./AjustesRecordatorios";
 import { CampoContrasena, LARGO_MINIMO, traducirError } from "./Login";
 import { SelectorFondo } from "./SelectorFondo";
@@ -417,6 +418,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         </section>
 
         <SeccionPlantillas />
+
+        <AjustesDatos uid={uid} Seccion={Seccion} Fila={Fila} />
 
         <AjustesRecordatorios perfil={perfil} guardar={guardar} />
 
