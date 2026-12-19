@@ -14,7 +14,7 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] **`#lista` al escribir una tarea**: sugiere las listas que coinciden (flechas, Enter o toque) y, si no existe, ofrece "Crear lista". Escribir `Llamar #SIGMA` y Enter también busca la lista o la crea.
 - [x] **Recordatorios**: más atajos (5, 15 y 30 min, 1 y 3 horas, esta tarde/noche, mañana, lunes, 1 hora antes, 30 min antes, a la hora límite) y repetición cada X minutos (mínimo 5) o cada X horas, también como atajos ("Cada 5 min", "Cada hora"…).
 - [x] **Nombre de usuario**: Ajustes → editar perfil (nombre y @usuario único). Compartir y asignar aceptan `@usuario`; la búsqueda de personas también busca por usuario.
-- [ ] **Aplicar `supabase/migrations/20261219000000_usuario_recomendaciones_recordatorios.sql` en el SQL Editor de producción.** Sin eso no se pueden guardar el @usuario, las recomendaciones ni los recordatorios cada X minutos/horas (lo demás funciona igual).
+- [x] Migración `20261219000000_usuario_recomendaciones_recordatorios.sql` aplicada en producción (2026-12-19, por Management API) y caché de PostgREST recargada.
 - [ ] `pnpm publicar` (APK + web) y revisar en el celular (390×844): manija de arrastre, menú de `#`, botón de calendario en la cabecera.
 - [ ] Regenerar `packages/core/src/tipos-db.ts` con `pnpm db:tipos` cuando haya Docker (se editó a mano).
 
