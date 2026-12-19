@@ -52,6 +52,7 @@ export async function actualizarPerfil(
     Pick<
       Perfil,
       | "nombre"
+      | "usuario"
       | "zona_horaria"
       | "notif_compartidos"
       | "notif_recordatorios"
@@ -73,19 +74,67 @@ export async function buscarPerfiles(supabase: ClienteSupabase, texto: string) {
     .trim()
     .toLowerCase()
     .replace(/[,()%]/g, "");
-  if (t.length < 3) return [];
-  return revisar(
-    await supabase
-      .from("perfiles")
-      .select("id, correo, nombre")
-      .or(`correo.ilike.%${t}%,nombre.ilike.%${t}%`)
-      .limit(8),
-  );
+  const u = t.replace(/^@/, "");
+  if (u.length < 2 || (t.length < 3 && !t.startsWith("@"))) return [];
+  const r = await supabase
+    .from("perfiles")
+    .select("id, correo, nombre, usuario")
+    .or(`correo.ilike.%${u}%,nombre.ilike.%${u}%,usuario.ilike.%${u}%`)
+    .limit(8);
+  // Base sin la columna usuario todavía (migración 20261219 sin aplicar)
+  if (r.error?.code === "42703") {
+    const viejos = revisar(
+      await supabase
+        .from("perfiles")
+        .select("id, correo, nombre")
+        .or(`correo.ilike.%${u}%,nombre.ilike.%${u}%`)
+        .limit(8),
+    );
+    return viejos.map((p) => ({ ...p, usuario: null as string | null }));
+  }
+  return revisar(r);
 }
 
 export async function perfilesPorId(supabase: ClienteSupabase, ids: string[]) {
   if (ids.length === 0) return [];
   return revisar(await supabase.from("perfiles").select("id, correo, nombre").in("id", ids));
+}
+
+/** ¿Está libre ese nombre de usuario? (no cuenta el propio) */
+export async function usuarioDisponible(
+  supabase: ClienteSupabase,
+  usuario: string,
+  usuarioId: string,
+) {
+  const r = revisarQuiza(
+    await supabase.from("perfiles").select("id").eq("usuario", usuario).maybeSingle(),
+  );
+  return !r || r.id === usuarioId;
+}
+
+export type Recomendacion = Tabla<"recomendaciones"> & {
+  perfiles: { nombre: string | null; usuario: string | null } | null;
+};
+
+/** Recomendaciones para la app, de todos los usuarios, las más nuevas primero. */
+export async function listarRecomendaciones(supabase: ClienteSupabase) {
+  return revisar(
+    await supabase
+      .from("recomendaciones")
+      .select("*, perfiles(nombre, usuario)")
+      .order("creado_en", { ascending: false })
+      .limit(200),
+  ) as unknown as Recomendacion[];
+}
+
+export async function crearRecomendacion(supabase: ClienteSupabase, texto: string) {
+  const t = texto.trim();
+  if (!t) throw new Error("Escribe tu recomendación.");
+  revisar(await supabase.from("recomendaciones").insert({ texto: t.slice(0, 1000) }));
+}
+
+export async function borrarRecomendacion(supabase: ClienteSupabase, id: string) {
+  revisar(await supabase.from("recomendaciones").delete().eq("id", id));
 }
 
 export async function misAsignadas(supabase: ClienteSupabase) {

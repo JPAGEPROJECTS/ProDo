@@ -11,7 +11,7 @@ export const VERSION_APP = process.env.NEXT_PUBLIC_VERSION_APP ?? "";
 
 const WEB_POR_DEFECTO = "https://prodo-one.vercel.app";
 
-function baseWeb() {
+export function baseWeb() {
   return (leerConfig()?.apiUrl || WEB_POR_DEFECTO).replace(/\/$/, "");
 }
 

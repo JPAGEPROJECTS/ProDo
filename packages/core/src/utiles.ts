@@ -10,6 +10,15 @@ const ES_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export async function resolverUsuario(supabase: ClienteSupabase, quien: string): Promise<string> {
   const valor = quien.trim();
   if (ES_UUID.test(valor)) return valor;
+  // "@usuario" o un nombre de usuario sin @ (si no parece correo)
+  if (valor.startsWith("@") || !valor.includes("@")) {
+    const usuario = valor.replace(/^@/, "").toLowerCase();
+    const perfil = revisarQuiza(
+      await supabase.from("perfiles").select("id").eq("usuario", usuario).maybeSingle(),
+    );
+    if (!perfil) throw new ErrorAccion(`No hay ningún usuario @${usuario}.`);
+    return perfil.id;
+  }
   const perfil = revisarQuiza(
     await supabase.from("perfiles").select("id").eq("correo", valor.toLowerCase()).maybeSingle(),
   );

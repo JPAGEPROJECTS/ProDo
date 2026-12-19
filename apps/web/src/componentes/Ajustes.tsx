@@ -10,6 +10,7 @@ import {
   Globe,
   KeyRound,
   LayoutTemplate,
+  Lightbulb,
   LogOut,
   Monitor,
   Moon,
@@ -33,10 +34,12 @@ import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
 import { AjustesDatos } from "./AjustesDatos";
+import { AjustesPerfil } from "./AjustesPerfil";
 import { AjustesRecordatorios } from "./AjustesRecordatorios";
 import { CampoContrasena, LARGO_MINIMO, traducirError } from "./Login";
+import { Recomendaciones } from "./Recomendaciones";
 import { SelectorFondo } from "./SelectorFondo";
-import { Avatar, CabeceraPagina, Interruptor } from "./ui";
+import { CabeceraPagina, Interruptor } from "./ui";
 
 const ZONAS = [
   "America/Panama",
@@ -262,10 +265,10 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const qc = useQueryClient();
   const accion = useAccion();
   const [estadoPush, setEstadoPush] = useState<string | null>(null);
+  const [recomendaciones, setRecomendaciones] = useState(false);
   const [tema, setTema] = useState<Tema>(() => leerTema());
   const uid = sesion!.user.id;
   const correo = sesion?.user.email ?? "";
-  const nombre = perfil?.nombre || correo.split("@")[0];
   const servidor = (() => {
     const c = leerConfig();
     try {
@@ -276,10 +279,12 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   })();
 
   useEffect(() => {
+    // Con Recomendaciones abierta, Escape cierra solo esa página
+    if (recomendaciones) return;
     const f = (e: KeyboardEvent) => e.key === "Escape" && onCerrar();
     window.addEventListener("keydown", f);
     return () => window.removeEventListener("keydown", f);
-  }, [onCerrar]);
+  }, [onCerrar, recomendaciones]);
 
   async function guardar(cambios: Partial<Perfil>) {
     qc.setQueryData<Perfil | null>(claves.perfil, (p) => (p ? { ...p, ...cambios } : p));
@@ -343,14 +348,20 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         <CabeceraPagina titulo="Ajustes" onAtras={onCerrar} />
 
         <Seccion>
-          <div className="flex min-h-[68px] items-center gap-3 px-3.5">
-            <Avatar texto={nombre || correo} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate font-semibold">{nombre}</div>
-              <div className="truncate text-[13px] text-muted">{correo}</div>
-            </div>
-          </div>
+          <AjustesPerfil uid={uid} correo={correo} perfil={perfil} />
         </Seccion>
+
+        <Seccion>
+          <Fila
+            icono={<Lightbulb size={16} strokeWidth={2} />}
+            texto="Recomendaciones"
+            onClick={() => setRecomendaciones(true)}
+          >
+            <span className="text-sm text-muted">Ideas para ProDo</span>
+            <ChevronRight size={16} strokeWidth={2} className="text-muted" />
+          </Fila>
+        </Seccion>
+        {recomendaciones && <Recomendaciones onCerrar={() => setRecomendaciones(false)} />}
 
         <CambiarContrasena />
 

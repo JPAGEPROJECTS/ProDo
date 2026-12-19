@@ -357,7 +357,7 @@ export const asignarTarea = definirAccion({
     usuario: z
       .string()
       .nullable()
-      .describe("Correo o id del usuario; null para quitar la asignación"),
+      .describe("Correo, @usuario o id del usuario; null para quitar la asignación"),
   }),
   async ejecutar({ tarea_id, usuario }, { supabase }) {
     const quien = usuario ? await resolverUsuario(supabase, usuario) : null;

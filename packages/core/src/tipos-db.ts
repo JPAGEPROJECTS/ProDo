@@ -131,14 +131,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"posponer_min": number,"recordatorio_antes": number | null,"recordatorio_pantalla_completa": boolean,"zona_horaria": string
+                    "correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"posponer_min": number,"recordatorio_antes": number | null,"recordatorio_pantalla_completa": boolean,"usuario": string | null,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"zona_horaria"?: string
+                    "correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
                   }
                   Update: {
-                    "correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"zona_horaria"?: string
+                    "correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
                   }
                   Relationships: [
                     
@@ -196,6 +196,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"recomendaciones": {
+                  Row: {
+                    "creado_en": string,"id": string,"texto": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"id"?: string,"texto": string,"usuario_id"?: string
+                  }
+                  Update: {
+                    "creado_en"?: string,"id"?: string,"texto"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "recomendaciones_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"recordatorios": {
                   Row: {

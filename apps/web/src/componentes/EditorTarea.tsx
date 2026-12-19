@@ -32,6 +32,7 @@ import {
 import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
+import { BotonCalendario } from "./BotonCalendario";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { RecordatoriosTarea } from "./RecordatoriosTarea";
 import { EditorBloques } from "./EditorBloques";
@@ -154,6 +155,7 @@ export function EditorTarea({ id }: { id: string }) {
             <Sun size={20} strokeWidth={1.8} />
           </button>
         )}
+        <BotonCalendario tarea={tarea} />
         {esDueno && (
           <button
             className="boton-icono"
@@ -370,8 +372,11 @@ export function EditorTarea({ id }: { id: string }) {
                   <div className="flex gap-2">
                     <input
                       className="campo"
-                      type="email"
-                      placeholder={asignado ? asignado.correo : "correo de alguien con acceso"}
+                      type="text"
+                      inputMode="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      placeholder={asignado ? asignado.correo : "correo o @usuario de alguien con acceso"}
                       value={correoAsignar}
                       onChange={(e) => setCorreoAsignar(e.target.value)}
                     />

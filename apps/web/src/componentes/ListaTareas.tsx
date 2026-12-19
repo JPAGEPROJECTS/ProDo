@@ -15,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import type { Grupo, TareaConEtiquetas } from "@prodo/core";
+import { diaLocal, nuevoId, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -24,6 +24,7 @@ import {
   Clock,
   Columns3,
   FolderOpen,
+  GripVertical,
   Hash,
   Lightbulb,
   List,
@@ -35,6 +36,7 @@ import {
   SunMedium,
   UserCheck,
   Users,
+  X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
@@ -49,6 +51,13 @@ import {
   useTareas,
   type MotivoSugerencia,
 } from "@/lib/datos";
+import {
+  extraerHash,
+  hashActual,
+  listaExacta,
+  listasCompatibles,
+  quitarHashActual,
+} from "@/lib/hashLista";
 import { esGrupoDeListas, NOMBRE_TIPO } from "@/lib/listas";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
@@ -161,6 +170,9 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
   const accion = useAccion();
   const qc = useQueryClient();
   const [nuevo, setNuevo] = useState("");
+  // Lista elegida con "#" (sin id = se crea al guardar la tarea)
+  const [listaHash, setListaHash] = useState<{ id?: string; nombre: string } | null>(null);
+  const [indiceSug, setIndiceSug] = useState(0);
   const [hoja, setHoja] = useState<string | null>(null);
   const [verCompletadas, setVerCompletadas] = useState(false);
   // El widget "Nueva tarea" de Android abre la hoja de tarea nueva
@@ -177,8 +189,15 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
   );
-  const ordenable = Boolean(ruta.grupo || ruta.vista === "bandeja");
-  const pendientes = tareas.filter((t) => !t.completada);
+  // Listas y "Sin lista" guardan el orden en la base (posicion); Hoy lo guarda en el equipo,
+  // porque mezcla tareas de varias listas y no debe desordenarlas.
+  const ordenHoyActivo = ruta.vista === "hoy" && !ruta.grupo && !ruta.etiqueta;
+  const ordenable = Boolean(ruta.grupo || ruta.vista === "bandeja" || ordenHoyActivo);
+  const [ordenHoy, setOrdenHoy] = useState<string[]>(() => leerOrdenHoy());
+  const pendientesSinOrden = tareas.filter((t) => !t.completada);
+  const pendientes = ordenHoyActivo
+    ? ordenarSegun(pendientesSinOrden, ordenHoy)
+    : pendientesSinOrden;
   const completadas = tareas.filter((t) => t.completada);
   const clave = claves.tareas(
     ruta.grupo ? `g:${ruta.grupo}` : ruta.etiqueta ? `e:${ruta.etiqueta}` : `v:${ruta.vista}`,
@@ -258,13 +277,66 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
     return extra;
   }
 
+  // "#" en el título: sugerencias de listas
+  const consultaHash = hashActual(nuevo);
+  const sugLista = consultaHash !== null ? listasCompatibles(grupos, consultaHash) : [];
+  const crearConHash =
+    consultaHash && !listaExacta(grupos, consultaHash) ? consultaHash : null;
+  const opcionesHash = [
+    ...sugLista.map((g) => ({ id: g.id as string | undefined, nombre: g.nombre, color: g.color })),
+    ...(crearConHash ? [{ id: undefined, nombre: crearConHash, color: "ninguno" as const }] : []),
+  ];
+  const menuHash = consultaHash !== null && opcionesHash.length > 0;
+
+  function elegirLista(o: { id?: string; nombre: string }) {
+    setListaHash({ id: o.id, nombre: o.nombre });
+    setNuevo((v) => {
+      const limpio = quitarHashActual(v);
+      return limpio ? limpio + " " : "";
+    });
+    setIndiceSug(0);
+  }
+
+  function teclaEnTitulo(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (!menuHash) return;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setIndiceSug((i) => (i + 1) % opcionesHash.length);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setIndiceSug((i) => (i - 1 + opcionesHash.length) % opcionesHash.length);
+    } else if (e.key === "Enter" || e.key === "Tab") {
+      e.preventDefault();
+      elegirLista(opcionesHash[Math.min(indiceSug, opcionesHash.length - 1)]);
+    } else if (e.key === "Escape") {
+      setNuevo((v) => quitarHashActual(v));
+    }
+  }
+
   async function crear(e: React.FormEvent) {
     e.preventDefault();
-    const t = nuevo.trim();
+    // "#Nombre" escrito y no elegido del menú: se busca la lista o se crea
+    const { titulo: t, lista } = extraerHash(nuevo.trim());
+    let destino = listaHash;
+    if (lista) {
+      const g = listaExacta(grupos, lista);
+      destino = g ? { id: g.id, nombre: g.nombre } : { nombre: lista };
+    }
     if (!t) return;
     setNuevo("");
+    setListaHash(null);
     try {
-      const creada = await accion<{ id: string }>("crear_tarea", { titulo: t, ...porDefecto() });
+      const extra = porDefecto();
+      if (destino) {
+        let id = destino.id;
+        if (!id) {
+          id = nuevoId();
+          await accion("crear_grupo", { id, nombre: destino.nombre, tipo: "lista" });
+          qc.invalidateQueries({ queryKey: claves.grupos });
+        }
+        extra.grupo_id = id;
+      }
+      const creada = await accion<{ id: string }>("crear_tarea", { titulo: t, ...extra });
       if (ruta.etiqueta)
         await accion("etiquetar_tarea", { tarea_id: creada.id, etiqueta: ruta.etiqueta });
     } catch (err) {
@@ -291,6 +363,12 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
     const de = pendientes.findIndex((t) => t.id === e.active.id);
     const a = pendientes.findIndex((t) => t.id === e.over!.id);
     const orden = arrayMove(pendientes, de, a);
+    if (ordenHoyActivo) {
+      const ids = orden.map((t) => t.id);
+      guardarOrdenHoy(ids);
+      setOrdenHoy(ids);
+      return;
+    }
     qc.setQueryData<TareaConEtiquetas[]>(clave, [...orden, ...completadas]);
     await Promise.all(
       orden.map((t, i) =>
@@ -360,9 +438,10 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
       ) : (
       <>
 
+      <div className="relative mx-4 mb-[18px]">
       <form
         onSubmit={crear}
-        className="tarjeta mx-4 mb-[18px] flex h-[50px] items-center gap-2.5 pr-1.5 pl-2 transition focus-within:border-accent-line"
+        className="tarjeta flex min-h-[50px] items-center gap-2.5 pr-1.5 pl-2 transition focus-within:border-accent-line"
       >
         <button
           type="button"
@@ -374,14 +453,40 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
             <Plus size={14} strokeWidth={2} />
           </span>
         </button>
-        <input
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
-          placeholder="Añadir tarea…"
-          value={nuevo}
-          onChange={(e) => setNuevo(e.target.value)}
-          enterKeyHint="done"
-          aria-label="Título de la nueva tarea"
-        />
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-1.5">
+          {listaHash && (
+            <span className="chip !bg-accent-soft !text-accent-text max-w-full">
+              <Hash size={13} strokeWidth={2} aria-hidden />
+              <span className="truncate">{listaHash.nombre}</span>
+              {!listaHash.id && <span className="text-[11px] font-normal opacity-80">nueva</span>}
+              <button
+                type="button"
+                className="-my-2 -mr-2 grid h-8 w-8 place-items-center"
+                aria-label={`Quitar lista ${listaHash.nombre}`}
+                onClick={() => setListaHash(null)}
+              >
+                <X size={13} strokeWidth={2} />
+              </button>
+            </span>
+          )}
+          <input
+            className="h-9 min-w-[8rem] flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
+            placeholder={listaHash ? "Título de la tarea…" : "Añadir tarea… (#lista para elegir lista)"}
+            value={nuevo}
+            onChange={(e) => {
+              setNuevo(e.target.value);
+              setIndiceSug(0);
+            }}
+            onKeyDown={teclaEnTitulo}
+            enterKeyHint="done"
+            aria-label="Título de la nueva tarea"
+            role="combobox"
+            aria-expanded={menuHash}
+            aria-controls="menu-hash-listas"
+            aria-autocomplete="list"
+            autoComplete="off"
+          />
+        </div>
         <button
           type="button"
           onClick={() => navegar({ chat: true })}
@@ -391,6 +496,42 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
           <Sparkles size={20} strokeWidth={1.8} />
         </button>
       </form>
+      {menuHash && (
+        <ul
+          id="menu-hash-listas"
+          role="listbox"
+          aria-label="Listas"
+          className="animar-aparecer absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-[14px] border border-line-2 bg-sheet p-1 shadow-lg"
+        >
+          {opcionesHash.map((o, i) => (
+            <li key={o.id ?? "nueva"} role="option" aria-selected={i === indiceSug}>
+              <button
+                type="button"
+                // Antes que el blur del input, para no perder el foco al tocar
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => elegirLista(o)}
+                className={`flex min-h-11 w-full items-center gap-2.5 rounded-[10px] px-3 text-left text-[15px] transition-colors duration-150 ${
+                  i === indiceSug ? "bg-surface-2" : "hover:bg-surface-2"
+                }`}
+              >
+                {o.id ? (
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                    style={{ background: o.color === "ninguno" ? "var(--muted)" : COLOR[o.color].css }}
+                    aria-hidden
+                  />
+                ) : (
+                  <Plus size={16} strokeWidth={2} className="shrink-0 text-accent-text" aria-hidden />
+                )}
+                <span className="min-w-0 flex-1 truncate">
+                  {o.id ? o.nombre : <>Crear lista <b className="font-semibold">“{o.nombre}”</b></>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      </div>
 
       {isLoading && <EsqueletoTareas />}
       {error && (
@@ -438,6 +579,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
                     grupos={grupos}
                     mostrarGrupo={!ruta.grupo}
                     onAlternar={() => alternar(t)}
+                    ordenable={ordenable}
                     enMiDia={miDia.ids.has(t.id)}
                     onMiDia={() => alternarMiDia(t.id, !miDia.ids.has(t.id))}
                   />
@@ -508,6 +650,7 @@ function FilaTarea({
   grupos,
   mostrarGrupo,
   onAlternar,
+  ordenable,
   enMiDia,
   onMiDia,
 }: {
@@ -515,6 +658,8 @@ function FilaTarea({
   grupos: Grupo[];
   mostrarGrupo: boolean;
   onAlternar: () => void;
+  /** Muestra la manija para arrastrar y cambiar el orden. */
+  ordenable?: boolean;
   /** Solo en pendientes: botón de sol para "Mi día". */
   enMiDia?: boolean;
   onMiDia?: () => void;
@@ -549,6 +694,19 @@ function FilaTarea({
         style={{ background: "var(--tc)" }}
         aria-hidden
       />
+      {ordenable && !tarea.completada && (
+        <button
+          type="button"
+          ref={s.setActivatorNodeRef}
+          {...s.attributes}
+          {...s.listeners}
+          aria-label={`Mover "${tarea.titulo}"`}
+          title="Arrastra para cambiar el orden"
+          className="-my-[13px] -mr-2 -ml-3 grid w-8 shrink-0 cursor-grab touch-none place-items-center self-stretch text-muted transition-colors duration-150 hover:text-text active:cursor-grabbing"
+        >
+          <GripVertical size={16} strokeWidth={2} aria-hidden />
+        </button>
+      )}
       <div className="pt-px">
         <Casilla
           marcada={hecha}
@@ -559,8 +717,7 @@ function FilaTarea({
       <button
         className="flex min-w-0 flex-1 touch-manipulation flex-col items-start text-left"
         onClick={() => navegar({ tarea: tarea.id })}
-        {...s.attributes}
-        {...s.listeners}
+        {...(ordenable ? s.listeners : {})}
       >
         <span
           className={`w-full text-[15px] leading-[1.35] font-medium tracking-[-0.005em] ${
@@ -725,4 +882,32 @@ function Sugerencias({
       )}
     </section>
   );
+}
+
+// ---------- Orden manual de "Hoy" (en el equipo, se reinicia cada día) ----------
+
+const CLAVE_ORDEN_HOY = "prodo-orden-hoy";
+
+function leerOrdenHoy(): string[] {
+  if (typeof localStorage === "undefined") return [];
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_ORDEN_HOY) ?? "null");
+    return g?.dia === diaLocal() && Array.isArray(g.ids) ? g.ids : [];
+  } catch {
+    return [];
+  }
+}
+
+function guardarOrdenHoy(ids: string[]) {
+  localStorage.setItem(CLAVE_ORDEN_HOY, JSON.stringify({ dia: diaLocal(), ids }));
+}
+
+/** Ordena según la lista de ids; las que no están quedan al final, en su orden original. */
+function ordenarSegun<T extends { id: string }>(lista: T[], ids: string[]): T[] {
+  if (ids.length === 0) return lista;
+  const pos = new Map(ids.map((id, i) => [id, i]));
+  return lista
+    .map((t, i) => ({ t, k: pos.get(t.id) ?? ids.length + i }))
+    .sort((a, b) => a.k - b.k)
+    .map((x) => x.t);
 }

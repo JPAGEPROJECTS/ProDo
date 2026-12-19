@@ -54,6 +54,12 @@ const MAX_POR_RECORDATORIO = 20;
 export function siguienteVez(d: Date, repetir: string, cada = 1) {
   const x = new Date(d);
   switch (repetir) {
+    case "minutos":
+      x.setMinutes(x.getMinutes() + Math.max(5, cada));
+      break;
+    case "horas":
+      x.setHours(x.getHours() + cada);
+      break;
     case "diaria":
       x.setDate(x.getDate() + cada);
       break;
@@ -96,7 +102,12 @@ export function calcularAlarmas(
   for (const r of qc.getQueryData<RecordatorioConTarea[]>(claves.recordatorios()) ?? []) {
     if (r.enviado || !r.tareas || r.tareas.completada) continue;
     let d: Date | null = new Date(r.cuando);
-    for (let i = 0; d && i < MAX_POR_RECORDATORIO && d.getTime() <= limite; i++) {
+    // Los que se repiten cada pocos minutos necesitan más alarmas para cubrir unas horas
+    const maximo = r.repetir === "minutos" ? MAX_POR_RECORDATORIO * 2 : MAX_POR_RECORDATORIO;
+    // Si la primera vez ya pasó, se salta hasta la próxima sin gastar el cupo
+    for (let saltos = 0; d && r.repetir && d.getTime() <= ahora && saltos < 5000; saltos++)
+      d = siguienteVez(d, r.repetir, r.repetir_cada);
+    for (let i = 0; d && i < maximo && d.getTime() <= limite; i++) {
       if (d.getTime() > ahora) {
         lista.push({
           id: `r:${r.id}:${d.getTime()}`,

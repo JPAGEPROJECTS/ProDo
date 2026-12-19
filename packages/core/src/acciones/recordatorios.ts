@@ -1,15 +1,23 @@
 import { z } from "zod";
 import { misRecordatorios, type Recordatorio } from "../consultas";
-import { definirAccion, ErrorAccion, revisar, REPETICIONES, zFecha, zId } from "../definicion";
+import {
+  definirAccion,
+  ErrorAccion,
+  revisar,
+  REPETICIONES_RECORDATORIO,
+  zFecha,
+  zId,
+} from "../definicion";
 
 const zRepetirRecordatorio = z
-  .enum(REPETICIONES)
+  .enum(REPETICIONES_RECORDATORIO)
   .nullable()
   .describe(
-    "Repetir el recordatorio: diaria, laborables (lunes a viernes), semanal, mensual o anual; " +
+    "Repetir el recordatorio: minutos (cada X minutos), horas (cada X horas), diaria, laborables " +
+      "(lunes a viernes), semanal, mensual o anual; " +
       "null = suena una sola vez. Deja de sonar cuando la tarea se completa.",
   );
-const zCada = z.number().int().min(1).max(365).describe("Cada cuántos días/semanas/meses/años (por defecto 1)");
+const zCada = z.number().int().min(1).max(365).describe("Cada cuántos minutos/horas/días/semanas/meses/años (por defecto 1; mínimo 5 si son minutos)");
 const zPantallaCompleta = z
   .boolean()
   .describe("En el teléfono Android, mostrarlo a pantalla completa con sonido de alarma (por defecto, lo que diga el perfil)");
@@ -18,7 +26,7 @@ export const ponerRecordatorio = definirAccion({
   nombre: "poner_recordatorio",
   descripcion:
     "Agrega un recordatorio personal a una tarea (se pueden poner varios por tarea). Solo le suena al usuario. " +
-    "Puede repetirse (por ejemplo, todos los días a las 8:00) y salir a pantalla completa en el teléfono.",
+    "Puede repetirse (por ejemplo, cada 5 minutos, cada 2 horas o todos los días a las 8:00) y salir a pantalla completa en el teléfono.",
   entrada: z.object({
     id: z.uuid().optional().describe("Id propio (opcional; lo usa la app sin conexión)"),
     tarea_id: zId("la tarea"),
@@ -46,7 +54,9 @@ export const ponerRecordatorio = definirAccion({
           usuario_id: usuarioId,
           cuando: new Date(a.cuando).toISOString(),
           repetir: a.repetir ?? null,
-          repetir_cada: a.repetir_cada ?? 1,
+          // Cada X minutos: mínimo 5, para no llenar de avisos
+          repetir_cada:
+            a.repetir === "minutos" ? Math.max(5, a.repetir_cada ?? 5) : (a.repetir_cada ?? 1),
           pantalla_completa: pantalla,
         })
         .select("*")

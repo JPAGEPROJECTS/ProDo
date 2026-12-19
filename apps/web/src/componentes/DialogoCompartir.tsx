@@ -33,7 +33,7 @@ export function DialogoCompartir({
   });
   const [texto, setTexto] = useState("");
   const [sugerencias, setSugerencias] = useState<
-    { id: string; correo: string; nombre: string | null }[]
+    { id: string; correo: string; nombre: string | null; usuario: string | null }[]
   >([]);
   const [rol, setRol] = useState<"lector" | "editor">("editor");
   const [error, setError] = useState<string | null>(null);
@@ -64,14 +64,17 @@ export function DialogoCompartir({
         className="flex flex-col gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (texto.includes("@")) ejecutar("compartir", { correo: texto.trim(), rol });
+          if (texto.trim().length >= 3) ejecutar("compartir", { correo: texto.trim(), rol });
         }}
       >
         <div className="flex gap-2">
           <input
             className="campo"
-            type="email"
-            placeholder="Correo de la persona"
+            type="text"
+            inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="Correo o @usuario"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             list="sugerencias-perfiles"
@@ -85,7 +88,7 @@ export function DialogoCompartir({
             <option value="lector">Lector</option>
           </select>
         </div>
-        {sugerencias.length > 0 && texto.length >= 3 && (
+        {sugerencias.length > 0 && texto.trim().length >= 2 && (
           <ul className="tarjeta overflow-hidden">
             {sugerencias.map((p) => (
               <li key={p.id}>
@@ -94,13 +97,14 @@ export function DialogoCompartir({
                   className="min-h-11 w-full px-3 py-2 text-left text-sm transition hover:bg-surface-2"
                   onClick={() => ejecutar("compartir", { correo: p.correo, rol })}
                 >
-                  <b className="font-semibold">{p.nombre ?? p.correo}</b> <span className="text-muted">{p.correo}</span>
+                  <b className="font-semibold">{p.nombre ?? p.correo}</b>{" "}
+                  <span className="text-muted">{p.usuario ? `@${p.usuario} · ` : ""}{p.correo}</span>
                 </button>
               </li>
             ))}
           </ul>
         )}
-        <button className="boton-primario" disabled={!texto.includes("@")}>
+        <button className="boton-primario" disabled={texto.trim().length < 3}>
           Compartir
         </button>
         <p className="text-xs text-muted">

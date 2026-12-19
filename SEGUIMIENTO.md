@@ -4,6 +4,20 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Mejoras pedidas el 2026-12-19
+
+- [x] **Añadir al calendario**: botón con icono de calendario en la cabecera del editor de tareas. Abre Google Calendar o genera un `.ics` (Apple, Outlook, Samsung…; en el APK abre Compartir). El evento dura 30 min y termina a la hora límite; sin fecha, hoy todo el día (`lib/calendario.ts`, `BotonCalendario.tsx`).
+- [x] **Recomendaciones**: Ajustes → Recomendaciones. Cualquiera escribe ideas para la app, todos las ven y cada uno borra las suyas (tabla `prodo.recomendaciones`).
+- [x] **Más contraste en las casillas**: borde de 2 px con los tokens `--casilla-borde` / `--casilla-fondo`.
+- [x] **Fondo menos opaco**: el velo sobre la imagen de fondo pasó de 74 % → 46 % a 52 % → 22 %.
+- [x] **Cambiar el orden de las tareas**: manija para arrastrar en cada fila (en listas, Sin lista y Hoy). En Hoy el orden se guarda en el equipo y se reinicia cada día, porque Hoy mezcla tareas de varias listas.
+- [x] **`#lista` al escribir una tarea**: sugiere las listas que coinciden (flechas, Enter o toque) y, si no existe, ofrece "Crear lista". Escribir `Llamar #SIGMA` y Enter también busca la lista o la crea.
+- [x] **Recordatorios**: más atajos (5, 15 y 30 min, 1 y 3 horas, esta tarde/noche, mañana, lunes, 1 hora antes, 30 min antes, a la hora límite) y repetición cada X minutos (mínimo 5) o cada X horas, también como atajos ("Cada 5 min", "Cada hora"…).
+- [x] **Nombre de usuario**: Ajustes → editar perfil (nombre y @usuario único). Compartir y asignar aceptan `@usuario`; la búsqueda de personas también busca por usuario.
+- [ ] **Aplicar `supabase/migrations/20261219000000_usuario_recomendaciones_recordatorios.sql` en el SQL Editor de producción.** Sin eso no se pueden guardar el @usuario, las recomendaciones ni los recordatorios cada X minutos/horas (lo demás funciona igual).
+- [ ] `pnpm publicar` (APK + web) y revisar en el celular (390×844): manija de arrastre, menú de `#`, botón de calendario en la cabecera.
+- [ ] Regenerar `packages/core/src/tipos-db.ts` con `pnpm db:tipos` cuando haya Docker (se editó a mano).
+
 ### Exportar e importar mis datos (2026-12-17)
 
 - [x] Ajustes → "Tus datos": "Exportar mis datos" (JSON) e "Importar datos". Lógica en `packages/core/src/respaldo.ts` (no es herramienta de IA), con el JWT del usuario.

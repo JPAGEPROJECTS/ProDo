@@ -30,6 +30,9 @@
   --drawer: #fbfbf7;
   --sheet: #ffffff;
   --nav: rgba(255, 255, 255, 0.92);
+  /* Casillas sin marcar: borde con contraste suficiente sobre la tarjeta */
+  --casilla-borde: #74746c;
+  --casilla-fondo: #ffffff;
 
   /* Colores de grupo / etiqueta / tarea */
   --c-violet: #7c5ce0;
@@ -69,6 +72,8 @@
   --drawer: #101013;
   --sheet: #121215;
   --nav: rgba(26, 26, 30, 0.92);
+  --casilla-borde: #8e8e99;
+  --casilla-fondo: #0e0e11;
 
   --c-violet: #a78bfa;
   --c-sky: #5ab8ff;
@@ -206,11 +211,12 @@ textarea {
   @apply font-semibold tracking-[-0.03em];
 }
 
-/* Velo sobre la imagen de fondo: el color de la app, más denso arriba (títulos) */
+/* Velo sobre la imagen de fondo: el color de la app, más denso arriba (títulos).
+   Más liviano que antes para que la imagen se vea; las tarjetas siguen opacas. */
 @utility velo-fondo {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--bg) 74%, transparent),
-    color-mix(in srgb, var(--bg) 46%, transparent)
+    color-mix(in srgb, var(--bg) 52%, transparent),
+    color-mix(in srgb, var(--bg) 22%, transparent)
   );
 }

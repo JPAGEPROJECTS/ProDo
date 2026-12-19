@@ -24,11 +24,11 @@ function revisarDestino(a: { grupo_id?: string; tarea_id?: string }) {
 export const compartir = definirAccion({
   nombre: "compartir",
   descripcion:
-    "Comparte un grupo (con todo su contenido) o una tarea con otra persona registrada, por correo, como lector o editor. " +
+    "Comparte un grupo (con todo su contenido) o una tarea con otra persona registrada, por correo o @usuario, como lector o editor. " +
     "Solo el dueño puede compartir. Si ya estaba compartido, cambia el rol.",
   entrada: z.object({
     ...zDestino,
-    correo: z.string().describe("Correo (o id) de la persona"),
+    correo: z.string().describe("Correo, @usuario o id de la persona"),
     rol: z.enum(ROLES).optional().describe("lector o editor (por defecto editor)"),
   }),
   async ejecutar(a, { supabase }) {
@@ -61,7 +61,7 @@ export const dejarDeCompartir = definirAccion({
   requiereConfirmacion: true,
   entrada: z.object({
     ...zDestino,
-    correo: z.string().describe("Correo (o id) de la persona"),
+    correo: z.string().describe("Correo, @usuario o id de la persona"),
   }),
   async ejecutar(a, { supabase }) {
     revisarDestino(a);

@@ -1,10 +1,15 @@
 "use client";
 // Recordatorios personales de una tarea: varios, con repetición y opción de pantalla completa.
 import type { RecordatorioConTarea } from "@prodo/core";
-import { AlarmClock, Bell, Plus, X } from "lucide-react";
+import { AlarmClock, Bell, Plus, Repeat, X } from "lucide-react";
 import { useState } from "react";
 import { claves, useMutarAccion, usePerfil, useRecordatorios } from "@/lib/datos";
-import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
+import {
+  NOMBRE_REPETICION_RECORDATORIO,
+  REPETICIONES_RECORDATORIO,
+  textoRepeticion,
+  unidadRepeticion,
+} from "@/lib/repeticion";
 
 function aLocal(d: Date) {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -22,28 +27,53 @@ function textoCuando(iso: string) {
   return `${d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" })}, ${hora}`;
 }
 
-/** Atajos para agregar rápido. */
+/** Atajos para agregar rápido: una sola vez. */
 function atajos(fechaLimite: string | null) {
   const ahora = Date.now();
-  const manana9 = new Date();
+  const hoyA = (h: number) => {
+    const d = new Date();
+    d.setHours(h, 0, 0, 0);
+    return d;
+  };
+  const manana9 = hoyA(9);
   manana9.setDate(manana9.getDate() + 1);
-  manana9.setHours(9, 0, 0, 0);
+  // Próximo lunes a las 9:00 (si hoy es lunes, el de la semana que viene)
+  const lunes9 = hoyA(9);
+  lunes9.setDate(lunes9.getDate() + (((8 - lunes9.getDay()) % 7) || 7));
   const l: { texto: string; cuando: Date }[] = [
-    { texto: "En 10 min", cuando: new Date(ahora + 10 * 60_000) },
+    { texto: "En 5 min", cuando: new Date(ahora + 5 * 60_000) },
+    { texto: "En 15 min", cuando: new Date(ahora + 15 * 60_000) },
+    { texto: "En 30 min", cuando: new Date(ahora + 30 * 60_000) },
     { texto: "En 1 hora", cuando: new Date(ahora + 60 * 60_000) },
-    { texto: "Mañana 9:00", cuando: manana9 },
+    { texto: "En 3 horas", cuando: new Date(ahora + 3 * 60 * 60_000) },
   ];
+  if (hoyA(18).getTime() - ahora > 30 * 60_000) l.push({ texto: "Esta tarde 18:00", cuando: hoyA(18) });
+  else if (hoyA(21).getTime() - ahora > 30 * 60_000) l.push({ texto: "Esta noche 21:00", cuando: hoyA(21) });
+  l.push({ texto: "Mañana 9:00", cuando: manana9 });
+  l.push({ texto: "Lunes 9:00", cuando: lunes9 });
   if (fechaLimite) {
     const f = Date.parse(fechaLimite);
     for (const [texto, min] of [
       ["1 día antes", 1440],
+      ["1 hora antes", 60],
+      ["30 min antes", 30],
       ["15 min antes", 15],
+      ["A la hora límite", 0],
     ] as const) {
       if (f - min * 60_000 > ahora) l.push({ texto, cuando: new Date(f - min * 60_000) });
     }
   }
   return l;
 }
+
+/** Atajos que se repiten hasta completar la tarea (empiezan dentro de un intervalo). */
+const ATAJOS_REPETIR: { texto: string; repetir: "minutos" | "horas"; cada: number }[] = [
+  { texto: "Cada 5 min", repetir: "minutos", cada: 5 },
+  { texto: "Cada 15 min", repetir: "minutos", cada: 15 },
+  { texto: "Cada 30 min", repetir: "minutos", cada: 30 },
+  { texto: "Cada hora", repetir: "horas", cada: 1 },
+  { texto: "Cada 2 horas", repetir: "horas", cada: 2 },
+];
 
 /** Los lectores también pueden ponerse recordatorios: son personales. */
 export function RecordatoriosTarea({
@@ -91,7 +121,7 @@ export function RecordatoriosTarea({
     if (!cuando) return;
     poner(new Date(cuando), {
       repetir: repetir || null,
-      repetir_cada: cada,
+      repetir_cada: repetir === "minutos" ? Math.max(5, cada) : cada,
       pantalla_completa: pantalla,
     });
     setAbierto(false);
@@ -154,14 +184,34 @@ export function RecordatoriosTarea({
           {atajos(fechaLimite).map((a) => (
             <button
               key={a.texto}
-              className="inline-flex min-h-9 items-center rounded-lg border border-line bg-surface-2 px-3 text-sm text-text-2 transition hover:bg-surface-3"
+              className="inline-flex min-h-11 items-center rounded-lg border border-line bg-surface-2 px-3 text-sm text-text-2 tabular-nums transition hover:bg-surface-3 active:bg-surface-3"
               onClick={() => poner(a.cuando)}
             >
               {a.texto}
             </button>
           ))}
+        </div>
+      )}
+      {!abierto && (
+        <div className="flex flex-wrap gap-1.5" aria-label="Recordatorios que se repiten">
+          {ATAJOS_REPETIR.map((a) => (
+            <button
+              key={a.texto}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-sm text-text-2 tabular-nums transition hover:bg-surface-3 active:bg-surface-3"
+              title="Suena hasta que completes la tarea"
+              onClick={() =>
+                poner(
+                  new Date(Date.now() + (a.repetir === "minutos" ? a.cada : a.cada * 60) * 60_000),
+                  { repetir: a.repetir, repetir_cada: a.cada },
+                )
+              }
+            >
+              <Repeat size={14} strokeWidth={2} aria-hidden />
+              {a.texto}
+            </button>
+          ))}
           <button
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-dashed border-line-2 px-3 text-sm font-medium text-text-2 transition hover:bg-surface-2"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-line-2 px-3 text-sm font-medium text-text-2 transition hover:bg-surface-2"
             onClick={abrirFormulario}
           >
             <Plus size={16} strokeWidth={1.8} aria-hidden />
@@ -187,22 +237,26 @@ export function RecordatoriosTarea({
               <select
                 className="campo"
                 value={repetir}
-                onChange={(e) => setRepetir(e.target.value)}
+                onChange={(e) => {
+                  setRepetir(e.target.value);
+                  if (e.target.value === "minutos" && cada < 5) setCada(5);
+                }}
               >
                 <option value="">Una sola vez</option>
-                {REPETICIONES.map((r) => (
+                {REPETICIONES_RECORDATORIO.map((r) => (
                   <option key={r} value={r}>
-                    {NOMBRE_REPETICION[r]}
+                    {NOMBRE_REPETICION_RECORDATORIO[r]}
                   </option>
                 ))}
               </select>
             </label>
             {repetir && repetir !== "laborables" && (
-              <label className="grid w-24 gap-1">
-                <span className="text-xs font-medium text-muted">Cada</span>
+              <label className="grid w-28 gap-1">
+                <span className="text-xs font-medium text-muted">Cada ({unidadRepeticion(repetir)})</span>
                 <input
                   type="number"
-                  min={1}
+                  inputMode="numeric"
+                  min={repetir === "minutos" ? 5 : 1}
                   max={365}
                   className="campo tabular-nums"
                   value={cada}
@@ -236,7 +290,7 @@ export function RecordatoriosTarea({
         </div>
       )}
       <p className="text-xs text-muted">
-        Solo te suenan a ti. Los que se repiten paran al completar la tarea.
+        Solo te suenan a ti. Los que se repiten (cada 5 min, cada hora…) paran al completar la tarea.
       </p>
     </div>
   );

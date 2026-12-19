@@ -141,6 +141,9 @@ export const zFondo = z
 
 export const REPETICIONES = ["diaria", "laborables", "semanal", "mensual", "anual"] as const;
 export type Repeticion = (typeof REPETICIONES)[number];
+/** Los recordatorios personales además pueden repetirse cada X minutos u horas. */
+export const REPETICIONES_RECORDATORIO = ["minutos", "horas", ...REPETICIONES] as const;
+export type RepeticionRecordatorio = (typeof REPETICIONES_RECORDATORIO)[number];
 export const zRepetir = z
   .enum(REPETICIONES)
   .nullable()

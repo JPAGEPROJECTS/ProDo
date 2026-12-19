@@ -37,17 +37,18 @@ export function Casilla({
       className="-m-2.5 grid shrink-0 place-items-center p-2.5 disabled:cursor-default"
     >
       <span
-        className={`${caja} grid place-items-center border-[1.8px] transition duration-150 ${
-          marcada ? "text-accent-ink" : ""
+        className={`${caja} grid place-items-center border-2 transition duration-150 ${
+          marcada ? "text-accent-ink" : "bg-[var(--casilla-fondo)]"
         }`}
         style={{
+          // Borde con contraste AA sobre la tarjeta (antes era --line-2 y casi no se veía)
           borderColor: marcada
             ? "var(--tc-fill, var(--accent))"
-            : "var(--tc-line, var(--line-2))",
-          background: marcada ? "var(--tc-fill, var(--accent))" : "transparent",
+            : "var(--tc-line, var(--casilla-borde))",
+          background: marcada ? "var(--tc-fill, var(--accent))" : undefined,
         }}
       >
-        {marcada && <Check size={tam === "chica" ? 11 : 14} strokeWidth={3} />}
+        {marcada && <Check size={tam === "chica" ? 12 : 15} strokeWidth={3.2} />}
       </span>
     </button>
   );
