@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BellRing,
+  Check,
   ChevronRight,
   Cpu,
   Download,
@@ -32,6 +33,7 @@ import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
+import { ACENTOS, aplicarAcento, leerAcento, type Acento } from "@/lib/acento";
 import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
 import { AjustesDatos } from "./AjustesDatos";
 import { AjustesPerfil } from "./AjustesPerfil";
@@ -267,6 +269,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const [estadoPush, setEstadoPush] = useState<string | null>(null);
   const [recomendaciones, setRecomendaciones] = useState(false);
   const [tema, setTema] = useState<Tema>(() => leerTema());
+  const [acento, setAcento] = useState<Acento>(() => leerAcento());
   const uid = sesion!.user.id;
   const correo = sesion?.user.email ?? "";
   const servidor = (() => {
@@ -323,6 +326,11 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
     } catch (e) {
       setEstadoPush("No se pudo activar: " + (e as Error).message);
     }
+  }
+
+  function cambiarAcento(a: Acento) {
+    setAcento(a);
+    aplicarAcento(a);
   }
 
   function cambiarTema(t: Tema) {
@@ -415,6 +423,36 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
                 {texto}
               </button>
             ))}
+          </div>
+          <div className="border-t border-line px-3.5 pt-3 pb-3.5">
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="text-[15px]">Color de la app</span>
+              <span className="text-sm text-muted">{ACENTOS.find((a) => a.id === acento)?.nombre}</span>
+            </div>
+            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Color de la app">
+              {ACENTOS.map((a) => (
+                <button
+                  key={a.id}
+                  role="radio"
+                  aria-checked={acento === a.id}
+                  aria-label={a.nombre}
+                  title={a.nombre}
+                  onClick={() => cambiarAcento(a.id)}
+                  className="grid h-11 w-11 place-items-center rounded-full transition duration-150 focus-visible:outline-2 focus-visible:outline-accent-text"
+                >
+                  <span
+                    className={`grid h-8 w-8 place-items-center rounded-full border transition duration-150 ${
+                      acento === a.id
+                        ? "border-transparent shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--text)]"
+                        : "border-line-2"
+                    }`}
+                    style={{ background: a.muestra }}
+                  >
+                    {acento === a.id && <Check size={16} strokeWidth={2.6} className="text-[#0b0b0d]" />}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         </Seccion>
 

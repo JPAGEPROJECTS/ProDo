@@ -6,6 +6,9 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ### Mejoras pedidas el 2026-12-19
 
+- [x] **Barra azul en tablets (APK)**: venía del `colorPrimary` por defecto de Capacitor (#3F51B5). Colores propios en `res/values(-night)/colors.xml`, barras del sistema con el fondo de la app y plugin `ProdoSistema` que las pinta según el tema elegido (`lib/tema.ts`).
+- [x] **Color de la app**: Ajustes → General → "Color de la app": lima, menta, cielo, lavanda, rosa, coral, ámbar o neutro. Cada uno con valores para claro y oscuro en `globals.css` (`[data-acento]`); se guarda en el equipo como el tema. Los widgets de Android siguen en lima.
+- [ ] Revisar en la tablet que ya no salga la barra azul.
 - [x] **Recordatorios como Samsung Reminder**: "Nuevo recordatorio" abre una hoja con Fecha, Hora, Alerta temprana (aviso extra antes), Repetir y Pantalla completa, con Cancelar | Guardar. "Repetir" tiene su pantalla: No repetir, cada N minutos (desde 1), horas, días, semanas, meses o años, lunes a viernes, y **Duración**: siempre, número de veces o hasta una fecha. Tocar un recordatorio lo edita. Migración `20261219000100_recordatorios_duracion.sql` (columnas `repetir_veces`, `repetir_hasta`, `sonado`), aplicada en producción y probada en una transacción revertida.
 - [x] **Añadir al calendario**: botón con icono de calendario en la cabecera del editor de tareas. Abre Google Calendar o genera un `.ics` (Apple, Outlook, Samsung…; en el APK abre Compartir). El evento dura 30 min y termina a la hora límite; sin fecha, hoy todo el día (`lib/calendario.ts`, `BotonCalendario.tsx`).
 - [x] **Recomendaciones**: Ajustes → Recomendaciones. Cualquiera escribe ideas para la app, todos las ven y cada uno borra las suyas (tabla `prodo.recomendaciones`).

@@ -13,6 +13,13 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Barras del sistema con el fondo de la app (antes salía el azul de Capacitor en tablets) -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+        <item name="android:windowBackground">@color/prodo_fondo</item>
+        <item name="android:navigationBarColor">@color/prodo_fondo</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
     </style>
 
 

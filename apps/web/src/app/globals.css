@@ -85,6 +85,66 @@
   --c-gray: #8a8a94;
 }
 
+/* ---------- Colores de acento (Ajustes → General). Lima es el de :root / .dark ----------
+   Cada color: relleno (--accent), tinta sobre el relleno, y texto con contraste AA
+   en claro (más oscuro) y en oscuro (el propio color). */
+[data-acento="menta"] {
+  --accent: #4fd1a5; --accent-ink: #08140f; --accent-text: #0b6e4f;
+  --accent-soft: rgba(31, 163, 122, 0.14); --accent-line: rgba(11, 110, 79, 0.35);
+}
+.dark[data-acento="menta"] {
+  --accent-ink: #08140f; --accent-text: #4fd1a5;
+  --accent-soft: rgba(79, 209, 165, 0.12); --accent-line: rgba(79, 209, 165, 0.3);
+}
+[data-acento="cielo"] {
+  --accent: #5ab8ff; --accent-ink: #06121c; --accent-text: #0a5fa3;
+  --accent-soft: rgba(31, 143, 224, 0.14); --accent-line: rgba(10, 95, 163, 0.35);
+}
+.dark[data-acento="cielo"] {
+  --accent-ink: #06121c; --accent-text: #5ab8ff;
+  --accent-soft: rgba(90, 184, 255, 0.12); --accent-line: rgba(90, 184, 255, 0.3);
+}
+[data-acento="lavanda"] {
+  --accent: #b4a2ff; --accent-ink: #120d24; --accent-text: #5537c4;
+  --accent-soft: rgba(124, 92, 224, 0.14); --accent-line: rgba(85, 55, 196, 0.35);
+}
+.dark[data-acento="lavanda"] {
+  --accent-ink: #120d24; --accent-text: #b4a2ff;
+  --accent-soft: rgba(180, 162, 255, 0.12); --accent-line: rgba(180, 162, 255, 0.3);
+}
+[data-acento="rosa"] {
+  --accent: #f472b6; --accent-ink: #1f0714; --accent-text: #a8216a;
+  --accent-soft: rgba(214, 69, 146, 0.14); --accent-line: rgba(168, 33, 106, 0.35);
+}
+.dark[data-acento="rosa"] {
+  --accent-ink: #1f0714; --accent-text: #f58cc4;
+  --accent-soft: rgba(244, 114, 182, 0.12); --accent-line: rgba(244, 114, 182, 0.3);
+}
+[data-acento="coral"] {
+  --accent: #ff7a59; --accent-ink: #1f0a04; --accent-text: #b2391a;
+  --accent-soft: rgba(224, 87, 58, 0.14); --accent-line: rgba(178, 57, 26, 0.35);
+}
+.dark[data-acento="coral"] {
+  --accent-ink: #1f0a04; --accent-text: #ff8f73;
+  --accent-soft: rgba(255, 122, 89, 0.12); --accent-line: rgba(255, 122, 89, 0.3);
+}
+[data-acento="ambar"] {
+  --accent: #f5b841; --accent-ink: #1c1303; --accent-text: #8a5800;
+  --accent-soft: rgba(209, 147, 26, 0.15); --accent-line: rgba(138, 88, 0, 0.35);
+}
+.dark[data-acento="ambar"] {
+  --accent-ink: #1c1303; --accent-text: #f5b841;
+  --accent-soft: rgba(245, 184, 65, 0.12); --accent-line: rgba(245, 184, 65, 0.3);
+}
+[data-acento="neutro"] {
+  --accent: #2a2a30; --accent-ink: #f6f6f1; --accent-text: #16161a;
+  --accent-soft: rgba(63, 63, 70, 0.1); --accent-line: rgba(63, 63, 70, 0.3);
+}
+.dark[data-acento="neutro"] {
+  --accent: #e9e6dc; --accent-ink: #0b0b0d; --accent-text: #e9e6dc;
+  --accent-soft: rgba(233, 230, 220, 0.1); --accent-line: rgba(233, 230, 220, 0.28);
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores de la app (reemplazan el azul por defecto de Capacitor, #3F51B5). Modo claro. -->
+<resources>
+    <color name="colorPrimary">#F6F6F1</color>
+    <color name="colorPrimaryDark">#F6F6F1</color>
+    <color name="colorAccent">#4D6400</color>
+    <color name="prodo_fondo">#F6F6F1</color>
+</resources>

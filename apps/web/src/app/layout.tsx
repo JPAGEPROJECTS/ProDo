@@ -23,8 +23,8 @@ export const viewport: Viewport = {
   ],
 };
 
-// Aplica el tema antes de pintar para evitar parpadeo. Por defecto: oscuro (tinta y lima).
-const temaInicial = `(function(){try{var t=localStorage.getItem('prodo-tema')||'oscuro';var d=t==='oscuro'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark')}catch(e){}})()`;
+// Aplica el tema y el color de acento antes de pintar para evitar parpadeo. Por defecto: oscuro con lima.
+const temaInicial = `(function(){try{var t=localStorage.getItem('prodo-tema')||'oscuro';var d=t==='oscuro'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');var a=localStorage.getItem('prodo-acento');if(a&&a!=='lima')document.documentElement.setAttribute('data-acento',a)}catch(e){}})()`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
