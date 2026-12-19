@@ -29,9 +29,17 @@ const UNIDAD: Record<Exclude<RepeticionRecordatorio, "laborables">, [string, str
   anual: ["año", "años"],
 };
 
-/** Unidad en plural para el campo "Cada": "minutos", "días"… */
-export function unidadRepeticion(r: string) {
-  return r in UNIDAD ? UNIDAD[r as keyof typeof UNIDAD][1] : "";
+/** Unidad para el campo "Cada": "minuto"/"minutos", "día"/"días"… */
+export function unidadRepeticion(r: string, cada = 2) {
+  return r in UNIDAD ? UNIDAD[r as keyof typeof UNIDAD][cada === 1 ? 0 : 1] : "";
+}
+
+/** "3 veces", "hasta el 24 dic" o null (siempre). */
+export function textoDuracion(veces: number | null | undefined, hasta: string | null | undefined) {
+  if (veces) return veces === 1 ? "1 vez" : `${veces} veces`;
+  if (hasta)
+    return `hasta el ${new Date(hasta).toLocaleDateString("es", { day: "numeric", month: "short" })}`;
+  return null;
 }
 
 /** "Cada día", "Cada 2 semanas", "Cada 5 minutos", "Lunes a viernes"… o null si no se repite. */

@@ -346,7 +346,7 @@ export function EditorTarea({ id }: { id: string }) {
                     Al completarla se crea sola la siguiente con la próxima fecha límite.
                   </p>
                 )}
-                <RecordatoriosTarea tareaId={id} fechaLimite={tarea.fecha_limite} />
+                <RecordatoriosTarea tareaId={id} titulo={tarea.titulo} fechaLimite={tarea.fecha_limite} />
                 <label className="grid gap-1">
                   <span className={seccion}>Lista</span>
                   <select

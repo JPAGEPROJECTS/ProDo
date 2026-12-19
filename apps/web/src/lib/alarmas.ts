@@ -55,7 +55,7 @@ export function siguienteVez(d: Date, repetir: string, cada = 1) {
   const x = new Date(d);
   switch (repetir) {
     case "minutos":
-      x.setMinutes(x.getMinutes() + Math.max(5, cada));
+      x.setMinutes(x.getMinutes() + cada);
       break;
     case "horas":
       x.setHours(x.getHours() + cada);
@@ -103,11 +103,14 @@ export function calcularAlarmas(
     if (r.enviado || !r.tareas || r.tareas.completada) continue;
     let d: Date | null = new Date(r.cuando);
     // Los que se repiten cada pocos minutos necesitan más alarmas para cubrir unas horas
-    const maximo = r.repetir === "minutos" ? MAX_POR_RECORDATORIO * 2 : MAX_POR_RECORDATORIO;
+    const maximo = r.repetir === "minutos" ? MAX_POR_RECORDATORIO * 3 : MAX_POR_RECORDATORIO;
     // Si la primera vez ya pasó, se salta hasta la próxima sin gastar el cupo
     for (let saltos = 0; d && r.repetir && d.getTime() <= ahora && saltos < 5000; saltos++)
       d = siguienteVez(d, r.repetir, r.repetir_cada);
-    for (let i = 0; d && i < maximo && d.getTime() <= limite; i++) {
+    // Duración: un número de veces (descontando las que ya sonaron) o hasta una fecha
+    const quedan = r.repetir && r.repetir_veces ? Math.max(0, r.repetir_veces - (r.sonado ?? 0)) : Infinity;
+    const hasta = r.repetir && r.repetir_hasta ? Date.parse(r.repetir_hasta) : Infinity;
+    for (let i = 0; d && i < maximo && i < quedan && d.getTime() <= limite && d.getTime() <= hasta; i++) {
       if (d.getTime() > ahora) {
         lista.push({
           id: `r:${r.id}:${d.getTime()}`,

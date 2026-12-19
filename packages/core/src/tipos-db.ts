@@ -219,14 +219,14 @@ isOneToOne: false
                   ]
                 },"recordatorios": {
                   Row: {
-                    "creado_en": string,"cuando": string,"enviado": boolean,"id": string,"pantalla_completa": boolean,"repetir": string | null,"repetir_cada": number,"tarea_id": string,"usuario_id": string
+                    "creado_en": string,"cuando": string,"enviado": boolean,"id": string,"pantalla_completa": boolean,"repetir": string | null,"repetir_cada": number,"repetir_hasta": string | null,"repetir_veces": number | null,"sonado": number,"tarea_id": string,"usuario_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "creado_en"?: string,"cuando": string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"tarea_id": string,"usuario_id"?: string
+                    "creado_en"?: string,"cuando": string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"repetir_hasta"?: string | null,"repetir_veces"?: number | null,"sonado"?: number,"tarea_id": string,"usuario_id"?: string
                   }
                   Update: {
-                    "creado_en"?: string,"cuando"?: string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"tarea_id"?: string,"usuario_id"?: string
+                    "creado_en"?: string,"cuando"?: string,"enviado"?: boolean,"id"?: string,"pantalla_completa"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"repetir_hasta"?: string | null,"repetir_veces"?: number | null,"sonado"?: number,"tarea_id"?: string,"usuario_id"?: string
                   }
                   Relationships: [
                     {
