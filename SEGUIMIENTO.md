@@ -15,7 +15,8 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] **Recordatorios**: más atajos (5, 15 y 30 min, 1 y 3 horas, esta tarde/noche, mañana, lunes, 1 hora antes, 30 min antes, a la hora límite) y repetición cada X minutos (mínimo 5) o cada X horas, también como atajos ("Cada 5 min", "Cada hora"…).
 - [x] **Nombre de usuario**: Ajustes → editar perfil (nombre y @usuario único). Compartir y asignar aceptan `@usuario`; la búsqueda de personas también busca por usuario.
 - [x] Migración `20261219000000_usuario_recomendaciones_recordatorios.sql` aplicada en producción (2026-12-19, por Management API) y caché de PostgREST recargada.
-- [ ] `pnpm publicar` (APK + web) y revisar en el celular (390×844): manija de arrastre, menú de `#`, botón de calendario en la cabecera.
+- [x] Publicado (APK + web) el 2026-12-19.
+- [ ] Revisar en el celular (390×844): manija de arrastre, menú de `#`, botón de calendario en la cabecera.
 - [ ] Regenerar `packages/core/src/tipos-db.ts` con `pnpm db:tipos` cuando haya Docker (se editó a mano).
 
 ### Exportar e importar mis datos (2026-12-17)
@@ -35,7 +36,7 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] Diálogos separados de lista (con selector de grupo) y de grupo (nombre y "Desagrupar listas"). Borrar un grupo deja sus listas sueltas (`borrar_grupo`).
 - [x] Selectores de destino de tareas: solo listas (y sus secciones), agrupadas por grupo.
 - [x] Probado con PGlite (sin Docker): conversión de datos y reglas.
-- [ ] **Aplicar `supabase/migrations/20261217000000_listas_y_grupos.sql` en el SQL Editor de producción.** Hasta entonces la base no hace cumplir las reglas y las listas anidadas viejas no se ven en la barra.
+- [x] `20261217000000_listas_y_grupos.sql` aplicada en producción el 2026-12-19 (solo convirtió 4 listas tipo proyecto a lista; triggers creados).
 - [ ] Correr `pnpm db:test` y `pnpm test` con Docker (pgTAP con 5 pruebas nuevas e integración de `borrar_grupo`).
 - [ ] Revisar en el celular (390×844) la barra lateral nueva y el arrastre de listas.
 - [ ] Más adelante: que cada persona ubique en sus propios grupos las listas que le comparten (hoy el grupo es del dueño de la lista).
