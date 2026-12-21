@@ -7,6 +7,7 @@ import {
   listarNotificaciones,
   misAsignadas,
   miPerfil,
+  tareasCompartidasConmigo,
   tareasDeMiDia,
   tareasEntre,
   type Bloque,
@@ -124,12 +125,22 @@ async function consultarTareas(
         tarea_etiquetas: [],
       })) as TareaConEtiquetas[];
     case "bandeja": {
-      const r = await accion<TareaConEtiquetas[]>("buscar_tareas", {
-        sin_grupo: true,
-        estado: "todas",
-        limite: 200,
-      });
-      return r.filter((t) => t.dueno_id === uid);
+      // Sin lista = mis tareas sin lista + las que me compartieron directamente y no están en
+      // una lista que yo vea. Incluye las completadas: si el dueño la termina, aquí sale terminada.
+      const [propias, compartidas, grupos] = await Promise.all([
+        accion<TareaConEtiquetas[]>("buscar_tareas", { sin_grupo: true, estado: "todas", limite: 200 }),
+        uid ? tareasCompartidasConmigo(sb, uid).catch(() => [] as TareaConEtiquetas[]) : [],
+        accion<Grupo[]>("listar_grupos", {}).catch(() => [] as Grupo[]),
+      ]);
+      const visibles = new Set(grupos.map((g) => g.id));
+      const mias = propias.filter((t) => t.dueno_id === uid);
+      const ids = new Set(mias.map((t) => t.id));
+      const deOtros = compartidas.filter(
+        (t) => !ids.has(t.id) && (!t.grupo_id || !visibles.has(t.grupo_id)),
+      );
+      return [...mias, ...deOtros].sort(
+        (a, b) => Number(a.completada) - Number(b.completada) || a.posicion - b.posicion,
+      );
     }
     default:
       return accion("buscar_tareas", { estado: "pendientes", limite: 200 });

@@ -31,6 +31,7 @@ import {
   Pencil,
   Plus,
   Repeat,
+  Share2,
   Sparkles,
   Sun,
   SunMedium,
@@ -61,6 +62,7 @@ import {
 import { esGrupoDeListas, NOMBRE_TIPO } from "@/lib/listas";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
+import { useSesion } from "@/lib/sesion";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { DialogoGrupo } from "./DialogoGrupo";
 import { NuevaTarea } from "./NuevaTarea";
@@ -674,8 +676,21 @@ function FilaTarea({
   const vencida = fecha && !tarea.completada && fecha < new Date();
   const deHoy = fecha && mismoDia(fecha, new Date());
   const hecha = tarea.completada;
+  const { sesion } = useSesion();
+  // Tarea de otra persona que me compartieron (sin una lista mía donde se vea)
+  const compartida = Boolean(
+    sesion &&
+      tarea.dueno_id !== sesion.user.id &&
+      !grupos.some((g) => g.id === tarea.grupo_id),
+  );
   const conMeta =
-    fecha || grupo || mias.length > 0 || tarea.asignado_a || tarea.creada_por_ia || tarea.repetir;
+    fecha ||
+    grupo ||
+    compartida ||
+    mias.length > 0 ||
+    tarea.asignado_a ||
+    tarea.creada_por_ia ||
+    tarea.repetir;
 
   return (
     <li
@@ -761,6 +776,12 @@ function FilaTarea({
               <span className="chip" title="Se repite">
                 <Repeat size={14} strokeWidth={2} />
                 {textoRepeticion(tarea.repetir, tarea.repetir_cada)}
+              </span>
+            )}
+            {compartida && (
+              <span className="chip" title="Te la compartieron: si alguien la completa, se marca para todos">
+                <Share2 size={14} strokeWidth={2} />
+                Compartida
               </span>
             )}
             {tarea.asignado_a && (

@@ -4,6 +4,12 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Tareas compartidas completadas (2026-12-21)
+
+- [x] Si el dueño completa una tarea compartida, a quien se la compartieron le desaparecía: solo la veía en "Todas las pendientes", Hoy o Próximas (que ocultan las completadas), y "Sin lista" filtraba solo las propias. El estado ya era uno solo en la base (`tareas.completada`).
+- [x] "Sin lista" ahora incluye las tareas compartidas directamente conmigo que no están en una lista que yo vea (`tareasCompartidasConmigo` en `packages/core/src/consultas.ts`), así que aparecen tachadas en "Completadas". Chip "Compartida" en la fila.
+- [ ] Revisar en el celular (390×844) con dos cuentas: compartir una tarea, completarla desde el dueño y ver que al otro le sale completada en "Sin lista".
+
 ### Mejoras pedidas el 2026-12-19
 
 - [x] **Barra azul en tablets (APK)**: venía del `colorPrimary` por defecto de Capacitor (#3F51B5). Colores propios en `res/values(-night)/colors.xml`, barras del sistema con el fondo de la app y plugin `ProdoSistema` que las pinta según el tema elegido (`lib/tema.ts`).

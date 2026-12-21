@@ -231,6 +231,23 @@ export async function tareasDeMiDia(supabase: ClienteSupabase, fecha: string) {
   return filas.map((f) => f.tareas).filter((t): t is TareaConEtiquetas => Boolean(t && !t.completada));
 }
 
+/**
+ * Tareas que otra persona compartió directamente con el usuario (pendientes y completadas).
+ * El estado "completada" es uno solo para todos: si el dueño la termina, aquí llega terminada.
+ */
+export async function tareasCompartidasConmigo(supabase: ClienteSupabase, usuarioId: string) {
+  const filas = revisar(
+    await supabase
+      .from("compartidos")
+      .select("tareas(*, tarea_etiquetas(etiqueta_id))")
+      .eq("usuario_id", usuarioId)
+      .not("tarea_id", "is", null),
+  ) as unknown as { tareas: TareaConEtiquetas | null }[];
+  return filas
+    .map((f) => f.tareas)
+    .filter((t): t is TareaConEtiquetas => Boolean(t && t.dueno_id !== usuarioId));
+}
+
 /** Ids de las tareas que el usuario puso en su "Mi día" para esa fecha. */
 export async function idsDeMiDia(supabase: ClienteSupabase, fecha: string) {
   const filas = revisar(await supabase.from("mi_dia").select("tarea_id").eq("fecha", fecha));
