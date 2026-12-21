@@ -1,11 +1,14 @@
 "use client";
 import { buscarPerfiles } from "@prodo/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { UserPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useAccion } from "@/lib/datos";
+import { nombreDe } from "@/lib/compartidas";
+import { claves, useAccion } from "@/lib/datos";
+import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { Modal } from "./Modal";
+import { AvatarPersona } from "./ui";
 
 type Destino = { grupo_id: string } | { tarea_id: string };
 interface Compartido {
@@ -26,6 +29,8 @@ export function DialogoCompartir({
 }) {
   const accion = useAccion();
   const qc = useQueryClient();
+  const { sesion } = useSesion();
+  const yo = sesion?.user;
   const clave = ["compartidos", JSON.stringify(destino)];
   const { data: lista = [] } = useQuery({
     queryKey: clave,
@@ -52,6 +57,9 @@ export function DialogoCompartir({
     try {
       await accion(nombreAccion, { ...destino, ...args });
       qc.invalidateQueries({ queryKey: clave });
+      // Avatares en las filas y la vista "Compartidas"
+      qc.invalidateQueries({ queryKey: claves.compartidos });
+      qc.invalidateQueries({ queryKey: claves.tareas("v:compartidas") });
       setTexto("");
     } catch (e) {
       setError((e as Error).message);
@@ -94,11 +102,14 @@ export function DialogoCompartir({
               <li key={p.id}>
                 <button
                   type="button"
-                  className="min-h-11 w-full px-3 py-2 text-left text-sm transition hover:bg-surface-2"
+                  className="flex min-h-11 w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition hover:bg-surface-2"
                   onClick={() => ejecutar("compartir", { correo: p.correo, rol })}
                 >
-                  <b className="font-semibold">{p.nombre ?? p.correo}</b>{" "}
-                  <span className="text-muted">{p.usuario ? `@${p.usuario} · ` : ""}{p.correo}</span>
+                  <AvatarPersona id={p.id} texto={p.nombre ?? p.correo} tam={28} />
+                  <span className="min-w-0 flex-1 truncate">
+                    <b className="font-semibold">{p.nombre ?? p.correo}</b>{" "}
+                    <span className="text-muted">{p.usuario ? `@${p.usuario} · ` : ""}{p.correo}</span>
+                  </span>
                 </button>
               </li>
             ))}
@@ -114,17 +125,34 @@ export function DialogoCompartir({
       </form>
       {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       <h3 className="etiqueta-seccion mt-5 mb-2.5">Con acceso</h3>
-      {lista.length === 0 && (
-        <p className="text-sm text-muted">Todavía no lo compartiste con nadie.</p>
-      )}
       <ul className="tarjeta flex flex-col px-3">
-        {lista.map((c) => (
-          <li key={c.id} className="flex min-h-12 items-center gap-2 border-t border-line text-sm first:border-t-0">
+        {yo && (
+          <li className="flex min-h-12 items-center gap-2.5 text-sm">
+            <AvatarPersona id={yo.id} texto={yo.email ?? "Tú"} tam={30} />
             <span className="min-w-0 flex-1 truncate">
-              {c.perfil?.nombre ?? c.perfil?.correo ?? c.usuario_id}
+              Tú <span className="text-muted">· {yo.email}</span>
+            </span>
+            <span className="etiqueta-seccion !mb-0">Dueño</span>
+          </li>
+        )}
+        {lista.map((c) => (
+          <li key={c.id} className="flex min-h-12 items-center gap-2.5 border-t border-line text-sm">
+            <AvatarPersona
+              id={c.usuario_id}
+              texto={c.perfil?.nombre ?? c.perfil?.correo ?? "?"}
+              tam={30}
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-medium">
+                {nombreDe(c.perfil ? { id: c.usuario_id, usuario: null, ...c.perfil } : null)}
+              </span>
+              {c.perfil?.nombre && (
+                <span className="block truncate text-xs text-muted">{c.perfil.correo}</span>
+              )}
             </span>
             <select
-              className="h-8 rounded-lg border border-line-2 bg-surface-2 px-2 text-xs text-text-2"
+              className="h-9 rounded-lg border border-line-2 bg-surface-2 px-2 text-[13px] text-text-2"
+              aria-label="Permiso"
               value={c.rol}
               onChange={(e) => ejecutar("compartir", { correo: c.usuario_id, rol: e.target.value })}
             >
@@ -132,7 +160,7 @@ export function DialogoCompartir({
               <option value="lector">Lector</option>
             </select>
             <button
-              className="grid h-10 w-10 place-items-center text-danger"
+              className="-mr-2 grid h-11 w-11 place-items-center rounded-[10px] text-danger transition-colors duration-150 hover:bg-surface-2"
               aria-label="Quitar acceso"
               onClick={() => {
                 if (confirm(`¿Quitarle el acceso a ${c.perfil?.correo ?? "esta persona"}?`)) {
@@ -145,6 +173,18 @@ export function DialogoCompartir({
           </li>
         ))}
       </ul>
+      {lista.length === 0 && (
+        <div className="mt-3 flex items-start gap-2.5 px-1 text-sm text-muted">
+          <UserPlus size={18} strokeWidth={1.8} className="mt-px shrink-0" aria-hidden />
+          <p>
+            Todavía no lo compartiste con nadie. Escribe un correo o @usuario arriba: verá los cambios al
+            momento y, si alguien lo completa, se marca para todos.
+          </p>
+        </div>
+      )}
+      <p className="mt-3 px-1 text-xs text-muted">
+        Editor: puede cambiar y completar. Lector: solo puede verlo.
+      </p>
     </Modal>
   );
 }

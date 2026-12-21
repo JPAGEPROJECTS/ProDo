@@ -1,6 +1,6 @@
 "use client";
 // Piezas visuales compartidas del rediseño "tinta y lima".
-import { Check, ChevronLeft } from "lucide-react";
+import { Check, ChevronLeft, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Casilla cuadrada; toma el color de la variable --tc si existe. */
@@ -162,6 +162,96 @@ export function Avatar({ texto, tam = 38 }: { texto: string; tam?: number }) {
     >
       {iniciales(texto)}
     </div>
+  );
+}
+
+// Cada persona con un color fijo (sale de su id), para reconocerla de un vistazo
+const COLORES_PERSONA = ["--c-sky", "--c-coral", "--c-mint", "--c-violet", "--c-amber", "--c-pink"];
+function colorPersona(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `var(${COLORES_PERSONA[h % COLORES_PERSONA.length]})`;
+}
+
+/**
+ * Avatar redondo de otra persona (iniciales sobre su color). Con `insignia`, lleva encima un
+ * pequeño icono de compartir: "esta tarea te la compartió esta persona".
+ */
+export function AvatarPersona({
+  id,
+  texto,
+  tam = 22,
+  insignia = false,
+  titulo,
+}: {
+  id: string;
+  texto: string;
+  tam?: number;
+  insignia?: boolean;
+  titulo?: string;
+}) {
+  const color = colorPersona(id);
+  return (
+    <span className="relative inline-flex shrink-0" title={titulo ?? texto}>
+      <span
+        className="grid place-items-center rounded-full border font-bold tracking-[0.02em]"
+        style={{
+          width: tam,
+          height: tam,
+          fontSize: Math.max(9, Math.round(tam * 0.4)),
+          color,
+          background: `color-mix(in srgb, ${color} 16%, var(--surface))`,
+          borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
+        }}
+        aria-hidden
+      >
+        {iniciales(texto)}
+      </span>
+      {insignia && (
+        <span
+          className="absolute -top-[5px] -right-[5px] grid place-items-center rounded-full border border-surface bg-text text-bg"
+          style={{ width: Math.round(tam * 0.6), height: Math.round(tam * 0.6) }}
+          aria-hidden
+        >
+          <Share2 size={Math.max(8, Math.round(tam * 0.36))} strokeWidth={2.4} />
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Varias personas encimadas (como mucho `max`, el resto como "+N"). */
+export function PilaAvatares({
+  personas,
+  tam = 22,
+  max = 3,
+}: {
+  personas: { id: string; texto: string }[];
+  tam?: number;
+  max?: number;
+}) {
+  const visibles = personas.slice(0, max);
+  const resto = personas.length - visibles.length;
+  return (
+    <span className="inline-flex items-center" title={personas.map((p) => p.texto).join(", ")}>
+      {visibles.map((p, i) => (
+        <span
+          key={p.id}
+          className="rounded-full ring-2 ring-surface"
+          style={{ marginLeft: i ? -Math.round(tam * 0.3) : 0 }}
+        >
+          <AvatarPersona id={p.id} texto={p.texto} tam={tam} titulo={p.texto} />
+        </span>
+      ))}
+      {resto > 0 && (
+        <span
+          className="grid place-items-center rounded-full border border-line-2 bg-surface-2 text-[10px] font-semibold text-text-2 tabular-nums ring-2 ring-surface"
+          style={{ width: tam, height: tam, marginLeft: -Math.round(tam * 0.3) }}
+        >
+          +{resto}
+        </span>
+      )}
+    </span>
   );
 }
 

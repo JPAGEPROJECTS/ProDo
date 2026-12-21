@@ -21,11 +21,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, ChevronDown, ChevronRight, Inbox, Plus, Repeat, Sparkles, Users } from "lucide-react";
 import { useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
-import { claves, useAccion, useGrupos, useTareas } from "@/lib/datos";
+import { nombreDe } from "@/lib/compartidas";
+import { claves, useAccion, useGrupos, useParticipacion, useTareas } from "@/lib/datos";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { formatearFecha } from "./ListaTareas";
-import { Casilla } from "./ui";
+import { AvatarPersona, Casilla, PilaAvatares } from "./ui";
 
 // ---------- Preferencia Lista / Tablero por grupo (localStorage) ----------
 
@@ -346,6 +347,9 @@ function TarjetaTablero({
   const hecha = tarea.completada;
   const vencida = fecha && !hecha && fecha < new Date();
   const deHoy = fecha && fecha.toDateString() === new Date().toDateString();
+  // La lista ya muestra con quién se comparte; aquí solo lo que se compartió por separado
+  const part = useParticipacion(tarea);
+  const directa = part && !part.porLista ? part : null;
   return (
     <div
       style={tc(tarea.color)}
@@ -411,6 +415,25 @@ function TarjetaTablero({
           </span>
         )}
       </button>
+      {directa && (
+        <span className={`shrink-0 self-center ${hecha ? "opacity-60" : ""}`}>
+          {directa.tipo === "recibida" ? (
+            <AvatarPersona
+              id={directa.dueno?.id ?? tarea.dueno_id}
+              texto={nombreDe(directa.dueno)}
+              insignia
+              tam={22}
+              titulo={`Te la compartió ${nombreDe(directa.dueno)}`}
+            />
+          ) : (
+            <PilaAvatares
+              tam={22}
+              max={2}
+              personas={directa.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
+            />
+          )}
+        </span>
+      )}
     </div>
   );
 }

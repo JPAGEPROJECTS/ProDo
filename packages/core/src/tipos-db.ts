@@ -271,14 +271,14 @@ isOneToOne: false
                   ]
                 },"tareas": {
                   Row: {
-                    "actualizado_en": string,"asignado_a": string | null,"color": Database["prodo"]['Enums']["color_app"],"completada": boolean,"creada_por_ia": boolean,"creado_en": string,"dueno_id": string,"fecha_limite": string | null,"fijada": boolean,"grupo_id": string | null,"id": string,"posicion": number,"recordatorio": string | null,"recordatorio_enviado": boolean,"repeticion_creada": boolean,"repetir": string | null,"repetir_cada": number,"titulo": string
+                    "actualizado_en": string,"asignado_a": string | null,"color": Database["prodo"]['Enums']["color_app"],"completada": boolean,"completada_en": string | null,"completada_por": string | null,"creada_por_ia": boolean,"creado_en": string,"dueno_id": string,"fecha_limite": string | null,"fijada": boolean,"grupo_id": string | null,"id": string,"posicion": number,"recordatorio": string | null,"recordatorio_enviado": boolean,"repeticion_creada": boolean,"repetir": string | null,"repetir_cada": number,"titulo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "actualizado_en"?: string,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"],"completada"?: boolean,"creada_por_ia"?: boolean,"creado_en"?: string,"dueno_id": string,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string,"posicion"?: number,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean,"repeticion_creada"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"titulo": string
+                    "actualizado_en"?: string,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"],"completada"?: boolean,"completada_en"?: string | null,"completada_por"?: string | null,"creada_por_ia"?: boolean,"creado_en"?: string,"dueno_id": string,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string,"posicion"?: number,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean,"repeticion_creada"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"titulo": string
                   }
                   Update: {
-                    "actualizado_en"?: string,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"],"completada"?: boolean,"creada_por_ia"?: boolean,"creado_en"?: string,"dueno_id"?: string,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string,"posicion"?: number,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean,"repeticion_creada"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"titulo"?: string
+                    "actualizado_en"?: string,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"],"completada"?: boolean,"completada_en"?: string | null,"completada_por"?: string | null,"creada_por_ia"?: boolean,"creado_en"?: string,"dueno_id"?: string,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string,"posicion"?: number,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean,"repeticion_creada"?: boolean,"repetir"?: string | null,"repetir_cada"?: number,"titulo"?: string
                   }
                   Relationships: [
                     {
@@ -294,7 +294,7 @@ isOneToOne: false
           Views: {
             "mis_asignadas": {
                   Row: {
-                    "actualizado_en": string,"asignado_a": string | null,"color": Database["prodo"]['Enums']["color_app"],"completada": boolean,"creada_por_ia": boolean,"creado_en": string,"dueno_id": string,"fecha_limite": string | null,"fijada": boolean,"grupo_id": string | null,"id": string,"posicion": number,"recordatorio": string | null,"recordatorio_enviado": boolean,"repeticion_creada": boolean,"repetir": string | null,"repetir_cada": number,"titulo": string
+                    "actualizado_en": string,"asignado_a": string | null,"color": Database["prodo"]['Enums']["color_app"],"completada": boolean,"completada_en": string | null,"completada_por": string | null,"creada_por_ia": boolean,"creado_en": string,"dueno_id": string,"fecha_limite": string | null,"fijada": boolean,"grupo_id": string | null,"id": string,"posicion": number,"recordatorio": string | null,"recordatorio_enviado": boolean,"repeticion_creada": boolean,"repetir": string | null,"repetir_cada": number,"titulo": string
                   }
                   ComputedFields: never
                   Insert: {

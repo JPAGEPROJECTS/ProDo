@@ -475,7 +475,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         <Seccion titulo="Avisarme cuando…">
           {(
             [
-              ["notif_compartidos", "Me compartan algo", Share2],
+              ["notif_compartidos", "Me compartan algo o completen una compartida", Share2],
               ["notif_asignaciones", "Me asignen una tarea", UserCheck],
               ["notif_recordatorios", "Llegue un recordatorio", Bell],
             ] as const

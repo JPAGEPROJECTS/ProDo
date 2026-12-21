@@ -1,7 +1,7 @@
 "use client";
 import { type Notificacion } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, Share2, SquareCheck, UserCheck } from "lucide-react";
+import { Bell, BellOff, CircleCheck, Share2, SquareCheck, UserCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { claves, useAccion, useNotificaciones } from "@/lib/datos";
 import { abrirUrlNotificacion } from "@/lib/ruta";
@@ -19,6 +19,12 @@ const TIPO: Record<string, { icono: ReactNode; fondo: string; color: string; nom
     fondo: "color-mix(in srgb, var(--c-sky) 13%, transparent)",
     color: "var(--c-sky)",
     nombre: "Asignación",
+  },
+  completada: {
+    icono: <CircleCheck size={20} strokeWidth={1.8} />,
+    fondo: "color-mix(in srgb, var(--c-mint) 13%, transparent)",
+    color: "var(--c-mint)",
+    nombre: "Completada",
   },
   compartido: {
     icono: <Share2 size={20} strokeWidth={1.8} />,

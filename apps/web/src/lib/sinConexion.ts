@@ -276,6 +276,8 @@ function entraEnLista(clave: string, t: TareaConEtiquetas, uid: string) {
       return !t.grupo_id && t.dueno_id === uid;
     case "v:asignadas":
       return t.asignado_a === uid;
+    case "v:compartidas":
+      return false; // una tarea nueva todavía no está compartida
     default:
       return true; // "todas": pendientes
   }
@@ -314,6 +316,8 @@ function aplicarLocal(qc: QueryClient, nombre: string, a: Record<string, unknown
         recordatorio: a.recordatorio ? new Date(a.recordatorio as string).toISOString() : null,
         asignado_a: null,
         completada: false,
+        completada_por: null,
+        completada_en: null,
         creada_por_ia: false,
         recordatorio_enviado: false,
         repetir: (a.repetir as string | null) ?? null,

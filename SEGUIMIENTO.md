@@ -4,6 +4,18 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Mejoras de tareas compartidas (2026-12-21)
+
+- [x] **Avatares**: en cada fila, si te la compartieron sale el avatar de la otra persona con un icono de compartir encima; si la compartiste tú, los avatares encimados (hasta 3 y "+N"). Dentro de una lista compartida se muestra una sola vez en la cabecera, y en las filas solo lo compartido por separado. También en el tablero. Componentes `AvatarPersona` / `PilaAvatares` (`ui.tsx`); color fijo por persona.
+- [x] **Una sola consulta** `mapaCompartidos()` (compartidos visibles por RLS + perfiles), clave `["compartidos-mapa"]`, precargada y refrescada por Realtime. Lógica pura en `apps/web/src/lib/compartidas.ts`.
+- [x] **Editor**: franja `BarraCompartida` ("Te la compartió X · puedes editar" / "Compartida con N personas", que abre el diálogo de compartir) y "Completada por X · hace 5 min".
+- [x] **Diálogo de compartir**: avatares, fila "Tú · Dueño", permiso por persona, estado vacío útil y explicación de editor/lector.
+- [x] **Vista "Compartidas"** en la barra lateral: lo que me compartieron y lo que compartí, con las completadas.
+- [x] **Migración `20261221000000_completada_por.sql`** (aplicada en producción el 2026-12-21, probada antes en una transacción revertida): `tareas.completada_por` y `completada_en` por trigger; notificación nueva `completada` ("X completó …") para el resto con acceso, si tienen `notif_compartidos`; las tareas que se repiten copian sus compartidos directos a la siguiente sin volver a avisar.
+- [x] "Asignada a X" con el nombre en tareas compartidas.
+- [ ] Revisar en el celular (390×844) con dos cuentas: avatares, franja del editor, vista Compartidas y la notificación de completada.
+- [ ] Regenerar `tipos-db.ts` con `pnpm db:tipos` (se agregaron a mano `completada_por` y `completada_en`).
+
 ### Tareas compartidas completadas (2026-12-21)
 
 - [x] Si el dueño completa una tarea compartida, a quien se la compartieron le desaparecía: solo la veía en "Todas las pendientes", Hoy o Próximas (que ocultan las completadas), y "Sin lista" filtraba solo las propias. El estado ya era uno solo en la base (`tareas.completada`).

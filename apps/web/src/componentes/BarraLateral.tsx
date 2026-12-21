@@ -28,6 +28,7 @@ import {
   ListChecks,
   MoreHorizontal,
   Plus,
+  Share2,
   SlidersHorizontal,
   Sun,
   UserCheck,
@@ -49,6 +50,7 @@ const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
   { id: "proximas", nombre: "Próximas", Icono: CalendarDays },
   { id: "asignadas", nombre: "Asignadas a mí", Icono: UserCheck },
   { id: "bandeja", nombre: "Sin lista", Icono: Inbox },
+  { id: "compartidas", nombre: "Compartidas", Icono: Share2 },
   { id: "todas", nombre: "Todas las pendientes", Icono: ListChecks },
 ];
 

@@ -5,22 +5,27 @@ import {
   ESQUEMA,
   idsDeMiDia,
   listarNotificaciones,
+  mapaCompartidos,
   misAsignadas,
   miPerfil,
+  tareasCompartidas,
   tareasCompartidasConmigo,
   tareasDeMiDia,
   tareasEntre,
   type Bloque,
   type Etiqueta,
   type Grupo,
+  type MapaCompartidos,
   type Notificacion,
   type Perfil,
   type Plantilla,
+  type Tarea,
   type RecordatorioConTarea,
   type TareaConEtiquetas,
 } from "@prodo/core";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { misGruposCompartidos, participacion } from "./compartidas";
 import type { Ruta } from "./ruta";
 import { useCtx, useSesion } from "./sesion";
 import { ejecutarConRespaldo } from "./sinConexion";
@@ -45,6 +50,8 @@ export const claves = {
     (tareaId ? ["recordatorios", tareaId] : ["recordatorios"]) as readonly string[],
   /** Ids de las tareas en "Mi día" para esa fecha (AAAA-MM-DD, día local del equipo). */
   miDia: (fecha: string) => ["mi_dia", fecha] as const,
+  /** Todo lo compartido que veo y los perfiles, para los avatares (compartidas.ts). */
+  compartidos: ["compartidos-mapa"] as const,
 };
 
 /**
@@ -119,6 +126,20 @@ async function consultarTareas(
       hasta.setDate(hasta.getDate() + 7);
       return tareasEntre(sb, finDeHoy(), hasta) as Promise<TareaConEtiquetas[]>;
     }
+    case "compartidas": {
+      if (!uid) return [];
+      const [mapa, grupos] = await Promise.all([
+        mapaCompartidos(sb),
+        accion<Grupo[]>("listar_grupos", {}),
+      ]);
+      const tareas = [
+        ...new Set(mapa.filas.filter((f) => f.tarea_id).map((f) => f.tarea_id as string)),
+      ];
+      return tareasCompartidas(sb, uid, {
+        tareas,
+        grupos: misGruposCompartidos(mapa, grupos, uid),
+      }) as Promise<TareaConEtiquetas[]>;
+    }
     case "asignadas":
       return (await misAsignadas(sb)).map((t) => ({
         ...t,
@@ -167,6 +188,25 @@ export function useRecordatorios(tareaId?: string) {
     queryFn: () =>
       accion<RecordatorioConTarea[]>("listar_recordatorios", tareaId ? { tarea_id: tareaId } : {}),
   });
+}
+
+/** Todo lo compartido que veo y los perfiles de las personas (para avatares). */
+export function useMapaCompartidos() {
+  const { sesion } = useSesion();
+  return useQuery<MapaCompartidos>({
+    queryKey: claves.compartidos,
+    enabled: Boolean(sesion),
+    staleTime: 60_000,
+    queryFn: () => mapaCompartidos(supabase()),
+  });
+}
+
+/** Con quién está compartida una tarea (o quién me la compartió), o null si no lo está. */
+export function useParticipacion(tarea: Pick<Tarea, "id" | "dueno_id" | "grupo_id"> | undefined) {
+  const { sesion } = useSesion();
+  const { data: mapa } = useMapaCompartidos();
+  const { data: grupos = [] } = useGrupos();
+  return tarea ? participacion(tarea, mapa, grupos, sesion?.user.id) : null;
 }
 
 /** Ids de las tareas que puse en "Mi día" hoy. */
@@ -276,7 +316,7 @@ export function useTarea(id: string | null) {
 
 // ---------- Precarga para usar la app sin conexión ----------
 
-const VISTAS = ["hoy", "proximas", "asignadas", "bandeja", "todas"] as const;
+const VISTAS = ["hoy", "proximas", "asignadas", "bandeja", "compartidas", "todas"] as const;
 let ultimaPrecarga = 0;
 
 /**
@@ -305,6 +345,7 @@ export function usePrecarga() {
           qc.prefetchQuery({ queryKey: claves.perfil, queryFn: () => miPerfil(supabase(), uid) }),
           qc.prefetchQuery({ queryKey: claves.notificaciones, queryFn: () => listarNotificaciones(supabase()) }),
           qc.prefetchQuery({ queryKey: claves.miDia(diaLocal()), queryFn: () => idsDeMiDia(supabase(), diaLocal()) }),
+          qc.prefetchQuery({ queryKey: claves.compartidos, queryFn: () => mapaCompartidos(supabase()) }),
           qc.prefetchQuery({ queryKey: claves.plantillas, queryFn: () => a<Plantilla[]>("listar_plantillas", {}) }),
           qc.prefetchQuery({
             queryKey: claves.recordatorios(),
@@ -394,6 +435,7 @@ export function useTiempoRealGeneral() {
       )
       .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "compartidos" }, () => {
         qc.invalidateQueries({ queryKey: claves.grupos });
+        qc.invalidateQueries({ queryKey: claves.compartidos });
         qc.invalidateQueries({ queryKey: ["tareas"] });
       })
       .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "tareas" }, (c) => {

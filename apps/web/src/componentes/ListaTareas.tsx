@@ -19,6 +19,7 @@ import { diaLocal, nuevoId, type Grupo, type TareaConEtiquetas } from "@prodo/co
 import { useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
+  Check,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -31,7 +32,6 @@ import {
   Pencil,
   Plus,
   Repeat,
-  Share2,
   Sparkles,
   Sun,
   SunMedium,
@@ -47,7 +47,9 @@ import {
   useAlternarMiDia,
   useEtiquetas,
   useGrupos,
+  useMapaCompartidos,
   useMiDia,
+  useParticipacion,
   useSugerenciasMiDia,
   useTareas,
   type MotivoSugerencia,
@@ -63,11 +65,12 @@ import { esGrupoDeListas, NOMBRE_TIPO } from "@/lib/listas";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, type Ruta } from "@/lib/ruta";
 import { useSesion } from "@/lib/sesion";
+import { nombreCorto, nombreDe } from "@/lib/compartidas";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { DialogoGrupo } from "./DialogoGrupo";
 import { NuevaTarea } from "./NuevaTarea";
 import { TableroGrupo, useModoTablero } from "./TableroGrupo";
-import { Anillo, Casilla, EsqueletoTareas, Vacio } from "./ui";
+import { Anillo, AvatarPersona, Casilla, EsqueletoTareas, PilaAvatares, Vacio } from "./ui";
 
 const hora = (d: Date) => d.toLocaleTimeString("es", { hour: "numeric", minute: "2-digit" });
 const mismoDia = (a: Date, b: Date) => a.toDateString() === b.toDateString();
@@ -101,6 +104,7 @@ const NOMBRE_VISTA = {
   proximas: "Próximas",
   asignadas: "Asignadas a mí",
   bandeja: "Sin lista",
+  compartidas: "Compartidas",
   todas: "Todas",
 } as const;
 
@@ -206,6 +210,10 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
   );
   const grupo = grupos.find((g) => g.id === ruta.grupo);
   const etiqueta = etiquetas.find((e) => e.id === ruta.etiqueta);
+  // Lista compartida: quién me la compartió o con quién la comparto (una vez, en la cabecera)
+  const partLista = useParticipacion(
+    grupo ? { id: "", dueno_id: grupo.dueno_id, grupo_id: grupo.id } : undefined,
+  );
 
   // Encabezado
   const titulo = grupo
@@ -225,7 +233,9 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
         ? fecha
         : `${pendientes.length} pendientes`;
   // El anillo solo se muestra donde la lista incluye las completadas
-  const conAnillo = Boolean(ruta.grupo || ruta.etiqueta || ruta.vista === "bandeja");
+  const conAnillo = Boolean(
+    ruta.grupo || ruta.etiqueta || ruta.vista === "bandeja" || ruta.vista === "compartidas",
+  );
 
   // Secciones según la vista
   let secciones: Seccion[];
@@ -389,6 +399,33 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
         <div className="min-w-[min(100%,14rem)] flex-1">
           <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
           <h1 className="titulo-display mt-1.5 line-clamp-2 text-[40px] leading-[1.05] break-words">{titulo}</h1>
+          {partLista && (
+            <p className="mt-2.5 flex items-center gap-2 text-[13px] text-text-2">
+              {partLista.tipo === "recibida" ? (
+                <>
+                  <AvatarPersona
+                    id={partLista.dueno?.id ?? grupo!.dueno_id}
+                    texto={nombreDe(partLista.dueno)}
+                    insignia
+                    tam={22}
+                  />
+                  Te la compartió {nombreDe(partLista.dueno)}
+                  {partLista.rol === "lector" && <span className="text-muted">· solo lectura</span>}
+                </>
+              ) : (
+                <>
+                  <PilaAvatares
+                    tam={22}
+                    personas={partLista.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
+                  />
+                  Compartida con{" "}
+                  {partLista.personas.length === 1
+                    ? nombreDe(partLista.personas[0])
+                    : `${partLista.personas.length} personas`}
+                </>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {conAnillo && tareas.length > 0 && (
@@ -677,16 +714,25 @@ function FilaTarea({
   const deHoy = fecha && mismoDia(fecha, new Date());
   const hecha = tarea.completada;
   const { sesion } = useSesion();
-  // Tarea de otra persona que me compartieron (sin una lista mía donde se vea)
-  const compartida = Boolean(
-    sesion &&
-      tarea.dueno_id !== sesion.user.id &&
-      !grupos.some((g) => g.id === tarea.grupo_id),
-  );
+  const uid = sesion?.user.id;
+  const part = useParticipacion(tarea);
+  const { data: mapa } = useMapaCompartidos();
+  const persona = (id: string | null) => mapa?.personas.find((p) => p.id === id) ?? null;
+  // En una tarea compartida ya hecha: quién la completó
+  const completadaPor =
+    hecha && part && tarea.completada_por
+      ? tarea.completada_por === uid
+        ? "ti"
+        : nombreCorto(persona(tarea.completada_por))
+      : null;
+  const asignadaA = tarea.asignado_a
+    ? tarea.asignado_a === uid
+      ? "ti"
+      : nombreCorto(persona(tarea.asignado_a))
+    : null;
   const conMeta =
     fecha ||
     grupo ||
-    compartida ||
     mias.length > 0 ||
     tarea.asignado_a ||
     tarea.creada_por_ia ||
@@ -741,6 +787,12 @@ function FilaTarea({
         >
           {tarea.titulo}
         </span>
+        {completadaPor && (
+          <span className="mt-1 flex items-center gap-1 text-xs text-muted">
+            <Check size={13} strokeWidth={2.2} aria-hidden />
+            Completada por {completadaPor}
+          </span>
+        )}
         {conMeta && !hecha && (
           <span className="mt-[9px] flex flex-wrap gap-1.5">
             {fecha && (
@@ -778,16 +830,10 @@ function FilaTarea({
                 {textoRepeticion(tarea.repetir, tarea.repetir_cada)}
               </span>
             )}
-            {compartida && (
-              <span className="chip" title="Te la compartieron: si alguien la completa, se marca para todos">
-                <Share2 size={14} strokeWidth={2} />
-                Compartida
-              </span>
-            )}
-            {tarea.asignado_a && (
+            {asignadaA && (
               <span className="chip">
                 <Users size={14} strokeWidth={2} />
-                Asignada
+                {part ? `Asignada a ${asignadaA}` : "Asignada"}
               </span>
             )}
             {mias.map((e) => (
@@ -809,6 +855,31 @@ function FilaTarea({
           </span>
         )}
       </button>
+      {part && !(part.porLista && !mostrarGrupo) && (
+        <span
+          className={`shrink-0 self-center ${hecha ? "opacity-60" : ""} ${onMiDia && !hecha ? "" : "pr-0.5"}`}
+        >
+          {part.tipo === "recibida" ? (
+            <AvatarPersona
+              id={part.dueno?.id ?? tarea.dueno_id}
+              texto={nombreDe(part.dueno)}
+              insignia
+              tam={24}
+              titulo={`Te la compartió ${nombreDe(part.dueno)}`}
+            />
+          ) : (
+            <PilaAvatares
+              tam={24}
+              personas={part.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
+            />
+          )}
+          <span className="sr-only">
+            {part.tipo === "recibida"
+              ? `Compartida por ${nombreDe(part.dueno)}`
+              : `Compartida con ${part.personas.map(nombreDe).join(", ")}`}
+          </span>
+        </span>
+      )}
       {onMiDia && !hecha && (
         <button
           type="button"

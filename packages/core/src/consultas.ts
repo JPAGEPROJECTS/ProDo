@@ -248,6 +248,83 @@ export async function tareasCompartidasConmigo(supabase: ClienteSupabase, usuari
     .filter((t): t is TareaConEtiquetas => Boolean(t && t.dueno_id !== usuarioId));
 }
 
+/** Datos públicos de una persona, para mostrar su avatar. */
+export interface PersonaPublica {
+  id: string;
+  nombre: string | null;
+  correo: string;
+  usuario: string | null;
+}
+
+export interface FilaCompartido {
+  tarea_id: string | null;
+  grupo_id: string | null;
+  usuario_id: string;
+  rol: "lector" | "editor";
+}
+
+/**
+ * Todo lo compartido que el usuario puede ver (lo que él comparte y lo que le comparten, por RLS)
+ * y los perfiles de las personas, para pintar avatares sin una consulta por tarea.
+ */
+export async function mapaCompartidos(supabase: ClienteSupabase) {
+  const [filas, personas] = await Promise.all([
+    supabase.from("compartidos").select("tarea_id, grupo_id, usuario_id, rol"),
+    supabase.from("perfiles").select("id, nombre, correo, usuario").limit(1000),
+  ]);
+  return {
+    filas: revisar(filas) as FilaCompartido[],
+    personas: revisar(personas) as PersonaPublica[],
+  };
+}
+export type MapaCompartidos = Awaited<ReturnType<typeof mapaCompartidos>>;
+
+/**
+ * Vista "Compartidas": las tareas de otras personas que puedo ver (me las compartieron directo o
+ * por una lista) y las mías que compartí (directo o porque su lista está compartida).
+ * Incluye las completadas.
+ */
+export async function tareasCompartidas(
+  supabase: ClienteSupabase,
+  usuarioId: string,
+  mias: { tareas: string[]; grupos: string[] },
+) {
+  const sel = "*, tarea_etiquetas(etiqueta_id)";
+  const deOtros = supabase
+    .from("tareas")
+    .select(sel)
+    .neq("dueno_id", usuarioId)
+    .order("completada")
+    .order("actualizado_en", { ascending: false })
+    .limit(300);
+  const filtros = [
+    mias.tareas.length ? `id.in.(${mias.tareas.join(",")})` : null,
+    mias.grupos.length ? `grupo_id.in.(${mias.grupos.join(",")})` : null,
+  ].filter(Boolean);
+  const [a, b] = await Promise.all([
+    deOtros,
+    filtros.length
+      ? supabase
+          .from("tareas")
+          .select(sel)
+          .eq("dueno_id", usuarioId)
+          .or(filtros.join(","))
+          .order("completada")
+          .order("actualizado_en", { ascending: false })
+          .limit(300)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  const lista = [...(revisar(a) as TareaConEtiquetas[]), ...(revisar(b) as TareaConEtiquetas[])];
+  const vistos = new Set<string>();
+  return lista
+    .filter((t) => !vistos.has(t.id) && vistos.add(t.id))
+    .sort(
+      (x, y) =>
+        Number(x.completada) - Number(y.completada) ||
+        y.actualizado_en.localeCompare(x.actualizado_en),
+    );
+}
+
 /** Ids de las tareas que el usuario puso en su "Mi día" para esa fecha. */
 export async function idsDeMiDia(supabase: ClienteSupabase, fecha: string) {
   const filas = revisar(await supabase.from("mi_dia").select("tarea_id").eq("fecha", fecha));

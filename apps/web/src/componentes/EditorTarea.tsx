@@ -32,6 +32,7 @@ import {
 import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
+import { BarraCompartida } from "./BarraCompartida";
 import { BotonCalendario } from "./BotonCalendario";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { RecordatoriosTarea } from "./RecordatoriosTarea";
@@ -209,6 +210,8 @@ export function EditorTarea({ id }: { id: string }) {
             onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), e.currentTarget.blur())}
           />
         </div>
+
+        <BarraCompartida tarea={tarea} onGestionar={esDueno ? () => setCompartir(true) : undefined} />
 
         <div className="mt-3 ml-9 flex flex-wrap items-center gap-1.5">
           {tarea.fecha_limite && (
