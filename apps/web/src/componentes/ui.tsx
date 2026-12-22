@@ -2,6 +2,9 @@
 // Piezas visuales compartidas del rediseño "tinta y lima".
 import { Check, ChevronLeft, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
+import { leerAvatar } from "@/lib/avatares";
+import { useAvatarDe } from "@/lib/datos";
+import { ContenidoAvatar, iniciales } from "./AvatarArte";
 
 /** Casilla cuadrada; toma el color de la variable --tc si existe. */
 export function Casilla({
@@ -145,15 +148,20 @@ export function Anillo({ hechas, total }: { hechas: number; total: number }) {
   );
 }
 
-export function iniciales(texto: string) {
-  const base = texto.split("@")[0].replace(/[._-]+/g, " ").trim();
-  const partes = base.split(/\s+/).filter(Boolean);
-  const ini =
-    partes.length > 1 ? partes[0][0] + partes[1][0] : (partes[0] ?? "?").slice(0, 2);
-  return ini.toUpperCase();
-}
+export { iniciales };
 
-export function Avatar({ texto, tam = 38 }: { texto: string; tam?: number }) {
+/** Mi avatar (barra lateral, Ajustes): cuadrado con iniciales en acento, o el avatar elegido. */
+export function Avatar({
+  texto,
+  tam = 38,
+  avatar,
+}: {
+  texto: string;
+  tam?: number;
+  avatar?: string | null;
+}) {
+  if (avatar && leerAvatar(avatar).tipo !== "iniciales")
+    return <ContenidoAvatar avatar={avatar} texto={texto} color="var(--accent)" tam={tam} forma="cuadrado" />;
   return (
     <div
       className="grid shrink-0 place-items-center rounded-xl border border-accent-line bg-accent-soft text-sm font-bold text-accent-text"
@@ -167,7 +175,7 @@ export function Avatar({ texto, tam = 38 }: { texto: string; tam?: number }) {
 
 // Cada persona con un color fijo (sale de su id), para reconocerla de un vistazo
 const COLORES_PERSONA = ["--c-sky", "--c-coral", "--c-mint", "--c-violet", "--c-amber", "--c-pink"];
-function colorPersona(id: string) {
+export function colorPersona(id: string) {
   let h = 0;
   for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `var(${COLORES_PERSONA[h % COLORES_PERSONA.length]})`;
@@ -183,30 +191,22 @@ export function AvatarPersona({
   tam = 22,
   insignia = false,
   titulo,
+  avatar,
 }: {
   id: string;
   texto: string;
   tam?: number;
   insignia?: boolean;
   titulo?: string;
+  /** Si no se pasa, se busca en los perfiles ya cargados (mapa de compartidos). */
+  avatar?: string | null;
 }) {
   const color = colorPersona(id);
+  const deMapa = useAvatarDe(avatar === undefined ? id : null);
+  const valor = avatar === undefined ? deMapa : avatar;
   return (
     <span className="relative inline-flex shrink-0" title={titulo ?? texto}>
-      <span
-        className="grid place-items-center rounded-full border font-bold tracking-[0.02em]"
-        style={{
-          width: tam,
-          height: tam,
-          fontSize: Math.max(9, Math.round(tam * 0.4)),
-          color,
-          background: `color-mix(in srgb, ${color} 16%, var(--surface))`,
-          borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
-        }}
-        aria-hidden
-      >
-        {iniciales(texto)}
-      </span>
+      <ContenidoAvatar avatar={valor} texto={texto} color={color} tam={tam} />
       {insignia && (
         <span
           className="absolute -top-[5px] -right-[5px] grid place-items-center rounded-full border border-surface bg-text text-bg"

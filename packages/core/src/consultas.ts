@@ -58,6 +58,7 @@ export async function actualizarPerfil(
       | "notif_recordatorios"
       | "notif_asignaciones"
       | "fondo"
+      | "avatar"
       | "recordatorio_antes"
       | "recordatorio_pantalla_completa"
       | "posponer_min"
@@ -97,7 +98,12 @@ export async function buscarPerfiles(supabase: ClienteSupabase, texto: string) {
 
 export async function perfilesPorId(supabase: ClienteSupabase, ids: string[]) {
   if (ids.length === 0) return [];
-  return revisar(await supabase.from("perfiles").select("id, correo, nombre").in("id", ids));
+  const r = await supabase.from("perfiles").select("id, correo, nombre, avatar").in("id", ids);
+  if (r.error?.code === "42703")
+    return revisar(await supabase.from("perfiles").select("id, correo, nombre").in("id", ids)).map(
+      (p) => ({ ...p, avatar: null as string | null }),
+    );
+  return revisar(r);
 }
 
 /** ¿Está libre ese nombre de usuario? (no cuenta el propio) */
@@ -254,6 +260,8 @@ export interface PersonaPublica {
   nombre: string | null;
   correo: string;
   usuario: string | null;
+  /** Cómo se ve la persona (perfiles.avatar); null = iniciales. */
+  avatar?: string | null;
 }
 
 export interface FilaCompartido {
@@ -268,10 +276,15 @@ export interface FilaCompartido {
  * y los perfiles de las personas, para pintar avatares sin una consulta por tarea.
  */
 export async function mapaCompartidos(supabase: ClienteSupabase) {
-  const [filas, personas] = await Promise.all([
+  const [filas, conAvatar] = await Promise.all([
     supabase.from("compartidos").select("tarea_id, grupo_id, usuario_id, rol"),
-    supabase.from("perfiles").select("id, nombre, correo, usuario").limit(1000),
+    supabase.from("perfiles").select("id, nombre, correo, usuario, avatar").limit(1000),
   ]);
+  // Base sin la columna avatar todavía (migración 20261222 sin aplicar)
+  const personas =
+    conAvatar.error?.code === "42703"
+      ? await supabase.from("perfiles").select("id, nombre, correo, usuario").limit(1000)
+      : conAvatar;
   return {
     filas: revisar(filas) as FilaCompartido[],
     personas: revisar(personas) as PersonaPublica[],

@@ -92,6 +92,7 @@ const perfilR = z.object({
   recordatorio_pantalla_completa: z.boolean().optional(),
   posponer_min: z.number().int().min(1).max(240).optional(),
   fondo: z.string().max(500).nullable().optional(),
+  avatar: z.string().max(500).nullable().optional(),
 });
 
 export const esquemaRespaldo = z.object({

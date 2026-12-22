@@ -4,6 +4,17 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Avatares de usuario (2026-12-22)
+
+- [x] Columna `perfiles.avatar` y bucket público `prodo-avatares` (1 MB, cada quien en su carpeta): migración `20261222000000_avatares.sql`, probada en producción dentro de una transacción revertida.
+- [x] Valores: `personaje:<id>` (16 personajes propios en SVG, `componentes/AvatarArte.tsx`), `icono:<icono>:<color>` (24 iconos Lucide × 8 colores de la paleta), URL de foto (recortada a 256 px JPEG) o null = iniciales. Lógica en `lib/avatares.ts`.
+- [x] Ajustes → tocar el avatar del perfil abre `SelectorAvatar` (Personajes / Iconos / Foto, "Usar iniciales"). Personaje e icono se guardan también sin conexión; la foto necesita red. Al cambiar, se borra la foto anterior del bucket.
+- [x] `AvatarPersona` busca el avatar en el mapa de compartidos (`useAvatarDe`), así sale en filas, tablero, diálogo de compartir y franja del editor sin tocar cada uso. También en la barra lateral.
+- [x] El código tolera la base sin la columna (error 42703 → sin avatar).
+- [x] Migración aplicada en producción el 2026-12-22 (Management API) y caché de PostgREST recargada: columna, bucket y 3 políticas verificados.
+- [ ] Publicar (`pnpm publicar`) + commit y push.
+- [ ] Regenerar `tipos-db.ts` con `pnpm db:tipos` (se agregó `avatar` a mano).
+
 ### Mejoras del 2026-12-22 (sin conexión, temas, atajos, enfoque, estadísticas)
 
 - [x] **Sin conexión / PWA**: `sw.js` v3 (abre sin red desde la primera visita, `offline.html`, fondos e imágenes de Storage en caché), píldora `EstadoConexion` en la cabecera, Ajustes → "Sin conexión" (pendientes, con error, reintentar/descartar, descargar todo, espacio usado), cola con errores permanentes en `prodo-pendientes-error`, aviso "Nueva versión disponible" en la web, manifest con shortcuts y `share_target` (`EntradasExternas.tsx`).

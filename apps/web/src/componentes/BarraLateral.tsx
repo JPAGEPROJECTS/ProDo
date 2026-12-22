@@ -179,7 +179,7 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
         onClick={onAjustes}
         aria-label="Tu cuenta y ajustes"
       >
-        <Avatar texto={nombre || correo} />
+        <Avatar texto={nombre || correo} avatar={perfil?.avatar} />
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold">{nombre}</span>
           <span className="block truncate text-xs text-muted">{correo}</span>

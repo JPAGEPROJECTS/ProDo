@@ -201,6 +201,13 @@ export function useMapaCompartidos() {
   });
 }
 
+/** Avatar de una persona (perfiles.avatar) desde el mapa ya cargado; null = iniciales. */
+export function useAvatarDe(id: string | null): string | null {
+  const { data: mapa } = useMapaCompartidos();
+  if (!id || !mapa) return null;
+  return mapa.personas.find((p) => p.id === id)?.avatar ?? null;
+}
+
 /** Con quién está compartida una tarea (o quién me la compartió), o null si no lo está. */
 export function useParticipacion(tarea: Pick<Tarea, "id" | "dueno_id" | "grupo_id"> | undefined) {
   const { sesion } = useSesion();

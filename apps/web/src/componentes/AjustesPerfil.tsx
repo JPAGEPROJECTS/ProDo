@@ -2,10 +2,11 @@
 // Tarjeta de perfil en Ajustes: nombre visible y nombre de usuario (@usuario), editables.
 import { actualizarPerfil, usuarioDisponible, type Perfil } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { AtSign, Check, Pencil } from "lucide-react";
+import { AtSign, Camera, Check, Pencil } from "lucide-react";
 import { useState } from "react";
 import { claves } from "@/lib/datos";
 import { supabase } from "@/lib/supabase";
+import { SelectorAvatar } from "./SelectorAvatar";
 import { Avatar } from "./ui";
 
 const PATRON_USUARIO = /^[a-z0-9_.]{3,30}$/;
@@ -40,6 +41,7 @@ export function AjustesPerfil({
   const [usuario, setUsuario] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [eligiendoAvatar, setEligiendoAvatar] = useState(false);
 
   function abrir() {
     setNombre(nombreActual);
@@ -85,7 +87,29 @@ export function AjustesPerfil({
   if (!editando) {
     return (
       <div className="flex min-h-[68px] items-center gap-3 px-3.5 py-2">
-        <Avatar texto={nombreActual} />
+        <button
+          type="button"
+          className="relative -m-1 rounded-[14px] p-1 transition duration-150 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-line"
+          onClick={() => setEligiendoAvatar(true)}
+          aria-label="Cambiar avatar"
+          title="Cambiar avatar"
+        >
+          <Avatar texto={nombreActual} avatar={perfil?.avatar} tam={44} />
+          <span
+            className="absolute -right-0.5 -bottom-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-surface bg-text text-bg"
+            aria-hidden
+          >
+            <Camera size={11} strokeWidth={2.4} />
+          </span>
+        </button>
+        {eligiendoAvatar && (
+          <SelectorAvatar
+            uid={uid}
+            nombre={nombreActual}
+            actual={perfil?.avatar}
+            onCerrar={() => setEligiendoAvatar(false)}
+          />
+        )}
         <div className="min-w-0 flex-1">
           <div className="truncate font-semibold">{nombreActual}</div>
           <div className="truncate text-[13px] text-muted">
