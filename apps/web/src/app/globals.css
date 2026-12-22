@@ -6,7 +6,8 @@
    ProDo · tokens "tinta y lima"
    Claro: papel cálido con tinta. Oscuro: tinta con lima.
    ========================================================= */
-:root {
+:root,
+[data-tema="claro"] {
   color-scheme: light;
   --bg: #f6f6f1;
   --surface: #ffffff;
@@ -85,7 +86,162 @@
   --c-gray: #8a8a94;
 }
 
-/* ---------- Colores de acento (Ajustes → General). Lima es el de :root / .dark ----------
+/* ---------- Temas (Ajustes → Apariencia) ----------
+   Van en data-tema sobre <html> (o sobre una miniatura). Los oscuros además llevan .dark, que pone
+   los colores de grupo y los acentos del modo oscuro; aquí solo se cambian los neutros.
+   "claro" y "oscuro" son :root y .dark tal cual. Razones de contraste (WCAG) en el comentario de cada uno:
+   texto/fondo · secundario/superficie · tenue/superficie-2 · borde de casilla/superficie. */
+
+/* Papel: crema cálido con tinta azul. 13.8 · 9.6 · 5.1 · 4.7 */
+[data-tema="papel"] {
+  color-scheme: light;
+  --bg: #f4efe3;
+  --surface: #fbf8f0;
+  --surface-2: #ece5d4;
+  --surface-3: #e2d9c4;
+  --line: #e0d7c3;
+  --line-2: #cfc4ab;
+  --text: #1d2230;
+  --text-2: #3b4152;
+  --muted: #655f50;
+  --danger: #b8321f;
+  --overdue: #a83c0c;
+  --overdue-soft: rgba(168, 60, 12, 0.1);
+  --scrim: rgba(40, 32, 16, 0.4);
+  --drawer: #f8f4ea;
+  --sheet: #fbf8f0;
+  --nav: rgba(251, 248, 240, 0.92);
+  --casilla-borde: #776f5d;
+  --casilla-fondo: #fbf8f0;
+}
+
+/* Sepia: pergamino con tinta marrón. 11.4 · 8.9 · 5.3 · 4.9 */
+[data-tema="sepia"] {
+  color-scheme: light;
+  --bg: #ecdfc6;
+  --surface: #f5ead5;
+  --surface-2: #e3d4b6;
+  --surface-3: #d8c7a5;
+  --line: #dbcaa8;
+  --line-2: #c4af88;
+  --text: #33240f;
+  --text-2: #4f3b22;
+  --muted: #644f34;
+  --accent-text: #435700;
+  --danger: #9e2a17;
+  --overdue: #8f3608;
+  --overdue-soft: rgba(143, 54, 8, 0.1);
+  --scrim: rgba(50, 35, 15, 0.45);
+  --drawer: #f0e4cc;
+  --sheet: #f5ead5;
+  --nav: rgba(245, 234, 213, 0.92);
+  --casilla-borde: #7a6142;
+  --casilla-fondo: #f5ead5;
+}
+
+/* Alto contraste claro: blanco, negro y bordes visibles. 21 · 17.4 · 9.4 · 21 */
+[data-tema="contraste-claro"] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eeeee8;
+  --surface-3: #e0e0d8;
+  --line: #6b6b66;
+  --line-2: #4a4a46;
+  --text: #000000;
+  --text-2: #1a1a1a;
+  --muted: #3d3d3a;
+  --danger: #a3170c;
+  --overdue: #8f2f00;
+  --overdue-soft: rgba(143, 47, 0, 0.1);
+  --scrim: rgba(0, 0, 0, 0.55);
+  --drawer: #ffffff;
+  --sheet: #ffffff;
+  --nav: rgba(255, 255, 255, 0.97);
+  --casilla-borde: #000000;
+  --casilla-fondo: #ffffff;
+}
+
+/* Grafito: oscuro azulado y frío. 15.4 · 8.5 · 5.0 · 5.5 */
+[data-tema="grafito"] {
+  --bg: #0f141a;
+  --surface: #161c24;
+  --surface-2: #1d2530;
+  --surface-3: #26303c;
+  --line: #222b36;
+  --line-2: #2e3946;
+  --text: #e6ebf1;
+  --text-2: #aeb8c4;
+  --muted: #8794a3;
+  --drawer: #121820;
+  --sheet: #151b23;
+  --nav: rgba(29, 37, 48, 0.92);
+  --casilla-borde: #8794a3;
+  --casilla-fondo: #10151b;
+}
+
+/* Bosque: verde botella profundo. 15.7 · 9.0 · 5.4 · 6.0 */
+[data-tema="bosque"] {
+  --bg: #0c1612;
+  --surface: #12201a;
+  --surface-2: #182a22;
+  --surface-3: #20352b;
+  --line: #1d3128;
+  --line-2: #284034;
+  --text: #e7efe9;
+  --text-2: #b0c2b7;
+  --muted: #86a093;
+  --danger: #ff7468;
+  --overdue: #ff8466;
+  --scrim: rgba(0, 8, 4, 0.6);
+  --drawer: #0f1b16;
+  --sheet: #11201a;
+  --nav: rgba(24, 42, 34, 0.92);
+  --casilla-borde: #86a093;
+  --casilla-fondo: #0d1914;
+}
+
+/* Negro puro (AMOLED): píxeles apagados en el fondo. 18.7 · 9.9 · 5.5 · 6.0 */
+[data-tema="amoled"] {
+  --bg: #000000;
+  --surface: #0c0c0d;
+  --surface-2: #151517;
+  --surface-3: #1e1e21;
+  --line: #1d1d20;
+  --line-2: #2a2a2e;
+  --text: #f2f2f0;
+  --text-2: #b8b8bd;
+  --muted: #8c8c95;
+  --scrim: rgba(0, 0, 0, 0.75);
+  --drawer: #050506;
+  --sheet: #0a0a0b;
+  --nav: rgba(12, 12, 13, 0.94);
+  --casilla-borde: #8e8e99;
+  --casilla-fondo: #000000;
+}
+
+/* Alto contraste oscuro: negro, blanco y bordes visibles. 21 · 17.4 · 11.1 · 19.8 */
+[data-tema="contraste-oscuro"] {
+  --bg: #000000;
+  --surface: #0a0a0a;
+  --surface-2: #1a1a1a;
+  --surface-3: #262626;
+  --line: #9a9a94;
+  --line-2: #c4c4be;
+  --text: #ffffff;
+  --text-2: #f0f0f0;
+  --muted: #cfcfca;
+  --danger: #ff8a80;
+  --overdue: #ffa07a;
+  --scrim: rgba(0, 0, 0, 0.8);
+  --drawer: #000000;
+  --sheet: #0a0a0a;
+  --nav: rgba(10, 10, 10, 0.97);
+  --casilla-borde: #ffffff;
+  --casilla-fondo: #000000;
+}
+
+/* ---------- Colores de acento (Ajustes → Apariencia). Lima es el de :root / .dark ----------
    Cada color: relleno (--accent), tinta sobre el relleno, y texto con contraste AA
    en claro (más oscuro) y en oscuro (el propio color). */
 [data-acento="menta"] {
@@ -145,6 +301,58 @@
   --accent-soft: rgba(233, 230, 220, 0.1); --accent-line: rgba(233, 230, 220, 0.28);
 }
 
+/* Sepia: el texto de acento del modo claro no llega a 4.5:1 en pergamino; versiones más oscuras (≥5.1:1). */
+[data-tema="sepia"][data-acento="menta"] { --accent-text: #085a40; }
+[data-tema="sepia"][data-acento="cielo"] { --accent-text: #0a5290; }
+[data-tema="sepia"][data-acento="rosa"] { --accent-text: #931b5c; }
+[data-tema="sepia"][data-acento="coral"] { --accent-text: #9a3015; }
+[data-tema="sepia"][data-acento="ambar"] { --accent-text: #704700; }
+
+/* Alto contraste: texto de acento a 7:1 o más (AAA) sobre blanco y sobre negro. */
+[data-tema="contraste-claro"]:not(.dark) {
+  --accent-text: #3a4a00;
+  --accent-line: rgba(0, 0, 0, 0.6);
+  --casilla-borde: #000000;
+}
+[data-tema="contraste-claro"][data-acento="menta"] { --accent-text: #064a35; }
+[data-tema="contraste-claro"][data-acento="cielo"] { --accent-text: #084a80; }
+[data-tema="contraste-claro"][data-acento="lavanda"] { --accent-text: #4a2fae; }
+[data-tema="contraste-claro"][data-acento="rosa"] { --accent-text: #8a1956; }
+[data-tema="contraste-claro"][data-acento="coral"] { --accent-text: #8a2a12; }
+[data-tema="contraste-claro"][data-acento="ambar"] { --accent-text: #5e3c00; }
+[data-tema="contraste-claro"][data-acento="neutro"] { --accent-text: #000000; }
+.dark[data-tema="contraste-oscuro"] {
+  --accent-text: var(--accent);
+  --accent-line: rgba(255, 255, 255, 0.7);
+}
+
+/* ---------- Tamaño de texto y tipografía (Ajustes → Apariencia) ----------
+   Solo crece el texto: los tamaños de Tailwind se multiplican por --escala-texto; el espaciado no cambia. */
+:root {
+  --escala-texto: 1;
+  --fuente-app: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fila-py: 13px;
+}
+:root[data-texto="pequeno"] { --escala-texto: 0.9; }
+:root[data-texto="grande"] { --escala-texto: 1.125; }
+:root[data-texto="muy-grande"] { --escala-texto: 1.25; }
+:root[data-fuente="legible"] {
+  --fuente-app: var(--font-atkinson), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-fuente="editorial"] {
+  --fuente-app: var(--font-literata), Georgia, "Times New Roman", serif;
+}
+
+@theme {
+  --text-xs: calc(0.75rem * var(--escala-texto));
+  --text-sm: calc(0.875rem * var(--escala-texto));
+  --text-base: calc(1rem * var(--escala-texto));
+  --text-lg: calc(1.125rem * var(--escala-texto));
+  --text-xl: calc(1.25rem * var(--escala-texto));
+  --text-2xl: calc(1.5rem * var(--escala-texto));
+  --text-3xl: calc(1.875rem * var(--escala-texto));
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
@@ -165,7 +373,7 @@
   --color-overdue-soft: var(--overdue-soft);
   --color-drawer: var(--drawer);
   --color-sheet: var(--sheet);
-  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: var(--fuente-app);
 }
 
 html,
@@ -208,6 +416,65 @@ textarea {
   }
 }
 
+/* "Reducir movimiento" en Ajustes: lo mismo que prefers-reduced-motion, aunque el equipo no lo pida */
+:root[data-movimiento="reducido"] *,
+:root[data-movimiento="reducido"] *::before,
+:root[data-movimiento="reducido"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Las variantes estilísticas son de Inter; las otras fuentes van con sus formas normales */
+:root[data-fuente] body {
+  font-feature-settings: normal;
+}
+
+/* Tamaños fijos en px de los componentes: también siguen la escala de texto */
+:root[data-texto] .text-\[10px\] { font-size: calc(10px * var(--escala-texto)); }
+:root[data-texto] .text-\[10\.5px\] { font-size: calc(10.5px * var(--escala-texto)); }
+:root[data-texto] .text-\[11px\] { font-size: calc(11px * var(--escala-texto)); }
+:root[data-texto] .text-\[11\.5px\] { font-size: calc(11.5px * var(--escala-texto)); }
+:root[data-texto] .text-\[12px\] { font-size: calc(12px * var(--escala-texto)); }
+:root[data-texto] .text-\[12\.5px\] { font-size: calc(12.5px * var(--escala-texto)); }
+:root[data-texto] .text-\[13px\] { font-size: calc(13px * var(--escala-texto)); }
+:root[data-texto] .text-\[13\.5px\] { font-size: calc(13.5px * var(--escala-texto)); }
+:root[data-texto] .text-\[14px\] { font-size: calc(14px * var(--escala-texto)); }
+:root[data-texto] .text-\[14\.5px\] { font-size: calc(14.5px * var(--escala-texto)); }
+:root[data-texto] .text-\[15px\] { font-size: calc(15px * var(--escala-texto)); }
+:root[data-texto] .text-\[16px\] { font-size: calc(16px * var(--escala-texto)); }
+:root[data-texto] .text-\[17px\] { font-size: calc(17px * var(--escala-texto)); }
+:root[data-texto] .text-\[18px\] { font-size: calc(18px * var(--escala-texto)); }
+:root[data-texto] .text-\[21px\] { font-size: calc(21px * var(--escala-texto)); }
+:root[data-texto] .text-\[22px\] { font-size: calc(22px * var(--escala-texto)); }
+:root[data-texto] .text-\[26px\] { font-size: calc(26px * var(--escala-texto)); }
+:root[data-texto] .text-\[30px\] { font-size: calc(30px * var(--escala-texto)); }
+:root[data-texto] .text-\[34px\] { font-size: calc(34px * var(--escala-texto)); }
+/* Los títulos grandes crecen menos para no partir palabras en el móvil */
+:root[data-texto] .text-\[40px\] { font-size: calc(40px * (1 + (var(--escala-texto) - 1) / 2)); }
+/* Con texto pequeño, los campos se quedan en 16 px para que iOS no haga zoom al escribir */
+:root[data-texto="pequeno"] :is(input, textarea, select) {
+  font-size: max(16px, 1em);
+}
+
+/* ---------- Densidad compacta: filas de tareas más bajas y más juntas ---------- */
+:root[data-densidad="compacta"] {
+  --fila-py: 8px;
+}
+:root[data-densidad="compacta"] .fila-tarea {
+  padding-block: var(--fila-py);
+}
+:root[data-densidad="compacta"] .fila-tarea > .cursor-grab {
+  margin-block: calc(var(--fila-py) * -1);
+}
+:root[data-densidad="compacta"] .fila-tarea .mt-\[9px\] {
+  margin-top: 5px;
+}
+:root[data-densidad="compacta"] ul:has(> .fila-tarea) {
+  gap: 4px;
+}
+
 @keyframes subir {
   from {
     transform: translateY(16px);
@@ -238,7 +505,7 @@ textarea {
 }
 
 @utility boton {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4 text-[15px] font-semibold
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] px-4 text-[length:calc(15px*var(--escala-texto))] font-semibold
     transition duration-150 disabled:opacity-50;
 }
 @utility boton-primario {
@@ -259,7 +526,7 @@ textarea {
     outline-none transition placeholder:text-muted focus:border-accent-line focus:ring-2 focus:ring-accent-soft;
 }
 @utility etiqueta-seccion {
-  @apply text-[11.5px] font-semibold tracking-[0.09em] text-muted uppercase;
+  @apply text-[length:calc(11.5px*var(--escala-texto))] font-semibold tracking-[0.09em] text-muted uppercase;
 }
 @utility chip {
   @apply inline-flex h-6 items-center gap-1.5 rounded-[7px] bg-surface-2 px-2 text-xs font-medium text-text-2 tabular-nums;

@@ -1,9 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Atkinson_Hyperlegible, Inter, Literata } from "next/font/google";
 import "./globals.css";
 import { Proveedores } from "@/componentes/Proveedores";
+import { scriptAparienciaInicial } from "@/lib/apariencia";
 
+// Tipografías (Ajustes → Apariencia). next/font las descarga al compilar y las sirve la propia app:
+// sin CDN, también en el export estático del APK. Solo se baja la que se usa.
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-atkinson",
+  display: "swap",
+  preload: false,
+});
+const literata = Literata({
+  subsets: ["latin"],
+  variable: "--font-literata",
+  display: "swap",
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: "ProDo",
@@ -17,20 +33,25 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  // Valor inicial; al cargar se reemplaza por el --bg del tema elegido (lib/apariencia.ts)
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f6f6f1" },
     { media: "(prefers-color-scheme: dark)", color: "#0b0b0d" },
   ],
 };
 
-// Aplica el tema y el color de acento antes de pintar para evitar parpadeo. Por defecto: oscuro con lima.
-const temaInicial = `(function(){try{var t=localStorage.getItem('prodo-tema')||'oscuro';var d=t==='oscuro'||(t==='sistema'&&matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');var a=localStorage.getItem('prodo-acento');if(a&&a!=='lima')document.documentElement.setAttribute('data-acento',a)}catch(e){}})()`;
+// Aplica tema, acento, tamaño de texto, densidad, movimiento y fuente antes de pintar (sin parpadeo).
+const aparienciaInicial = scriptAparienciaInicial();
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning className={inter.variable}>
+    <html
+      lang="es"
+      suppressHydrationWarning
+      className={`${inter.variable} ${atkinson.variable} ${literata.variable}`}
+    >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: temaInicial }} />
+        <script dangerouslySetInnerHTML={{ __html: aparienciaInicial }} />
       </head>
       <body className="font-sans antialiased">
         <Proveedores>{children}</Proveedores>

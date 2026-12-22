@@ -2,7 +2,7 @@
 // Navegación de la app de una sola página, con el estado en la URL (?vista=, ?grupo=, ?etiqueta=, ?tarea=).
 import { useSyncExternalStore } from "react";
 
-export type Vista = "hoy" | "proximas" | "asignadas" | "bandeja" | "compartidas" | "todas";
+export type Vista = "hoy" | "proximas" | "asignadas" | "bandeja" | "compartidas" | "todas" | "estadisticas";
 export interface Ruta {
   vista: Vista | null;
   grupo: string | null;

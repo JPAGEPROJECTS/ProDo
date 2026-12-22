@@ -1,10 +1,23 @@
 "use client";
 import type { BloqueNuevo, Color } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, Clock, LayoutTemplate, Plus, Sparkles, Sun, Sunrise, X } from "lucide-react";
-import { useState } from "react";
+import {
+  CalendarClock,
+  CalendarDays,
+  Clock,
+  LayoutTemplate,
+  Plus,
+  Repeat,
+  Sparkles,
+  Sun,
+  Sunrise,
+  X,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { COLOR, tc } from "@/lib/colores";
 import { useAccion, useGrupos, usePlantillas } from "@/lib/datos";
+import { aIsoLocal, analizarTexto, describirDeteccion } from "@/lib/lenguajeNatural";
+import { textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { Modal } from "./Modal";
 import { OpcionesListas } from "./OpcionesListas";
@@ -53,9 +66,25 @@ export function NuevaTarea({
   const plantilla = plantillas.find((p) => p.id === plantillaId);
   const bloquesPlantilla = (Array.isArray(plantilla?.bloques) ? plantilla.bloques : []) as BloqueNuevo[];
   const grupo = grupos.find((g) => g.id === grupoId);
+  // Fecha, hora y repetición escritas en el título ("mañana a las 5", "cada lunes")
+  const deteccion = useMemo(() => analizarTexto(titulo), [titulo]);
+  const claveDeteccion = deteccion.fragmentos.join("|");
+  const [descartada, setDescartada] = useState<string | null>(null);
+  const detectada = Boolean(claveDeteccion) && claveDeteccion !== descartada;
+  // Lo detectado manda sobre los botones mientras no se quite con la X
+  const fechaEfectiva = detectada && deteccion.fecha ? deteccion.fecha : fecha;
+  const horaEfectiva = detectada && deteccion.fecha ? (deteccion.hora ?? "") : hora;
+  const tituloFinal = (detectada && deteccion.titulo) || titulo.trim();
   const hoy = enDias(0);
   const manana = enDias(1);
-  const otraFecha = fecha && fecha !== hoy && fecha !== manana;
+  const otraFecha = fechaEfectiva && fechaEfectiva !== hoy && fechaEfectiva !== manana;
+
+  /** Elegir fecha u hora a mano reemplaza lo detectado en el texto. */
+  function aMano(f: string, h: string) {
+    if (detectada) setDescartada(claveDeteccion);
+    setFecha(f);
+    setHora(h);
+  }
 
   async function crear(e: React.FormEvent) {
     e.preventDefault();
@@ -70,11 +99,12 @@ export function NuevaTarea({
     ];
     try {
       await accion("crear_tarea", {
-        titulo: titulo.trim(),
+        titulo: tituloFinal,
         ...(grupoId ? { grupo_id: grupoId } : {}),
         ...(color !== "ninguno" ? { color } : {}),
-        ...(fecha
-          ? { fecha_limite: new Date(`${fecha}T${hora || "23:59"}:00`).toISOString() }
+        ...(fechaEfectiva ? { fecha_limite: aIsoLocal(fechaEfectiva, horaEfectiva || null) } : {}),
+        ...(detectada && deteccion.repetir
+          ? { repetir: deteccion.repetir, repetir_cada: deteccion.repetirCada }
           : {}),
         ...(bloques.length ? { bloques } : {}),
       });
@@ -107,6 +137,32 @@ export function NuevaTarea({
             aria-label="Título"
           />
         </div>
+        {detectada && (
+          <div className="mt-2.5 ml-9 flex flex-wrap items-center gap-x-2 gap-y-1" aria-live="polite">
+            <span className="chip h-8 !bg-accent-soft !pr-0 !text-[13px] !text-accent-text">
+              <CalendarClock size={14} strokeWidth={2} aria-hidden />
+              {describirDeteccion({ fecha: fechaEfectiva, hora: horaEfectiva || null })}
+              {deteccion.repetir && (
+                <>
+                  <Repeat size={14} strokeWidth={2} aria-hidden className="ml-1" />
+                  {textoRepeticion(deteccion.repetir, deteccion.repetirCada)}
+                </>
+              )}
+              <button
+                type="button"
+                className="-my-1.5 grid h-11 w-9 place-items-center rounded-r-[7px] transition-opacity duration-150 hover:opacity-70"
+                aria-label="Quitar la fecha detectada y dejar el texto en el título"
+                title="No usar como fecha"
+                onClick={() => setDescartada(claveDeteccion)}
+              >
+                <X size={14} strokeWidth={2} />
+              </button>
+            </span>
+            {tituloFinal !== titulo.trim() && (
+              <span className="min-w-0 truncate text-xs text-muted">Se guardará como “{tituloFinal}”</span>
+            )}
+          </div>
+        )}
         <textarea
           rows={1}
           className="mt-2.5 mb-4 ml-9 w-[calc(100%-36px)] resize-none bg-transparent text-[15px] text-text-2 outline-none placeholder:text-muted"
@@ -147,18 +203,18 @@ export function NuevaTarea({
         <div className="mb-[18px] flex flex-wrap gap-2">
           <button
             type="button"
-            className={`${opcion} ${fecha === hoy ? opcionOn : opcionOff}`}
-            onClick={() => setFecha(fecha === hoy ? "" : hoy)}
-            aria-pressed={fecha === hoy}
+            className={`${opcion} ${fechaEfectiva === hoy ? opcionOn : opcionOff}`}
+            onClick={() => aMano(fechaEfectiva === hoy ? "" : hoy, horaEfectiva)}
+            aria-pressed={fechaEfectiva === hoy}
           >
             <Sun size={14} strokeWidth={2} />
             Hoy
           </button>
           <button
             type="button"
-            className={`${opcion} ${fecha === manana ? opcionOn : opcionOff}`}
-            onClick={() => setFecha(fecha === manana ? "" : manana)}
-            aria-pressed={fecha === manana}
+            className={`${opcion} ${fechaEfectiva === manana ? opcionOn : opcionOff}`}
+            onClick={() => aMano(fechaEfectiva === manana ? "" : manana, horaEfectiva)}
+            aria-pressed={fechaEfectiva === manana}
           >
             <Sunrise size={14} strokeWidth={2} />
             Mañana
@@ -166,7 +222,7 @@ export function NuevaTarea({
           <label className={`${opcion} ${otraFecha ? opcionOn : opcionOff} cursor-pointer`}>
             <CalendarDays size={14} strokeWidth={2} />
             {otraFecha
-              ? new Date(`${fecha}T12:00`).toLocaleDateString("es", {
+              ? new Date(`${fechaEfectiva}T12:00`).toLocaleDateString("es", {
                   weekday: "short",
                   day: "numeric",
                   month: "short",
@@ -175,16 +231,16 @@ export function NuevaTarea({
             <input
               type="date"
               className="absolute inset-0 cursor-pointer opacity-0"
-              value={fecha}
-              onChange={(e) => setFecha(e.target.value)}
+              value={fechaEfectiva}
+              onChange={(e) => aMano(e.target.value, horaEfectiva)}
               aria-label="Elegir fecha"
             />
           </label>
-          {fecha && (
-            <label className={`${opcion} ${hora ? opcionOn : opcionOff} cursor-pointer`}>
+          {fechaEfectiva && (
+            <label className={`${opcion} ${horaEfectiva ? opcionOn : opcionOff} cursor-pointer`}>
               <Clock size={14} strokeWidth={2} />
-              {hora
-                ? new Date(`2000-01-01T${hora}`).toLocaleTimeString("es", {
+              {horaEfectiva
+                ? new Date(`2000-01-01T${horaEfectiva}`).toLocaleTimeString("es", {
                     hour: "numeric",
                     minute: "2-digit",
                   })
@@ -192,8 +248,8 @@ export function NuevaTarea({
               <input
                 type="time"
                 className="absolute inset-0 cursor-pointer opacity-0"
-                value={hora}
-                onChange={(e) => setHora(e.target.value)}
+                value={horaEfectiva}
+                onChange={(e) => aMano(fechaEfectiva, e.target.value)}
                 aria-label="Elegir hora"
               />
             </label>
@@ -217,9 +273,9 @@ export function NuevaTarea({
             </select>
           </label>
         </div>
-        {fecha && (
+        {fechaEfectiva && (
           <p className="-mt-2.5 mb-[18px] text-xs text-muted">
-            Te recordaré 1 hora antes{hora ? "" : " (vence al final del día)"}.
+            Te recordaré 1 hora antes{horaEfectiva ? "" : " (vence al final del día)"}.
           </p>
         )}
 

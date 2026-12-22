@@ -40,6 +40,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { aIsoLocal, analizarTexto } from "@/lib/lenguajeNatural";
 import { COLOR, tc } from "@/lib/colores";
 import {
   claves,
@@ -68,6 +69,7 @@ import { useSesion } from "@/lib/sesion";
 import { nombreCorto, nombreDe } from "@/lib/compartidas";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { DialogoGrupo } from "./DialogoGrupo";
+import { MetaHoy } from "./MetaHoy";
 import { NuevaTarea } from "./NuevaTarea";
 import { TableroGrupo, useModoTablero } from "./TableroGrupo";
 import { Anillo, AvatarPersona, Casilla, EsqueletoTareas, PilaAvatares, Vacio } from "./ui";
@@ -106,6 +108,7 @@ const NOMBRE_VISTA = {
   bandeja: "Sin lista",
   compartidas: "Compartidas",
   todas: "Todas",
+  estadisticas: "Estadísticas",
 } as const;
 
 
@@ -335,10 +338,18 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
       destino = g ? { id: g.id, nombre: g.nombre } : { nombre: lista };
     }
     if (!t) return;
+    // Fecha en lenguaje natural ("Pagar luz el viernes a las 5pm")
+    const nl = analizarTexto(t);
+    const titulo = nl.titulo || t;
     setNuevo("");
     setListaHash(null);
     try {
       const extra = porDefecto();
+      if (nl.fecha) extra.fecha_limite = aIsoLocal(nl.fecha, nl.hora);
+      if (nl.repetir) {
+        extra.repetir = nl.repetir;
+        extra.repetir_cada = nl.repetirCada;
+      }
       if (destino) {
         let id = destino.id;
         if (!id) {
@@ -348,7 +359,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
         }
         extra.grupo_id = id;
       }
-      const creada = await accion<{ id: string }>("crear_tarea", { titulo: t, ...extra });
+      const creada = await accion<{ id: string }>("crear_tarea", { titulo, ...extra });
       if (ruta.etiqueta)
         await accion("etiquetar_tarea", { tarea_id: creada.id, etiqueta: ruta.etiqueta });
     } catch (err) {
@@ -572,6 +583,8 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
       )}
       </div>
 
+      {ruta.vista === "hoy" && <MetaHoy />}
+
       {isLoading && <EsqueletoTareas />}
       {error && (
         <p className="mx-4 rounded-xl bg-overdue-soft p-4 text-sm text-overdue">
@@ -746,7 +759,7 @@ function FilaTarea({
         transform: CSS.Transform.toString(s.transform),
         transition: s.transition,
       }}
-      className={`tarjeta relative flex gap-3 overflow-hidden py-[13px] pr-3.5 pl-3 transition-colors duration-150 hover:border-line-2 ${
+      className={`fila-tarea tarjeta relative flex gap-3 overflow-hidden py-[13px] pr-3.5 pl-3 transition-colors duration-150 hover:border-line-2 ${
         s.isDragging ? "z-10 shadow-2xl" : ""
       }`}
     >

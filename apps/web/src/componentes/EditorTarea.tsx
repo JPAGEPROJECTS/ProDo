@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Timer,
   Trash2,
   User,
   Users,
@@ -29,6 +30,7 @@ import {
   useTiempoRealTarea,
   type TareaDetalle,
 } from "@/lib/datos";
+import { abrirEnfoque, useEstadoEnfoque } from "@/lib/enfoque";
 import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
@@ -65,6 +67,8 @@ export function EditorTarea({ id }: { id: string }) {
   const [avisoPlantilla, setAvisoPlantilla] = useState<string | null>(null);
   const miDia = useMiDia();
   const alternarMiDia = useAlternarMiDia();
+  const enfoque = useEstadoEnfoque();
+  const enfoqueAqui = enfoque?.tareaId === id;
 
   useEffect(() => {
     if (tarea) setTitulo(tarea.titulo);
@@ -154,6 +158,16 @@ export function EditorTarea({ id }: { id: string }) {
             onClick={() => alternarMiDia(id, !miDia.ids.has(id))}
           >
             <Sun size={20} strokeWidth={1.8} />
+          </button>
+        )}
+        {!tarea.completada && (
+          <button
+            className={`boton-icono ${enfoqueAqui ? "bg-accent-soft text-accent-text" : ""}`}
+            aria-label={enfoqueAqui ? "Abrir modo enfoque en curso" : "Modo enfoque"}
+            title="Modo enfoque (Pomodoro)"
+            onClick={() => abrirEnfoque(id, tarea.titulo)}
+          >
+            <Timer size={20} strokeWidth={1.8} />
           </button>
         )}
         <BotonCalendario tarea={tarea} />

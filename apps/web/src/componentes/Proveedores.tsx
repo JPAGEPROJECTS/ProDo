@@ -3,7 +3,7 @@ import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persist
 import { QueryClient } from "@tanstack/react-query";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { useEffect, useState, type ReactNode } from "react";
-import { sincronizarBarrasSistema } from "@/lib/tema";
+import { reaplicarApariencia } from "@/lib/tema";
 
 const SEMANA = 7 * 24 * 60 * 60 * 1000;
 export const CLAVE_CACHE = "prodo-cache";
@@ -29,11 +29,11 @@ export function Proveedores({ children }: { children: ReactNode }) {
     }),
   );
   useEffect(() => {
-    // En el APK, barras del sistema con el fondo de la app (y al cambiar el tema del sistema)
-    sincronizarBarrasSistema();
+    // Tema "Sistema": alterna claro/oscuro con el equipo; en el APK, barras con el fondo de la app
+    reaplicarApariencia();
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", sincronizarBarrasSistema);
-    return () => mq.removeEventListener("change", sincronizarBarrasSistema);
+    mq.addEventListener("change", reaplicarApariencia);
+    return () => mq.removeEventListener("change", reaplicarApariencia);
   }, []);
   useEffect(() => {
     // Service worker de la PWA (solo web; en el APK no hace falta)

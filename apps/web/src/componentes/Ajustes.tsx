@@ -4,7 +4,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BellRing,
-  Check,
   ChevronRight,
   Cpu,
   Download,
@@ -13,11 +12,8 @@ import {
   LayoutTemplate,
   Lightbulb,
   LogOut,
-  Monitor,
-  Moon,
   Server,
   Share2,
-  Sun,
   Trash2,
   UserCheck,
 } from "lucide-react";
@@ -33,9 +29,9 @@ import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
-import { ACENTOS, aplicarAcento, leerAcento, type Acento } from "@/lib/acento";
-import { aplicarTema, leerTema, type Tema } from "@/lib/tema";
+import { AjustesApariencia } from "./AjustesApariencia";
 import { AjustesDatos } from "./AjustesDatos";
+import { AjustesSinConexion } from "./AjustesSinConexion";
 import { AjustesPerfil } from "./AjustesPerfil";
 import { AjustesRecordatorios } from "./AjustesRecordatorios";
 import { CampoContrasena, LARGO_MINIMO, traducirError } from "./Login";
@@ -268,8 +264,6 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
   const accion = useAccion();
   const [estadoPush, setEstadoPush] = useState<string | null>(null);
   const [recomendaciones, setRecomendaciones] = useState(false);
-  const [tema, setTema] = useState<Tema>(() => leerTema());
-  const [acento, setAcento] = useState<Acento>(() => leerAcento());
   const uid = sesion!.user.id;
   const correo = sesion?.user.email ?? "";
   const servidor = (() => {
@@ -328,16 +322,6 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
     }
   }
 
-  function cambiarAcento(a: Acento) {
-    setAcento(a);
-    aplicarAcento(a);
-  }
-
-  function cambiarTema(t: Tema) {
-    setTema(t);
-    aplicarTema(t);
-  }
-
   const zona = perfil?.zona_horaria ?? "America/Panama";
   const zonas = ZONAS.includes(zona) ? ZONAS : [zona, ...ZONAS];
 
@@ -392,69 +376,9 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
               ))}
             </select>
           </Fila>
-          <div
-            className="grid grid-cols-3 gap-2 border-t border-line px-3.5 py-3"
-            role="radiogroup"
-            aria-label="Tema"
-          >
-            {(
-              [
-                ["oscuro", "Oscuro", Moon],
-                ["claro", "Claro", Sun],
-                ["sistema", "Sistema", Monitor],
-              ] as const
-            ).map(([t, texto, Icono]) => (
-              <button
-                key={t}
-                role="radio"
-                aria-checked={tema === t}
-                onClick={() => cambiarTema(t)}
-                className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 pt-2.5 pb-[9px] text-[12.5px] transition duration-150 ${
-                  tema === t
-                    ? "border-accent bg-accent-soft text-text"
-                    : "border-line-2 text-text-2 hover:bg-surface-2"
-                }`}
-              >
-                <Icono
-                  size={20}
-                  strokeWidth={1.8}
-                  className={tema === t ? "text-accent-text" : ""}
-                />
-                {texto}
-              </button>
-            ))}
-          </div>
-          <div className="border-t border-line px-3.5 pt-3 pb-3.5">
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="text-[15px]">Color de la app</span>
-              <span className="text-sm text-muted">{ACENTOS.find((a) => a.id === acento)?.nombre}</span>
-            </div>
-            <div className="flex flex-wrap gap-1" role="radiogroup" aria-label="Color de la app">
-              {ACENTOS.map((a) => (
-                <button
-                  key={a.id}
-                  role="radio"
-                  aria-checked={acento === a.id}
-                  aria-label={a.nombre}
-                  title={a.nombre}
-                  onClick={() => cambiarAcento(a.id)}
-                  className="grid h-11 w-11 place-items-center rounded-full transition duration-150 focus-visible:outline-2 focus-visible:outline-accent-text"
-                >
-                  <span
-                    className={`grid h-8 w-8 place-items-center rounded-full border transition duration-150 ${
-                      acento === a.id
-                        ? "border-transparent shadow-[0_0_0_2px_var(--bg),0_0_0_4px_var(--text)]"
-                        : "border-line-2"
-                    }`}
-                    style={{ background: a.muestra }}
-                  >
-                    {acento === a.id && <Check size={16} strokeWidth={2.6} className="text-[#0b0b0d]" />}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
         </Seccion>
+
+        <AjustesApariencia />
 
         <section className="mx-4 mb-[18px]">
           <h2 className="etiqueta-seccion mb-2.5 pl-1">Fondo</h2>
@@ -469,6 +393,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         <SeccionPlantillas />
 
         <AjustesDatos uid={uid} Seccion={Seccion} Fila={Fila} />
+
+        <AjustesSinConexion Seccion={Seccion} Fila={Fila} />
 
         <AjustesRecordatorios perfil={perfil} guardar={guardar} />
 

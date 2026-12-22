@@ -10,6 +10,7 @@ import type { Perfil, RecordatorioConTarea, TareaConEtiquetas } from "@prodo/cor
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
 import { claves, useAccion, usePerfil } from "./datos";
+import { alarmaDeEnfoque, EVENTO_ENFOQUE } from "./enfoque";
 import { esNativo } from "./plataforma";
 
 export interface Alarma {
@@ -154,6 +155,10 @@ export function calcularAlarmas(
     }
   }
 
+  // 3) Fin de la fase del modo enfoque (solo en el APK: en la web avisa la propia vista)
+  const enfoque = esNativo() ? alarmaDeEnfoque(ahora) : null;
+  if (enfoque) lista.push({ ...enfoque, pantallaCompleta: false, posponerMin });
+
   return lista.sort((a, b) => a.cuando - b.cuando).slice(0, MAX_ALARMAS);
 }
 
@@ -262,10 +267,12 @@ export function useAlarmas() {
     };
     aplicar();
     const sub = qc.getQueryCache().subscribe(programar);
+    window.addEventListener(EVENTO_ENFOQUE, aplicar);
     // Por si el equipo se durmió o cambió la hora
     const cada = setInterval(aplicar, 5 * 60_000);
     return () => {
       sub();
+      window.removeEventListener(EVENTO_ENFOQUE, aplicar);
       clearTimeout(espera);
       clearTimeout(temporizador);
       clearInterval(cada);

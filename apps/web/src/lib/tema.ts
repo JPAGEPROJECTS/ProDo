@@ -1,8 +1,16 @@
 "use client";
 import { registerPlugin } from "@capacitor/core";
 import { esNativo } from "./plataforma";
+import {
+  aplicarAlDocumento,
+  guardarApariencia,
+  leerApariencia,
+  type Apariencia,
+  type ModoTema,
+} from "./apariencia";
 
-export type Tema = "oscuro" | "claro" | "sistema";
+/** Tema elegido: uno de los temas de lib/apariencia.ts o "sistema". */
+export type Tema = ModoTema;
 
 /** Plugin nativo (android/.../sistema/SistemaPlugin): colores de las barras del sistema. */
 const ProdoSistema = registerPlugin<{
@@ -10,14 +18,23 @@ const ProdoSistema = registerPlugin<{
 }>("ProdoSistema");
 
 export function leerTema(): Tema {
-  return (localStorage.getItem("prodo-tema") as Tema | null) ?? "oscuro";
+  return leerApariencia().tema;
 }
 
 export function aplicarTema(t: Tema) {
-  localStorage.setItem("prodo-tema", t);
-  const oscuro =
-    t === "oscuro" || (t === "sistema" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.classList.toggle("dark", oscuro);
+  aplicarApariencia({ ...leerApariencia(), tema: t });
+}
+
+/** Guarda y aplica toda la apariencia (tema, texto, densidad…), y repinta las barras del APK. */
+export function aplicarApariencia(a: Apariencia) {
+  guardarApariencia(a);
+  aplicarAlDocumento(a);
+  sincronizarBarrasSistema();
+}
+
+/** Vuelve a aplicar lo guardado: al cambiar el modo claro/oscuro del equipo (tema "Sistema"). */
+export function reaplicarApariencia() {
+  aplicarAlDocumento(leerApariencia());
   sincronizarBarrasSistema();
 }
 

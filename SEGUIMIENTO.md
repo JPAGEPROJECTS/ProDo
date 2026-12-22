@@ -4,6 +4,19 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Mejoras del 2026-12-22 (sin conexión, temas, atajos, enfoque, estadísticas)
+
+- [x] **Sin conexión / PWA**: `sw.js` v3 (abre sin red desde la primera visita, `offline.html`, fondos e imágenes de Storage en caché), píldora `EstadoConexion` en la cabecera, Ajustes → "Sin conexión" (pendientes, con error, reintentar/descartar, descargar todo, espacio usado), cola con errores permanentes en `prodo-pendientes-error`, aviso "Nueva versión disponible" en la web, manifest con shortcuts y `share_target` (`EntradasExternas.tsx`).
+- [x] **Apariencia** (Ajustes → Apariencia, `lib/apariencia.ts`): 9 temas con `data-tema` (Claro, Papel, Sepia, Alto contraste claro, Oscuro, Grafito, Bosque, Negro puro, Alto contraste oscuro), tema de día/noche para "Sistema", tamaño de texto, densidad, reducir movimiento y 3 fuentes. Script inline sin parpadeo en `layout.tsx`.
+- [x] **Paleta de comandos** (Ctrl/Cmd+K o botón Buscar) y atajos (`lib/atajos.ts`, "?" muestra la ayuda). Fechas en lenguaje natural (`lib/lenguajeNatural.ts`) en la hoja Nueva tarea, el campo rápido de la lista y la paleta.
+- [x] **Modo enfoque** (Pomodoro, botón temporizador en el editor) y vista **Estadísticas** (`?vista=estadisticas`) con meta diaria visible en Hoy. Todo en el equipo, sin migraciones.
+- [x] typecheck, lint (0 errores) y `next build` OK; login, temas y `offline.html` revisados a 390×844 con Playwright; la app abre sin red desde la caché del SW.
+- [ ] Revisar con sesión iniciada a 390×844: cabecera del editor (7 botones), miniaturas de temas, paleta en móvil, modo enfoque, Estadísticas.
+- [ ] Probar en el APK: barras del sistema con cada tema, alarma nativa del fin de fase del enfoque.
+- [ ] Prioridad (`!alta`) necesita una columna nueva en `tareas` (migración).
+- [ ] Selección múltiple de tareas en las listas.
+- [ ] Precache de todos los chunks (hoy solo los que referencia `/`; el resto al usarse o con "Descargar todo").
+
 ### Mejoras de tareas compartidas (2026-12-21)
 
 - [x] **Avatares**: en cada fila, si te la compartieron sale el avatar de la otra persona con un icono de compartir encima; si la compartiste tú, los avatares encimados (hasta 3 y "+N"). Dentro de una lista compartida se muestra una sola vez en la cabecera, y en las filas solo lo compartido por separado. También en el tablero. Componentes `AvatarPersona` / `PilaAvatares` (`ui.tsx`); color fijo por persona.

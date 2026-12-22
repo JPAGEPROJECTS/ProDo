@@ -318,6 +318,13 @@ export function useTarea(id: string | null) {
 
 const VISTAS = ["hoy", "proximas", "asignadas", "bandeja", "compartidas", "todas"] as const;
 let ultimaPrecarga = 0;
+let precargaActiva: (() => Promise<boolean>) | null = null;
+
+/** Lanza la precarga ya mismo (Ajustes → Sin conexión). Devuelve si terminó bien. */
+export function precargarAhora() {
+  ultimaPrecarga = 0;
+  return precargaActiva ? precargaActiva() : Promise.resolve(false);
+}
 
 /**
  * Descarga en segundo plano todas las vistas, grupos, etiquetas y el detalle de las tareas,
@@ -335,7 +342,7 @@ export function usePrecarga() {
   useEffect(() => {
     if (!uid) return;
     const precargar = async () => {
-      if (!onlineManager.isOnline() || Date.now() - ultimaPrecarga < 10 * 60_000) return;
+      if (!onlineManager.isOnline() || Date.now() - ultimaPrecarga < 10 * 60_000) return false;
       ultimaPrecarga = Date.now();
       const a: Accion = (n, x) => ref.current(n, x);
       try {
@@ -374,10 +381,14 @@ export function usePrecarga() {
             staleTime: 30 * 60_000,
           }),
         );
+        localStorage.setItem("prodo-ultima-precarga", String(Date.now()));
+        return true;
       } catch {
         ultimaPrecarga = 0; // se reintenta en la próxima oportunidad
+        return false;
       }
     };
+    precargaActiva = precargar;
     const t = setTimeout(precargar, 1500);
     const quitar = onlineManager.subscribe((enLinea) => enLinea && void precargar());
     const reloj = setInterval(precargar, 10 * 60_000);
@@ -385,6 +396,7 @@ export function usePrecarga() {
       clearTimeout(t);
       quitar();
       clearInterval(reloj);
+      if (precargaActiva === precargar) precargaActiva = null;
     };
   }, [uid, qc]);
 }

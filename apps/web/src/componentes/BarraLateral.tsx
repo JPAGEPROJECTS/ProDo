@@ -28,6 +28,7 @@ import {
   ListChecks,
   MoreHorizontal,
   Plus,
+  BarChart3,
   Share2,
   SlidersHorizontal,
   Sun,
@@ -52,6 +53,7 @@ const VISTAS: { id: Vista; nombre: string; Icono: typeof Sun }[] = [
   { id: "bandeja", nombre: "Sin lista", Icono: Inbox },
   { id: "compartidas", nombre: "Compartidas", Icono: Share2 },
   { id: "todas", nombre: "Todas las pendientes", Icono: ListChecks },
+  { id: "estadisticas", nombre: "Estadísticas", Icono: BarChart3 },
 ];
 
 const fila =

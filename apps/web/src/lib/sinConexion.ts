@@ -21,11 +21,17 @@ import { useSyncExternalStore } from "react";
 
 type TareaDetalle = TareaConEtiquetas & { bloques: Bloque[]; rol: string | null; etiquetas: unknown[] };
 
-interface Pendiente {
+export interface Pendiente {
   id: string;
   nombre: string;
   args: Record<string, unknown>;
   creado: number;
+  /** Intentos fallidos por errores temporales del servidor (5xx, sesión vencida…). */
+  intentos?: number;
+  /** Motivo por el que no se pudo aplicar (solo en la lista de cambios con error). */
+  error?: string;
+  /** Cuándo falló por última vez. */
+  fallo?: number;
 }
 
 /** Acciones que se pueden hacer sin conexión (no dependen de buscar datos en el servidor). */
@@ -67,36 +73,89 @@ function ejecutarOperacion(nombre: string, args: Record<string, unknown>, ctx: C
 const esLectura = (n: string) => /^(listar|buscar|ver)_/.test(n);
 
 const CLAVE = "prodo-pendientes";
+const CLAVE_ERRORES = "prodo-pendientes-error";
+const CLAVE_ULTIMA = "prodo-ultima-sync";
+/** Después de tantos errores temporales seguidos, el cambio pasa a "con error" para no frenar la cola. */
+const MAX_INTENTOS = 5;
 
 // ---------- Cola persistente ----------
 
-let cola: Pendiente[] = cargar();
+let cola: Pendiente[] = cargar(CLAVE);
+let fallidos: Pendiente[] = cargar(CLAVE_ERRORES);
 let sincronizando = false;
 let ultimoError: string | null = null;
+let ultimaSync: number | null = cargarNumero(CLAVE_ULTIMA);
 const oyentes = new Set<() => void>();
 
-function cargar(): Pendiente[] {
+function cargar(clave: string): Pendiente[] {
   if (typeof window === "undefined") return [];
   try {
-    return JSON.parse(localStorage.getItem(CLAVE) ?? "[]") as Pendiente[];
+    const l = JSON.parse(localStorage.getItem(clave) ?? "[]");
+    return Array.isArray(l) ? (l as Pendiente[]) : [];
   } catch {
     return [];
   }
 }
 
+function cargarNumero(clave: string): number | null {
+  if (typeof window === "undefined") return null;
+  const n = Number(localStorage.getItem(clave));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+export interface EstadoSync {
+  /** Cambios esperando a enviarse. */
+  pendientes: number;
+  /** Cambios que el servidor rechazó (se muestran en Ajustes → Sin conexión). */
+  fallidos: number;
+  sincronizando: boolean;
+  error: string | null;
+  /** Última vez que la cola quedó vacía tras enviar (ms). */
+  ultimaSync: number | null;
+  cola: readonly Pendiente[];
+  conError: readonly Pendiente[];
+}
+
+function foto(): EstadoSync {
+  return {
+    pendientes: cola.length,
+    fallidos: fallidos.length,
+    sincronizando,
+    error: ultimoError,
+    ultimaSync,
+    cola,
+    conError: fallidos,
+  };
+}
+
 function guardar() {
-  localStorage.setItem(CLAVE, JSON.stringify(cola));
-  instantanea = { pendientes: cola.length, sincronizando, error: ultimoError };
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(cola));
+    localStorage.setItem(CLAVE_ERRORES, JSON.stringify(fallidos));
+    if (ultimaSync) localStorage.setItem(CLAVE_ULTIMA, String(ultimaSync));
+    else localStorage.removeItem(CLAVE_ULTIMA);
+  } catch {
+    /* almacenamiento lleno o bloqueado: la cola sigue en memoria */
+  }
+  instantanea = foto();
   oyentes.forEach((f) => f());
 }
 
-let instantanea: { pendientes: number; sincronizando: boolean; error: string | null } = {
-  pendientes: cola.length,
-  sincronizando,
-  error: ultimoError,
-};
+let instantanea: EstadoSync = foto();
 
-/** Estado para la interfaz: cambios en cola, si está enviando y el último error. */
+// Otra pestaña cambió la cola: se recarga para no pisarla
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key !== CLAVE && e.key !== CLAVE_ERRORES && e.key !== CLAVE_ULTIMA) return;
+    cola = cargar(CLAVE);
+    fallidos = cargar(CLAVE_ERRORES);
+    ultimaSync = cargarNumero(CLAVE_ULTIMA);
+    instantanea = foto();
+    oyentes.forEach((f) => f());
+  });
+}
+
+/** Estado para la interfaz: cambios en cola, con error, si está enviando y el último error. */
 export function useEstadoSync() {
   return useSyncExternalStore(
     (f) => {
@@ -124,7 +183,15 @@ export function esErrorDeRed(e: unknown) {
   );
 }
 
-const esDuplicado = (e: unknown) => /duplicate key|23505/i.test(e instanceof Error ? e.message : String(e));
+const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+const esDuplicado = (e: unknown) => /duplicate key|23505/i.test(mensaje(e));
+
+/** Errores que pueden arreglarse solos (servidor caído, sesión por renovar): se reintenta luego. */
+const esTemporal = (e: unknown) =>
+  /\b5\d\d\b|server error|service unavailable|bad gateway|gateway timeout|upstream|jwt expired|too many requests|\b429\b/i.test(
+    mensaje(e),
+  );
 
 // ---------- Ejecutar con respaldo ----------
 
@@ -170,7 +237,7 @@ function conIds(nombre: string, a: Record<string, unknown>) {
 }
 
 function encolar(nombre: string, args: Record<string, unknown>, ctx: Contexto, qc: QueryClient) {
-  cola.push({ id: nuevoId(), nombre, args, creado: Date.now() });
+  cola = [...cola, { id: nuevoId(), nombre, args, creado: Date.now() }];
   guardar();
   return aplicarLocal(qc, nombre, args, ctx.usuarioId);
 }
@@ -182,7 +249,7 @@ export async function sincronizar(ctx: Contexto, qc: QueryClient) {
   sincronizando = true;
   ultimoError = null;
   guardar();
-  let descartadas = 0;
+  let rechazadas = 0;
   try {
     while (cola.length > 0) {
       const p = cola[0];
@@ -191,18 +258,30 @@ export async function sincronizar(ctx: Contexto, qc: QueryClient) {
       } catch (e) {
         if (esErrorDeRed(e)) break; // se reintenta más tarde, en el mismo orden
         if (!esDuplicado(e)) {
-          // Ya no aplica (por ejemplo, alguien borró la tarea): se descarta para no bloquear la cola
-          descartadas++;
-          console.warn("Cambio sin conexión descartado", p.nombre, e);
+          const intentos = (p.intentos ?? 0) + 1;
+          if (esTemporal(e) && intentos < MAX_INTENTOS) {
+            cola = [{ ...p, intentos }, ...cola.slice(1)];
+            guardar();
+            break; // el servidor no respondió bien: se reintenta luego sin perder el orden
+          }
+          // El servidor lo rechazó (por ejemplo, alguien borró la tarea o ya no hay permiso):
+          // se aparta a "con error" para no bloquear la cola y la persona decide qué hacer
+          rechazadas++;
+          fallidos = [...fallidos, { ...p, intentos, error: mensaje(e) || "Error desconocido", fallo: Date.now() }];
+          console.warn("Cambio sin conexión rechazado", p.nombre, e);
         }
       }
-      cola.shift();
+      cola = cola.slice(1);
       guardar();
     }
+    if (cola.length === 0) ultimaSync = Date.now();
   } finally {
     sincronizando = false;
-    if (descartadas)
-      ultimoError = `${descartadas} cambio${descartadas > 1 ? "s" : ""} hecho${descartadas > 1 ? "s" : ""} sin conexión no se pudo${descartadas > 1 ? "ieron" : ""} aplicar.`;
+    if (rechazadas)
+      ultimoError =
+        rechazadas > 1
+          ? `${rechazadas} cambios hechos sin conexión no se pudieron aplicar.`
+          : "1 cambio hecho sin conexión no se pudo aplicar.";
     guardar();
     if (cola.length === 0) qc.invalidateQueries();
   }
@@ -213,13 +292,116 @@ export function descartarError() {
   guardar();
 }
 
+// ---------- Gestionar la cola desde Ajustes ----------
+
+/** Quita un cambio en espera o con error. Recarga los datos para deshacer su efecto local. */
+export function descartarPendiente(id: string, qc: QueryClient) {
+  if (cola[0]?.id === id && sincronizando) return false; // se está enviando ahora mismo
+  cola = cola.filter((p) => p.id !== id);
+  fallidos = fallidos.filter((p) => p.id !== id);
+  if (!fallidos.length) ultimoError = null;
+  guardar();
+  if (onlineManager.isOnline()) void qc.invalidateQueries();
+  return true;
+}
+
+/** Vacía la cola y la lista de errores. Lo hecho sin conexión se pierde. */
+export function descartarTodos(qc: QueryClient, cuales: "todo" | "errores" = "todo") {
+  if (sincronizando && cuales === "todo") return false;
+  if (cuales === "todo") cola = [];
+  fallidos = [];
+  ultimoError = null;
+  guardar();
+  if (onlineManager.isOnline()) void qc.invalidateQueries();
+  return true;
+}
+
+/** Vuelve a poner en la cola un cambio que falló (al final, para no adelantarse a los demás). */
+export function reintentarFallido(id: string, ctx: Contexto, qc: QueryClient) {
+  const p = fallidos.find((x) => x.id === id);
+  if (!p) return;
+  fallidos = fallidos.filter((x) => x.id !== id);
+  cola = [...cola, { id: p.id, nombre: p.nombre, args: p.args, creado: p.creado }];
+  if (!fallidos.length) ultimoError = null;
+  guardar();
+  return sincronizar(ctx, qc);
+}
+
+/** Envía la cola ya mismo (botón "Sincronizar ahora"). */
+export function reintentarAhora(ctx: Contexto, qc: QueryClient) {
+  cola = cola.map((p) => ({ ...p, intentos: 0 }));
+  guardar();
+  return sincronizar(ctx, qc);
+}
+
+const NOMBRES: Record<string, string> = {
+  crear_tarea: "Crear tarea",
+  editar_tarea: "Editar tarea",
+  completar_tarea: "Completar tarea",
+  poner_en_hoy: "Cambiar Mi día",
+  borrar_tarea: "Borrar tarea",
+  mover_tarea: "Mover tarea",
+  agregar_bloques: "Agregar contenido",
+  editar_bloque: "Editar contenido",
+  marcar_checkbox: "Marcar casilla",
+  reordenar_bloques: "Reordenar contenido",
+  borrar_bloque: "Borrar contenido",
+  crear_grupo: "Crear lista",
+  editar_grupo: "Editar lista",
+  archivar_grupo: "Archivar lista",
+  borrar_grupo: "Borrar lista",
+  etiquetar_tarea: "Poner etiqueta",
+  quitar_etiqueta: "Quitar etiqueta",
+  compartir: "Compartir",
+  dejar_de_compartir: "Dejar de compartir",
+  asignar_tarea: "Asignar tarea",
+  marcar_leidas: "Marcar notificaciones como leídas",
+  actualizar_perfil: "Cambiar tu perfil",
+};
+
+/** Texto legible de un cambio en cola: qué es y sobre qué (con el nombre de la tarea si se conoce). */
+export function describirPendiente(p: Pendiente, qc: QueryClient): { accion: string; sobre: string | null } {
+  const a = p.args;
+  let accion = NOMBRES[p.nombre] ?? p.nombre.replace(/_/g, " ");
+  if (p.nombre === "completar_tarea" && a.completada === false) accion = "Reabrir tarea";
+  if (p.nombre === "poner_en_hoy") accion = a.en_hoy === false ? "Quitar de Mi día" : "Poner en Mi día";
+  if (p.nombre === "marcar_checkbox" && a.marcado === false) accion = "Desmarcar casilla";
+  if (p.nombre === "archivar_grupo" && a.archivado === false) accion = "Desarchivar lista";
+  if (p.nombre === "crear_grupo" && a.tipo === "espacio") accion = "Crear grupo";
+
+  const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  if (texto(a.titulo) && p.nombre === "crear_tarea") return { accion, sobre: texto(a.titulo) };
+  if (texto(a.nombre) && p.nombre.endsWith("_grupo")) return { accion, sobre: texto(a.nombre) };
+
+  const idTarea = texto(a.tarea_id) ?? (p.nombre.endsWith("_tarea") || p.nombre === "poner_en_hoy" ? texto(a.id) : null);
+  if (idTarea) {
+    const t = qc.getQueryData<{ titulo?: string }>(["tarea", idTarea]);
+    let titulo = t?.titulo ?? null;
+    if (!titulo)
+      for (const [, l] of qc.getQueriesData<TareaConEtiquetas[]>({ queryKey: ["tareas"] })) {
+        titulo ??= Array.isArray(l) ? (l.find((x) => x.id === idTarea)?.titulo ?? null) : null;
+      }
+    return { accion, sobre: titulo };
+  }
+  if (p.nombre.endsWith("_grupo") && texto(a.id)) {
+    const g = qc.getQueryData<{ id: string; nombre: string }[]>(["grupos"])?.find((x) => x.id === a.id);
+    return { accion, sobre: g?.nombre ?? null };
+  }
+  if (p.nombre === "compartir" || p.nombre === "dejar_de_compartir" || p.nombre === "asignar_tarea")
+    return { accion, sobre: texto(a.usuario) ?? texto(a.correo) };
+  return { accion, sobre: null };
+}
+
 /** Al cerrar sesión: borra la cola y la caché guardada en el equipo (pueden ser datos de otra persona). */
 export function limpiarDatosLocales(qc: QueryClient) {
   cola = [];
+  fallidos = [];
+  ultimaSync = null;
   ultimoError = null;
   guardar();
   qc.clear();
   localStorage.removeItem("prodo-cache");
+  localStorage.removeItem("prodo-ultima-precarga");
 }
 
 /** Sesión guardada por Supabase en el equipo (para seguir trabajando sin red con el token vencido). */

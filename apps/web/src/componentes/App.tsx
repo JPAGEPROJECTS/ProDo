@@ -2,13 +2,11 @@
 import {
   Bell,
   CalendarDays,
-  CircleAlert,
-  CloudOff,
   Download,
   Inbox,
   ListChecks,
   Menu,
-  RefreshCw,
+  Search,
   Sparkles,
   Sun,
   X,
@@ -27,26 +25,28 @@ import {
 import { urlFondo } from "@/lib/fondos";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { ProveedorSesion, useCtx, useSesion } from "@/lib/sesion";
-import {
-  descartarError,
-  iniciarSincronizacion,
-  useEnLinea,
-  useEstadoSync,
-} from "@/lib/sinConexion";
+import { iniciarSincronizacion } from "@/lib/sinConexion";
 import { useEnlacesWidgets, useWidgets } from "@/lib/widgets";
 import { useAlarmas } from "@/lib/alarmas";
 import { usePushNativo } from "@/lib/pushNativo";
+import { abrirPaleta } from "@/lib/atajos";
 import { AlertaRecordatorio } from "./AlertaRecordatorio";
 import { Ajustes } from "./Ajustes";
+import { AvisoVersionWeb } from "./AvisoVersionWeb";
 import { BarraLateral } from "./BarraLateral";
 import { Chat } from "./Chat";
 import { ConfigServidor } from "./ConfigServidor";
+import { Estadisticas } from "./Estadisticas";
 import { EditorTarea } from "./EditorTarea";
+import { EntradasExternas } from "./EntradasExternas";
+import { EstadoConexion } from "./EstadoConexion";
 import { ListaTareas } from "./ListaTareas";
 import { Login } from "./Login";
 import { NuevaContrasena } from "./NuevaContrasena";
 import { Notificaciones } from "./Notificaciones";
+import { Enfoque } from "./ModoEnfoque";
 import { Logo } from "./ui";
+import { ComandosGlobales } from "./PaletaComandos";
 
 export default function App() {
   const [configurado] = useState(() => Boolean(leerConfig()));
@@ -149,8 +149,16 @@ function Principal() {
           <button className="boton-icono lg:invisible" aria-label="Menú" onClick={() => setMenu(true)}>
             <Menu size={20} strokeWidth={1.8} />
           </button>
-          <IndicadorConexion />
+          <EstadoConexion onAbrir={() => setPagina("ajustes")} />
           <div className="flex gap-1">
+            <button
+              className="boton-icono"
+              aria-label="Buscar"
+              title="Buscar y comandos (Ctrl+K)"
+              onClick={abrirPaleta}
+            >
+              <Search size={20} strokeWidth={1.8} />
+            </button>
             <button
               className="boton-icono hidden lg:inline-grid"
               aria-label="Asistente"
@@ -177,7 +185,8 @@ function Principal() {
             className={`min-w-0 flex-1 overflow-y-auto pb-32 lg:pb-10 ${ruta.tarea ? "hidden lg:block" : ""}`}
           >
             <AvisoActualizacion />
-            <ListaTareas ruta={ruta} />
+            <AvisoVersionWeb />
+            {ruta.vista === "estadisticas" ? <Estadisticas /> : <ListaTareas ruta={ruta} />}
           </section>
           {ruta.tarea && (
             <section className="fixed inset-0 z-20 flex flex-col overflow-y-auto bg-bg lg:static lg:z-auto lg:w-[min(560px,55%)] lg:border-l lg:border-line">
@@ -215,6 +224,12 @@ function Principal() {
       {pagina === "notificaciones" && <Notificaciones onCerrar={() => setPagina(null)} />}
       {pagina === "ajustes" && <Ajustes onCerrar={() => setPagina(null)} />}
       <AlertaRecordatorio />
+      <EntradasExternas />
+      <Enfoque />
+      <ComandosGlobales
+        onAjustes={() => setPagina("ajustes")}
+        onNotificaciones={() => setPagina("notificaciones")}
+      />
     </div>
   );
 }
@@ -257,38 +272,4 @@ function useSincronizacion() {
     if (!uid) return;
     return iniciarSincronizacion(() => ref.current, qc);
   }, [uid, qc]);
-}
-
-/** Estado de la conexión en la cabecera: solo aparece si hay algo que contar. */
-function IndicadorConexion() {
-  const enLinea = useEnLinea();
-  const { pendientes, sincronizando, error } = useEstadoSync();
-  const n = pendientes > 0 ? ` · ${pendientes} por sincronizar` : "";
-  if (error)
-    return (
-      <button
-        className="chip animar-aparecer h-8 max-w-[62%] !bg-overdue-soft !text-overdue"
-        onClick={descartarError}
-        title="Ocultar"
-        role="status"
-      >
-        <CircleAlert size={14} strokeWidth={2} className="shrink-0" />
-        <span className="truncate">{error}</span>
-      </button>
-    );
-  if (!enLinea)
-    return (
-      <span className="chip animar-aparecer h-8 max-w-[62%]" role="status">
-        <CloudOff size={14} strokeWidth={2} className="shrink-0" />
-        <span className="truncate">Sin conexión{n}</span>
-      </span>
-    );
-  if (pendientes > 0 || sincronizando)
-    return (
-      <span className="chip animar-aparecer h-8 max-w-[62%]" role="status">
-        <RefreshCw size={14} strokeWidth={2} className="shrink-0 motion-safe:animate-spin" />
-        <span className="truncate">Sincronizando{pendientes ? ` ${pendientes}` : ""}</span>
-      </span>
-    );
-  return null;
 }
