@@ -12,7 +12,8 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [x] `AvatarPersona` busca el avatar en el mapa de compartidos (`useAvatarDe`), así sale en filas, tablero, diálogo de compartir y franja del editor sin tocar cada uso. También en la barra lateral.
 - [x] El código tolera la base sin la columna (error 42703 → sin avatar).
 - [x] Migración aplicada en producción el 2026-12-22 (Management API) y caché de PostgREST recargada: columna, bucket y 3 políticas verificados.
-- [ ] Publicar (`pnpm publicar`) + commit y push.
+- [x] Publicado (APK + web) y subido a GitHub el 2026-12-22.
+- [ ] Revisar en el celular (390×844) el selector de avatar y cómo se ve en tareas compartidas.
 - [ ] Regenerar `tipos-db.ts` con `pnpm db:tipos` (se agregó `avatar` a mano).
 
 ### Mejoras del 2026-12-22 (sin conexión, temas, atajos, enfoque, estadísticas)
