@@ -1,0 +1,48 @@
+package com.prodo.reloj.ui
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.navigation.SwipeDismissableNavHost
+import androidx.wear.compose.navigation.composable
+import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.prodo.reloj.datos.Repositorio
+
+@Composable
+fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, nuevaAtendida: () -> Unit = {}) = TemaReloj {
+    val usuario by repo.usuario.collectAsStateWithLifecycle()
+    AppScaffold {
+        if (usuario == null) {
+            Entrar(repo)
+            return@AppScaffold
+        }
+        val nav = rememberSwipeDismissableNavController()
+        // Los ids son uuid: van en la ruta tal cual
+        SwipeDismissableNavHost(nav, startDestination = "hoy") {
+            composable("hoy") {
+                Hoy(repo, { nav.navigate("tarea/$it") }, { nav.navigate("nueva/hoy") }, { nav.navigate("listas") }, { nav.navigate("cuenta") })
+            }
+            composable("listas") { Listas(repo) { nav.navigate("lista/$it") } }
+            composable("lista/{id}") {
+                val id = it.arguments?.getString("id") ?: return@composable
+                Lista(repo, id, { t -> nav.navigate("tarea/$t") }, { nav.navigate("nueva/$id") })
+            }
+            composable("tarea/{id}") {
+                DetalleTarea(repo, it.arguments?.getString("id") ?: return@composable)
+            }
+            composable("nueva/{destino}") {
+                Nueva(repo, it.arguments?.getString("destino") ?: "hoy") { nav.popBackStack() }
+            }
+            composable("cuenta") { Cuenta(repo) }
+        }
+        LaunchedEffect(pedirNueva) {
+            if (pedirNueva) {
+                nav.popBackStack("hoy", inclusive = false)
+                nav.navigate("nueva/hoy")
+                nuevaAtendida()
+            }
+        }
+    }
+}

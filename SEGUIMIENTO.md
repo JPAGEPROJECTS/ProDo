@@ -167,3 +167,12 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 2. Descargar `google-services.json` → `apps/web/android/app/google-services.json`.
 3. Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada → guardar como `firebase-cuenta.json` en la raíz (ignorado por git).
 4. Claude: `supabase secrets set FCM_CUENTA_SERVICIO=...`, `pnpm publicar`, commit y push.
+
+## App para Wear OS (2026-12-23, rama `wear-os`)
+
+- [x] `apps/wear`: Hoy, listas (con secciones), detalle con casillas, tarea nueva por voz o teclado, Mi día, cuenta.
+- [x] Tile "Hoy" y complicación con las pendientes. Funciona sin el teléfono y sin conexión (cola de cambios).
+- [x] Pruebas con servidor simulado y capturas en 192 y 225 dp.
+- [ ] Probar en un reloj de verdad: teclado y voz, corona, tile, complicación e inicio de sesión real.
+- [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).
+- [ ] Decidir si `pnpm publicar` también sube el APK del reloj.

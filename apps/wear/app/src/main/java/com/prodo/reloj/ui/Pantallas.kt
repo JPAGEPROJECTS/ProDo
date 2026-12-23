@@ -1,0 +1,291 @@
+package com.prodo.reloj.ui
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
+import androidx.wear.compose.material3.Card
+import androidx.wear.compose.material3.CardDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.ListHeader
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
+import com.prodo.reloj.R
+import com.prodo.reloj.datos.Grupo
+import com.prodo.reloj.datos.Repositorio
+import com.prodo.reloj.datos.SIN_LISTA
+import com.prodo.reloj.datos.Tarea
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.ZoneId
+
+/** Lista con título, avisos de conexión y (opcional) botón de borde. Base de todas las pantallas. */
+@Composable
+private fun Pantalla(
+    titulo: String,
+    repo: Repositorio,
+    boton: Pair<String, () -> Unit>? = null,
+    botonActivo: Boolean = true,
+    contenido: TransformingLazyColumnScope.(TransformationSpec) -> Unit,
+) {
+    val estado = rememberTransformingLazyColumnState()
+    val spec = rememberTransformationSpec()
+    val sinRed by repo.sinRed.collectAsStateWithLifecycle()
+    val aviso by repo.aviso.collectAsStateWithLifecycle()
+    val cola by repo.cola.collectAsStateWithLifecycle()
+    val lista: @Composable (PaddingValues) -> Unit = { margen ->
+        TransformingLazyColumn(state = estado, contentPadding = margen) {
+            item {
+                ListHeader(Modifier.fillMaxWidth().transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
+                    Text(titulo, color = Tinta.lima, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2)
+                }
+            }
+            aviso?.let { a -> item { FilaBoton(a, spec, detalle = "Toca para cerrar", punto = Tinta.vencida) { repo.cerrarAviso() } } }
+            if (sinRed) item {
+                NotaPequena(if (cola.isEmpty()) "Sin conexión" else "Sin conexión · ${cola.size} por enviar")
+            }
+            contenido(spec)
+        }
+    }
+    if (boton == null) ScreenScaffold(estado) { lista(it) }
+    else ScreenScaffold(estado, edgeButton = {
+        EdgeButton(onClick = boton.second, enabled = botonActivo) { Text(boton.first, fontWeight = FontWeight.SemiBold) }
+    }) { lista(it) }
+}
+
+/** Carga al mostrarse y cada minuto mientras la pantalla siga encendida. */
+@Composable
+private fun CargarVisible(clave: Any?, cargar: suspend () -> Unit) {
+    val ciclo = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(clave) {
+        ciclo.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                cargar()
+                delay(60_000)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Girando() = Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    CircularProgressIndicator(Modifier.size(28.dp))
+}
+
+// ---------- Hoy ----------
+
+@Composable
+fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: () -> Unit, cuenta: () -> Unit) {
+    val tareas by repo.hoy.collectAsStateWithLifecycle()
+    CargarVisible(Unit) { repo.cargarHoy() }
+    Pantalla("Hoy", repo, boton = "Nueva" to nueva) { spec ->
+        val l = tareas
+        when {
+            l == null -> item { Girando() }
+            l.isEmpty() -> item { Mensaje("Todo listo por hoy", "Lo que venza hoy o pongas en Hoy aparece aquí.") }
+            else -> items(l, key = { it.id }) { t -> FilaTarea(t, spec, { repo.completar(t, it) }) { abrir(t.id) } }
+        }
+        item(key = "ir-listas") { FilaBoton("Listas", spec, R.drawable.ic_lista, alTocar = listas) }
+        item(key = "ir-cuenta") { FilaBoton("Cuenta", spec, R.drawable.ic_persona, alTocar = cuenta) }
+    }
+}
+
+// ---------- Listas ----------
+
+/** Listas sueltas primero y luego cada grupo con las suyas, como en la barra lateral de la web. */
+private fun ordenadas(grupos: List<Grupo>): List<Pair<String?, List<Grupo>>> {
+    val espacios = grupos.filter { it.tipo == "espacio" }
+    val ids = espacios.mapTo(HashSet()) { it.id }
+    val listas = grupos.filter { it.tipo == "lista" || it.tipo == "proyecto" }
+    return listOf(null to listas.filter { it.padreId !in ids }) +
+        espacios.map { e -> e.nombre to listas.filter { it.padreId == e.id } }.filter { it.second.isNotEmpty() }
+}
+
+@Composable
+fun Listas(repo: Repositorio, abrir: (String) -> Unit) {
+    val grupos by repo.grupos.collectAsStateWithLifecycle()
+    CargarVisible(Unit) { repo.cargarGrupos() }
+    Pantalla("Listas", repo) { spec ->
+        item(key = SIN_LISTA) { FilaBoton("Sin lista", spec, punto = Tinta.casilla) { abrir(SIN_LISTA) } }
+        val g = grupos
+        if (g == null) item { Girando() }
+        else ordenadas(g).forEach { (grupo, listas) ->
+            if (grupo != null) item(key = "g:$grupo:${listas.first().id}") { NotaPequena(grupo, Tinta.texto2) }
+            items(listas, key = { it.id }) { l ->
+                FilaBoton(l.nombre, spec, punto = colorApp(l.color) ?: Tinta.casilla) { abrir(l.id) }
+            }
+        }
+    }
+}
+
+@Composable
+fun Lista(repo: Repositorio, id: String, abrir: (String) -> Unit, nueva: () -> Unit) {
+    val grupos by repo.grupos.collectAsStateWithLifecycle()
+    val todas by repo.porLista.collectAsStateWithLifecycle()
+    LaunchedEffect(id) { repo.abrirLista(id) }
+    CargarVisible(id) { repo.cargarLista(id) }
+    val nombre = if (id == SIN_LISTA) "Sin lista" else grupos?.find { it.id == id }?.nombre ?: "Lista"
+    val secciones = remember(todas, grupos) { repo.secciones(id, todas) }
+    Pantalla(nombre, repo, boton = "Nueva" to nueva) { spec ->
+        when {
+            id !in todas -> item { Girando() }
+            secciones.isEmpty() -> item { Mensaje("Nada pendiente", "Crea la primera tarea con Nueva.") }
+            else -> secciones.forEach { s ->
+                if (s.nombre != null) item { NotaPequena(s.nombre, Tinta.texto2) }
+                items(s.tareas, key = { it.id }) { t -> FilaTarea(t, spec, { repo.completar(t, it) }) { abrir(t.id) } }
+            }
+        }
+    }
+}
+
+// ---------- Detalle ----------
+
+@Composable
+fun DetalleTarea(repo: Repositorio, id: String) {
+    val hoy by repo.hoy.collectAsStateWithLifecycle()
+    val listas by repo.porLista.collectAsStateWithLifecycle()
+    val miDia by repo.miDia.collectAsStateWithLifecycle()
+    val bloques by repo.bloques.collectAsStateWithLifecycle()
+    val sinRed by repo.sinRed.collectAsStateWithLifecycle()
+    // Si sale de las listas mientras se ve (por ejemplo, la completó otra persona), se conserva la última
+    var ultima by remember { mutableStateOf<Tarea?>(null) }
+    val t = remember(hoy, listas) { repo.tarea(id) ?: ultima?.copy(completada = true) }
+    LaunchedEffect(t) { if (t != null) ultima = t }
+    LaunchedEffect(id) { repo.abrirTarea(id) }
+    CargarVisible(id) { repo.cargarBloques(id) }
+    if (t == null) return Pantalla("Tarea", repo) { item { Mensaje("Esta tarea ya no está") } }
+
+    Pantalla(
+        t.titulo, repo,
+        boton = (if (t.completada) "Reabrir" else "Completar") to { repo.completar(t, !t.completada) },
+    ) { spec ->
+        t.fechaLimite?.let { f ->
+            item {
+                val repite = if (t.repetir != null) " · Se repite" else ""
+                NotaPequena((if (t.vencida()) "Venció: " else "") + fechaCorta(f) + repite, if (t.vencida()) Tinta.vencida else Tinta.texto2)
+            }
+        }
+        val lista = bloques[id]
+        if (lista == null) item { if (sinRed) NotaPequena("El contenido se verá al volver la conexión.") else Girando() }
+        else items(lista, key = { it.id }) { b ->
+            val sangria = Modifier.padding(start = (b.nivel * 8).dp)
+            when (b.tipo) {
+                "checkbox" -> Card(
+                    onClick = { repo.marcar(id, b, !b.marcado) },
+                    modifier = sangria.fillMaxWidth().transformedHeight(this, spec).heightIn(min = 48.dp),
+                    transformation = SurfaceTransformation(spec),
+                    colors = CardDefaults.cardColors(containerColor = Tinta.superficie),
+                    contentPadding = PaddingValues(end = 14.dp),
+                ) {
+                    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Casilla(b.marcado, { repo.marcar(id, b, it) }, b.contenido, null, RoundedCornerShape(7.dp))
+                        Text(
+                            b.contenido, Modifier.weight(1f).padding(vertical = 8.dp),
+                            color = if (b.marcado) Tinta.tenue else Tinta.texto,
+                            textDecoration = if (b.marcado) TextDecoration.LineThrough else null,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+                "titulo" -> Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.titleMedium)
+                "texto" -> if (b.contenido.isNotBlank()) Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp), color = Tinta.texto2, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (!t.completada && (id in miDia || !repo.venceHoy(t))) item(key = "mi-dia") {
+            val puesta = id in miDia
+            FilaBoton(if (puesta) "Quitar de Hoy" else "Poner en Hoy", spec, R.drawable.ic_sol) { repo.ponerEnHoy(t, !puesta) }
+        }
+    }
+}
+
+// ---------- Nueva ----------
+
+private enum class Cuando(val texto: String, val dias: Long?) { HOY("Hoy", 0), MANANA("Mañana", 1), SIN("Sin fecha", null) }
+
+@Composable
+fun Nueva(repo: Repositorio, destino: String, cerrar: () -> Unit) {
+    var titulo by rememberSaveable { mutableStateOf("") }
+    var cuando by rememberSaveable { mutableStateOf(if (destino == "hoy") Cuando.HOY else Cuando.SIN) }
+    var pedido by rememberSaveable { mutableStateOf(false) }
+    val dictar = rememberDictado("¿Qué hay que hacer?") { titulo = it }
+    // Se abre directo la voz/teclado: en el reloj lo primero es decir la tarea
+    LaunchedEffect(Unit) {
+        if (!pedido) {
+            pedido = true
+            dictar()
+        }
+    }
+    val grupo = destino.takeIf { it != "hoy" && it != SIN_LISTA }
+    Pantalla(
+        "Nueva tarea", repo, botonActivo = titulo.isNotBlank(),
+        boton = "Guardar" to {
+            repo.crear(titulo, cuando.dias?.let { LocalDate.now(ZoneId.systemDefault()).plusDays(it) }, grupo)
+            cerrar()
+        },
+    ) { spec ->
+        item { FilaBoton(titulo.ifBlank { "Decir o escribir" }, spec, if (titulo.isBlank()) R.drawable.ic_mas else null, detalle = if (titulo.isBlank()) null else "Toca para cambiar", alTocar = dictar) }
+        items(Cuando.entries, key = { it.name }) { c ->
+            FilaBoton(c.texto, spec, if (cuando == c) R.drawable.ic_check else null, activo = cuando == c) { cuando = c }
+        }
+    }
+}
+
+// ---------- Cuenta ----------
+
+@Composable
+fun Cuenta(repo: Repositorio) {
+    val usuario by repo.usuario.collectAsStateWithLifecycle()
+    val cola by repo.cola.collectAsStateWithLifecycle()
+    val cargando by repo.cargando.collectAsStateWithLifecycle()
+    var confirmar by remember { mutableStateOf(false) }
+    val alcance = rememberCoroutineScope()
+    Pantalla("Cuenta", repo) { spec ->
+        item { NotaPequena(usuario?.correo.orEmpty(), Tinta.texto2) }
+        item { FilaBoton(if (cargando) "Sincronizando" else "Sincronizar", spec, R.drawable.ic_actualizar) { alcance.launch { repo.cargarHoy() } } }
+        item {
+            FilaBoton(
+                if (confirmar) "Sí, cerrar sesión" else "Cerrar sesión", spec, R.drawable.ic_salir,
+                detalle = when {
+                    !confirmar -> null
+                    cola.isNotEmpty() -> "Se pierden ${cola.size} cambios sin enviar"
+                    else -> "Solo en este reloj"
+                },
+            ) { if (confirmar) alcance.launch { repo.salir() } else confirmar = true }
+        }
+    }
+}

@@ -15,7 +15,7 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 
 ## Stack
 
-- Monorepo pnpm: `apps/web` (Next.js 16 App Router + TS + Tailwind 4, PWA), `apps/mcp` (servidor MCP), `packages/core` (lógica sin React DOM, reutilizable en Expo), `supabase/`.
+- Monorepo pnpm: `apps/web` (Next.js 16 App Router + TS + Tailwind 4, PWA), `apps/mcp` (servidor MCP), `apps/wear` (Wear OS, Kotlin nativo; no es paquete pnpm), `packages/core` (lógica sin React DOM, reutilizable en Expo), `supabase/`.
 - Zod 4, TanStack Query 5, dnd-kit, @google/genai, @modelcontextprotocol/sdk, Capacitor 9 (APK).
 
 ## Detalles técnicos aprendidos
@@ -31,6 +31,7 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 - Enfoque (`lib/enfoque.ts`), estadísticas, meta diaria y recientes de la paleta se guardan solo en el equipo (localStorage `prodo-*`).
 - **Respaldo** (`packages/core/src/respaldo.ts`, Ajustes → Tus datos): exporta solo lo propio a JSON; importar de la misma cuenta conserva ids con `upsert ... ignoreDuplicates` (no duplica), de otra cuenta remapea ids. Necesita red. En el APK se guarda con `@capacitor/filesystem` + `@capacitor/share`.
 - **Compartidas**: `mapaCompartidos()` (core) trae todas las filas de `compartidos` visibles y los perfiles; la web decide con `participacion()` (`apps/web/src/lib/compartidas.ts`) si una tarea es "recibida" (avatar del dueño con insignia) o "enviada" (pila de avatares). `tareas.completada_por/completada_en` los llena un trigger; completar una compartida crea la notificación `completada` para los demás. Las repeticiones copian los compartidos directos con `prodo.sin_aviso_compartido` para no volver a avisar.
+- **Reloj** (`apps/wear`): Compose para Wear OS, mismo `applicationId` que el teléfono y mismo `apps/web/.env.apk`. Habla directo con Supabase (`datos/Api.kt`) con el JWT del usuario; no usa `packages/core`, así que **si cambia una regla en `acciones/tareas.ts` o en la vista Hoy (`lib/datos.ts`), hay que repetirla en `datos/Repositorio.kt`**. Tiene su propia sesión: no copiar el refresh token del teléfono (se rota y cerraría las dos). Las escrituras van a una cola guardada; completar espera 3 s para poder deshacer.
 - Gemini: modelo por `GEMINI_MODELO` (por defecto `gemini-flash-latest`), ciclo de herramientas con tope de 8 pasos, 429 → mensaje amable.
 
 ## Comandos
@@ -40,4 +41,5 @@ App de tareas colaborativa (unos 15 usuarios al inicio), manejable con IA desde 
 - `pnpm test` (Vitest: core con integración contra Supabase local, MCP de punta a punta)
 - `pnpm dev` (web en :3000), `pnpm --filter @prodo/mcp dev` (MCP en :3001)
 - `pnpm apk` → `entregables/ProDo.apk` (necesita Android SDK y JDK 21). También lo copia a `apps/web/public/descargas/ProDo.apk` (ignorado por git; el export estático lo saca del propio APK).
+- `pnpm apk:reloj` → `entregables/ProDo-reloj.apk` (Android SDK 37.2 y JDK 21). Pruebas: `./gradlew :app:testDebugUnitTest` en `apps/wear` (deja capturas en `build/capturas`). `pnpm publicar` no incluye el reloj.
 - `pnpm publicar` → APK + deploy de producción en Vercel. **Regla: después de cualquier cambio, correr `pnpm publicar` y luego commit + push a GitHub (`origin/master`)** para que la web y el botón "Descargar app para Android" del login (`/descargas/ProDo.apk`) queden siempre actualizados.

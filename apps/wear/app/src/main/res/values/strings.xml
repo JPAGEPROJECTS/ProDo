@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_nombre">ProDo</string>
+    <string name="tile_nombre">Hoy</string>
+    <string name="complicacion_nombre">Pendientes de hoy</string>
+</resources>

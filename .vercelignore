@@ -9,6 +9,7 @@ node_modules
 **/.next
 **/out
 apps/web/android
+apps/wear
 apps/web/recursos
 entregables
 .git
