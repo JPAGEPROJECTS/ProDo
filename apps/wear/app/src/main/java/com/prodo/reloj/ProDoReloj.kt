@@ -38,6 +38,7 @@ class ProDoReloj : Application() {
             prefs = getSharedPreferences("datos", MODE_PRIVATE),
             alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             alCambiarHoy = ::refrescarSuperficies,
+            alCambiarRecordatorios = { Alarmas.programar(this, it) },
         )
     }
 
@@ -66,8 +67,9 @@ class SincronizarWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx
         private val conRed = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
         fun programar(ctx: Context) = WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(
-            "hoy", ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<SincronizarWorker>(1, TimeUnit.HOURS).setConstraints(conRed).build(),
+            "hoy", ExistingPeriodicWorkPolicy.UPDATE,
+            // Cada 30 min para que los recordatorios puestos en el teléfono lleguen pronto
+            PeriodicWorkRequestBuilder<SincronizarWorker>(30, TimeUnit.MINUTES).setConstraints(conRed).build(),
         )
 
         /** Para lo que quedó sin enviar al cerrar la app: sale en cuanto haya red. */

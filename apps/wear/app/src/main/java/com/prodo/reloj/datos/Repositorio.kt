@@ -34,6 +34,7 @@ class Repositorio(
     /** Tiempo para arrepentirse antes de avisar al servidor que una tarea se completó. */
     private val esperaMs: Long = 3_000,
     private val alCambiarHoy: () -> Unit = {},
+    private val alCambiarRecordatorios: (List<Recordatorio>) -> Unit = {},
 ) {
     val usuario get() = api.usuario
     val configurado get() = api.configurado
@@ -54,6 +55,26 @@ class Repositorio(
 
     private val _bloques = MutableStateFlow<Map<String, List<Bloque>>>(emptyMap())
     val bloques: StateFlow<Map<String, List<Bloque>>> = _bloques
+
+    /** Lo que vence en los próximos 7 días, sin contar hoy. */
+    private val _proximas = MutableStateFlow(leerLista("proximas", Tarea::de))
+    val proximas: StateFlow<List<Tarea>?> = _proximas
+
+    private val _recordatorios = MutableStateFlow(leerLista("recordatorios", Recordatorio::de).orEmpty())
+    val recordatorios: StateFlow<List<Recordatorio>> = _recordatorios
+
+    /** Tareas que cambiaron de fecha y quizá ya no salen en ninguna lista: su detalle sigue abierto. */
+    private val _movidas = MutableStateFlow<Map<String, Tarea>>(emptyMap())
+    val movidas: StateFlow<Map<String, Tarea>> = _movidas
+
+    /** "Posponer 10 min": avisos locales, guardados para que sobrevivan a un reinicio. */
+    private var pospuestos = leerLista("pospuestos", Recordatorio::de).orEmpty()
+
+    /** id@hora de los que ya sonaron, para no repetirlos si el servidor aún no se enteró. */
+    private var sonados = prefs.getStringSet("sonados", null)?.toList().orEmpty()
+
+    /** Recordatorios de tareas recién completadas: vuelven si se deshace. */
+    private val callados = HashMap<String, Pair<List<Recordatorio>, List<Recordatorio>>>()
 
     private val _sinRed = MutableStateFlow(false)
     val sinRed: StateFlow<Boolean> = _sinRed
@@ -91,6 +112,13 @@ class Repositorio(
     private fun borrarDatos() {
         prefs.edit { clear() }
         recientes.clear()
+        _movidas.value = emptyMap()
+        pospuestos = emptyList()
+        sonados = emptyList()
+        callados.clear()
+        _proximas.value = null
+        _recordatorios.value = emptyList()
+        alCambiarRecordatorios(emptyList())
         _hoy.value = null
         _miDia.value = emptySet()
         _grupos.value = null
@@ -123,6 +151,22 @@ class Repositorio(
         _miDia.value = _cola.value.filter { it.tipo == Pendiente.Tipo.HOY }
             .fold(mias.mapTo(HashSet()) { it.id }) { s, p -> if (p.valor) s.add(p.id) else s.remove(p.id); s }
         fijarHoy(conPendientes(porFecha + mias.filter { it.id !in ids && !it.completada }) { esDeHoy(it) })
+        fijarRecordatorios(
+            api.leer(
+                "recordatorios", "select" to CAMPOS_RECORDATORIO, "enviado" to "eq.false",
+                "tareas.completada" to "eq.false", "order" to "cuando", "limit" to "50",
+            ).lista(Recordatorio::de),
+        )
+    }
+
+    suspend fun cargarProximas(): Boolean = conRed {
+        val manana = LocalDate.now().plusDays(1)
+        val tareas = api.leer(
+            "tareas", "select" to CAMPOS_TAREA, "completada" to "eq.false",
+            "fecha_limite" to "gte.${inicioDe(manana)}", "fecha_limite" to "lt.${inicioDe(manana.plusDays(7))}",
+            "order" to "fecha_limite", "limit" to "100",
+        ).lista(Tarea::de)
+        fijarProximas(conPendientes(tareas, ::esProxima))
     }
 
     suspend fun cargarGrupos(): Boolean = conRed {
@@ -153,7 +197,10 @@ class Repositorio(
         val lista = api.leer(
             "bloques", "select" to CAMPOS_BLOQUE, "tarea_id" to "eq.$tareaId", "order" to "posicion",
         ).lista(Bloque::de)
-        fijarBloques(tareaId, lista.map { b ->
+        val nuevos = _cola.value.filter { it.tipo == Pendiente.Tipo.BLOQUE && it.fecha == tareaId }
+            .filter { p -> lista.none { it.id == p.id } }
+            .map { Bloque(it.id, "checkbox", it.texto.orEmpty()) }
+        fijarBloques(tareaId, (lista + nuevos).map { b ->
             _cola.value.lastOrNull { it.tipo == Pendiente.Tipo.MARCAR && it.id == b.id }
                 ?.let { b.copy(marcado = it.valor) } ?: b
         })
@@ -171,7 +218,8 @@ class Repositorio(
     }
 
     fun tarea(id: String): Tarea? =
-        _hoy.value?.find { it.id == id } ?: _porLista.value.values.firstNotNullOfOrNull { l -> l.find { it.id == id } }
+        _hoy.value?.find { it.id == id } ?: _proximas.value?.find { it.id == id }
+            ?: _porLista.value.values.firstNotNullOfOrNull { l -> l.find { it.id == id } } ?: _movidas.value[id]
 
     private fun idsDeLista(id: String) =
         listOf(id) + _grupos.value.orEmpty().filter { it.padreId == id && it.tipo == "seccion" }.map { it.id }
@@ -186,7 +234,83 @@ class Repositorio(
         val nueva = t.copy(completada = valor)
         if (valor) recientes[t.id] = nueva else recientes.remove(t.id)
         cambiarTarea(t.id) { nueva }
+        if (valor) callar(t.id) else devolverAvisos(t.id)
         encolar(Pendiente(nuevoId(), Pendiente.Tipo.COMPLETAR, t.id, valor), esperaMs)
+    }
+
+    /** Desde la notificación de un recordatorio: puede que la tarea no esté cargada. */
+    fun completarPorId(id: String) {
+        val t = tarea(id)
+        if (t != null) return completar(t, true)
+        callar(id)
+        encolar(Pendiente(nuevoId(), Pendiente.Tipo.COMPLETAR, id), 0)
+    }
+
+    private fun callar(tareaId: String) {
+        val propios = _recordatorios.value.filter { it.tareaId == tareaId }
+        val aplazados = pospuestos.filter { it.tareaId == tareaId }
+        if (propios.isEmpty() && aplazados.isEmpty()) return
+        callados[tareaId] = propios to aplazados
+        pospuestos = pospuestos - aplazados.toSet()
+        fijarRecordatorios(_recordatorios.value - propios.toSet())
+    }
+
+    private fun devolverAvisos(tareaId: String) {
+        val (propios, aplazados) = callados.remove(tareaId) ?: return
+        pospuestos = pospuestos + aplazados
+        fijarRecordatorios(_recordatorios.value + propios)
+    }
+
+    /** Todo lo que debe sonar en el reloj. */
+    fun alarmas(): List<Recordatorio> = _recordatorios.value + pospuestos
+
+    fun posponer(id: String, tareaId: String, titulo: String, minutos: Long) {
+        val clave = "p:" + id.removePrefix("p:")
+        val aviso = Recordatorio(clave, tareaId, titulo, Instant.now().plusSeconds(minutos * 60))
+        pospuestos = pospuestos.filter { it.id != clave } + aviso
+        fijarRecordatorios(_recordatorios.value)
+    }
+
+    fun completadaSinEnviar(id: String) =
+        _cola.value.any { it.tipo == Pendiente.Tipo.COMPLETAR && it.id == id && it.valor } || id in recientes
+
+    /** Un recordatorio acaba de sonar: lo devuelve y deja programada su próxima vez, si la hay. */
+    fun sono(id: String): Recordatorio? {
+        pospuestos.find { it.id == id }?.let { p ->
+            pospuestos = pospuestos - p
+            fijarRecordatorios(_recordatorios.value)
+            return p
+        }
+        val r = _recordatorios.value.find { it.id == id } ?: return null
+        sonados = (sonados + clave(r)).takeLast(100)
+        prefs.edit { putStringSet("sonados", sonados.toSet()) }
+        fijarRecordatorios(_recordatorios.value)
+        return r
+    }
+
+    /** Cambia el día conservando la hora que tuviera; null = sin fecha. */
+    fun cambiarFecha(t: Tarea, dia: LocalDate?) {
+        val zona = ZoneId.systemDefault()
+        val hora = t.fechaLimite?.atZone(zona)?.toLocalTime() ?: LocalTime.of(23, 59)
+        val nueva = t.copy(fechaLimite = dia?.atTime(hora)?.atZone(zona)?.toInstant())
+        _movidas.update { it + (t.id to nueva) }
+        cambiarTarea(t.id) { nueva }
+        _hoy.value?.let { l ->
+            if (esDeHoy(nueva) && l.none { it.id == t.id }) fijarHoy(l + nueva)
+            else fijarHoy(l.filter { it.id != t.id || esDeHoy(nueva) })
+        }
+        _proximas.value?.let { l ->
+            val sin = l.filter { it.id != t.id }
+            fijarProximas(if (esProxima(nueva)) sin + nueva else sin)
+        }
+        encolar(Pendiente(nuevoId(), Pendiente.Tipo.FECHA, t.id, fecha = nueva.fechaLimite?.toString()), 800)
+    }
+
+    /** Punto nuevo (casilla) al final de la tarea. */
+    fun agregarPunto(tareaId: String, texto: String) {
+        val bloque = Bloque(nuevoId(), "checkbox", texto.trim())
+        _bloques.value[tareaId]?.let { fijarBloques(tareaId, it + bloque) }
+        encolar(Pendiente(bloque.id, Pendiente.Tipo.BLOQUE, bloque.id, fecha = tareaId, texto = bloque.contenido), 0)
     }
 
     fun marcar(tareaId: String, bloque: Bloque, valor: Boolean) {
@@ -213,6 +337,7 @@ class Repositorio(
             posicion = Int.MIN_VALUE,
         )
         if (esDeHoy(t)) fijarHoy(_hoy.value.orEmpty() + t)
+        if (esProxima(t)) _proximas.value?.let { fijarProximas(it + t) }
         val clave = grupoId ?: SIN_LISTA
         _porLista.value[clave]?.let { l -> fijarTareas(clave, listOf(t) + l) }
         encolar(Pendiente(nuevoId(), Pendiente.Tipo.CREAR, t.id, tarea = t), 0)
@@ -247,6 +372,8 @@ class Repositorio(
     fun alOcultar() {
         envio?.cancel()
         recientes.clear()
+        _movidas.value = emptyMap()
+        _proximas.value?.let { l -> fijarProximas(l.filter { !it.completada }) }
         _hoy.value?.let { l -> fijarHoy(l.filter { !it.completada }) }
         _porLista.update { m -> m.mapValues { (_, l) -> l.filter { !it.completada } } }
         if (_cola.value.isNotEmpty()) alcance.launch { sincronizar() }
@@ -262,6 +389,7 @@ class Repositorio(
                 // Rechazo definitivo: se descarta para no bloquear lo demás, y se avisa
                 if (e.estado == 429) throw SinRed(e)
                 recientes.remove(p.id)
+                _movidas.update { it - p.id }
                 _aviso.value = e.message
                 // Al soltar el turno se vuelve a leer, para mostrar cómo quedó de verdad
                 alcance.launch { cargarHoy() }
@@ -294,6 +422,15 @@ class Repositorio(
                 ) else api.borrar("mi_dia", "usuario_id" to "eq.$uid", "tarea_id" to "eq.${p.id}")
             }
             Pendiente.Tipo.CREAR -> crearEnServidor(p.tarea ?: return)
+            Pendiente.Tipo.FECHA -> exigirCambio(
+                api.actualizar(
+                    "tareas",
+                    JSONObject().put("fecha_limite", p.fecha ?: JSONObject.NULL)
+                        .put("actualizado_en", Instant.now().toString()),
+                    "id" to "eq.${p.id}",
+                ),
+            )
+            Pendiente.Tipo.BLOQUE -> agregarEnServidor(p)
         }
     }
 
@@ -314,6 +451,21 @@ class Repositorio(
             )
         } catch (e: ErrorServidor) {
             // Ya se había creado en un intento anterior cuya respuesta no llegó
+            if (e.codigo != "23505") throw e
+        }
+    }
+
+    private suspend fun agregarEnServidor(p: Pendiente) {
+        val tarea = p.fecha ?: return
+        val ultimo = api.leer("bloques", "select" to "posicion", "tarea_id" to "eq.$tarea", "order" to "posicion.desc", "limit" to "1")
+        val posicion = if (ultimo.length() > 0) ultimo.getJSONObject(0).getInt("posicion") + 1 else 0
+        try {
+            api.insertar(
+                "bloques",
+                JSONObject().put("id", p.id).put("tarea_id", tarea).put("tipo", "checkbox")
+                    .put("contenido", p.texto.orEmpty()).put("posicion", posicion),
+            )
+        } catch (e: ErrorServidor) {
             if (e.codigo != "23505") throw e
         }
     }
@@ -350,8 +502,15 @@ class Repositorio(
     /** Aplica lo que falta enviar sobre lo que trajo el servidor. */
     private fun conPendientes(tareas: List<Tarea>, incluye: (Tarea) -> Boolean): List<Tarea> {
         val estados = _cola.value.filter { it.tipo == Pendiente.Tipo.COMPLETAR }.associate { it.id to it.valor }
-        val creadas = _cola.value.mapNotNull { it.tarea }.filter(incluye)
-        val base = (creadas + tareas).distinctBy { it.id }.map { t -> estados[t.id]?.let { t.copy(completada = it) } ?: t }
+        val creadas = _cola.value.mapNotNull { it.tarea }
+        val fechas = _cola.value.filter { it.tipo == Pendiente.Tipo.FECHA }.associate { it.id to it.fecha }
+        // Las movidas sin enviar entran aunque la respuesta del servidor aún no las traiga
+        val locales = _movidas.value.values.filter { it.id in fechas }
+        val base = (creadas + tareas + locales).distinctBy { it.id }
+            .map { t -> if (t.id in fechas) t.copy(fechaLimite = fechas[t.id]?.let(Instant::parse)) else t }
+            // Una creada o movida sin conexión solo entra donde le toca
+            .filter { t -> (creadas.none { it.id == t.id } && t.id !in fechas) || incluye(t) }
+            .map { t -> estados[t.id]?.let { t.copy(completada = it) } ?: t }
         val ids = base.mapTo(HashSet()) { it.id }
         return base + recientes.values.filter { it.id !in ids && incluye(it) }
     }
@@ -361,10 +520,35 @@ class Repositorio(
 
     private fun esDeHoy(t: Tarea) = t.id in _miDia.value || venceHoy(t)
 
+    private fun esProxima(t: Tarea): Boolean {
+        val manana = LocalDate.now().plusDays(1)
+        val f = t.fechaLimite ?: return false
+        return f >= inicioDe(manana) && f < inicioDe(manana.plusDays(7))
+    }
+
+    private fun fijarProximas(l: List<Tarea>) {
+        val orden = l.sortedBy { it.fechaLimite }
+        _proximas.value = orden
+        guardar("proximas", orden.aJsonArray(Tarea::aJson))
+    }
+
+    private fun clave(r: Recordatorio) = "${r.id}@${r.cuando.toEpochMilli()}"
+
+    private fun fijarRecordatorios(l: List<Recordatorio>) {
+        // Los que ya sonaron pasan a su próxima vez (o se van), aunque el servidor traiga la hora vieja
+        val vigentes = l.mapNotNull { if (clave(it) in sonados) it.despuesDeSonar(Instant.now()) else it }
+        _recordatorios.value = vigentes
+        guardar("recordatorios", vigentes.aJsonArray(Recordatorio::aJson))
+        guardar("pospuestos", pospuestos.aJsonArray(Recordatorio::aJson))
+        alCambiarRecordatorios(alarmas())
+    }
+
     private fun cambiarTarea(id: String, cambio: (Tarea) -> Tarea) {
         val aplicar = { l: List<Tarea> -> l.map { if (it.id == id) cambio(it) else it } }
         _hoy.value?.let { fijarHoy(aplicar(it)) }
         _porLista.value.forEach { (k, l) -> if (l.any { it.id == id }) fijarTareas(k, aplicar(l)) }
+        _proximas.value?.let { l -> if (l.any { it.id == id }) fijarProximas(aplicar(l)) }
+        _movidas.value[id]?.let { t -> _movidas.update { it + (id to cambio(t)) } }
     }
 
     /** Pendientes por fecha (las sin fecha al final) y abajo las recién completadas. */

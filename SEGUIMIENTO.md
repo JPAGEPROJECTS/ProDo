@@ -175,4 +175,8 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 - [x] Botón "Actualizar" en Hoy y Cuenta; `pnpm publicar` sube el APK del reloj. Probado en el Watch7 el 2026-12-23: apareció y actualizó bien.
 - [ ] Confirmar que la app sigue instalada después de la próxima actualización del teléfono.
 - [ ] Sin confirmar en el reloj: completar y deshacer, voz y teclado, listas, sin conexión, tile y complicación.
+- [x] Recordatorios personales que suenan en el reloj (Hecho / Posponer 10 min), cambiar fecha, añadir punto por voz y vista Próximas. Pruebas en verde.
+- [ ] Probar esas cuatro en el Watch7; en especial que un recordatorio suene con la app cerrada y el teléfono lejos.
+- [ ] El aviso automático de la tarea (`tareas.recordatorio`) no suena en el reloj, solo los recordatorios personales.
+- [ ] Un recordatorio puesto en el teléfono tarda hasta 30 min en llegar al reloj (antes si se abre la app).
 - [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).

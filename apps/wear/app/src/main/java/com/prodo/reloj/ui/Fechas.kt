@@ -22,4 +22,9 @@ fun fechaCorta(cuando: Instant, zona: ZoneId = ZoneId.systemDefault(), hoy: Loca
     }
 }
 
+/** Encabezado de día en Próximas: "Mañana", "viernes 25". */
+fun nombreDia(dia: LocalDate, hoy: LocalDate = LocalDate.now()): String =
+    if (dia == hoy.plusDays(1)) "Mañana"
+    else dia.format(DateTimeFormatter.ofPattern("EEEE d", es)).replaceFirstChar { it.uppercase(es) }
+
 fun Tarea.vencida(ahora: Instant = Instant.now()) = !completada && fechaLimite?.isBefore(ahora) == true

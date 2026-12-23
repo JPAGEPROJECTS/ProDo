@@ -27,6 +27,7 @@ class Servidor {
     @Volatile var grupos = JSONArray()
     @Volatile var deLista = JSONArray()
     @Volatile var bloques = JSONArray()
+    @Volatile var recordatorios = JSONArray()
     /** versionCode publicado en /descargas; null = no hay archivo. */
     @Volatile var version: Long? = null
     val url get() = web.url("/").toString().trimEnd('/')
@@ -86,6 +87,7 @@ class Servidor {
                 "mi_dia" -> miDia
                 "grupos" -> grupos
                 "bloques" -> bloques
+                "recordatorios" -> recordatorios
                 else -> "[]"
             },
         )

@@ -121,6 +121,23 @@ class CapturasTest {
         foto("225-9-lista")
     }
 
+    @Test fun proximasYDetalle() {
+        datos()
+        runBlocking { repo.entrar("ana@ejemplo.com", "buena") }
+        s.porFecha = JSONArray()
+            .put(Servidor.tarea("g", "Pagar internet", 1, 9, 0))
+            .put(Servidor.tarea("h", "Entregar informe", 3))
+        regla.setContent { AppReloj(repo) }
+        repeat(3) { subir() }
+        regla.onNodeWithText("Próximas").performClick()
+        esperar("Entregar informe")
+        foto("225-13-proximas")
+        regla.onNodeWithText("Pagar internet").performClick()
+        esperar("Añadir punto")
+        repeat(2) { subir() }
+        foto("225-14-cambiar-fecha")
+    }
+
     @Test fun hayVersionNueva() {
         datos()
         s.version = 200

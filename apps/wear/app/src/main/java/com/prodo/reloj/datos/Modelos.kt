@@ -93,21 +93,25 @@ data class Pendiente(
     /** id de la tarea o del bloque */
     val id: String,
     val valor: Boolean = true,
-    /** HOY: día AAAA-MM-DD */
+    /** HOY: día AAAA-MM-DD. FECHA: nueva fecha límite (null = sin fecha). BLOQUE: id de la tarea */
     val fecha: String? = null,
     /** CREAR: la tarea completa */
     val tarea: Tarea? = null,
+    /** BLOQUE: contenido del punto nuevo */
+    val texto: String? = null,
 ) {
-    enum class Tipo { COMPLETAR, MARCAR, HOY, CREAR }
+    enum class Tipo { COMPLETAR, MARCAR, HOY, CREAR, FECHA, BLOQUE }
 
     fun aJson() = JSONObject()
         .put("uid", uid).put("tipo", tipo.name).put("id", id).put("valor", valor)
         .put("fecha", fecha ?: JSONObject.NULL).put("tarea", tarea?.aJson() ?: JSONObject.NULL)
+        .put("texto", texto ?: JSONObject.NULL)
 
     companion object {
         fun de(o: JSONObject) = Pendiente(
             o.getString("uid"), Tipo.valueOf(o.getString("tipo")), o.getString("id"),
             o.getBoolean("valor"), o.textoONulo("fecha"), o.optJSONObject("tarea")?.let(Tarea::de),
+            o.textoONulo("texto"),
         )
     }
 }

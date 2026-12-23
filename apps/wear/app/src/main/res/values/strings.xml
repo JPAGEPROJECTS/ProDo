@@ -3,4 +3,5 @@
     <string name="app_nombre">ProDo</string>
     <string name="tile_nombre">Hoy</string>
     <string name="complicacion_nombre">Pendientes de hoy</string>
+    <string name="canal_recordatorios">Recordatorios</string>
 </resources>

@@ -47,13 +47,16 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import com.prodo.reloj.R
 import com.prodo.reloj.datos.Actualizador
 import com.prodo.reloj.datos.Grupo
+import com.prodo.reloj.datos.Pendiente
 import com.prodo.reloj.datos.Repositorio
 import com.prodo.reloj.datos.SIN_LISTA
 import com.prodo.reloj.datos.Tarea
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.TemporalAdjusters
 
 /** Lista con título, avisos de conexión y (opcional) botón de borde. Base de todas las pantallas. */
 @Composable
@@ -129,7 +132,7 @@ private fun rememberActualizacion(actualizador: Actualizador?): (TransformingLaz
 // ---------- Hoy ----------
 
 @Composable
-fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: () -> Unit, cuenta: () -> Unit, actualizador: Actualizador? = null) {
+fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: () -> Unit, cuenta: () -> Unit, actualizador: Actualizador? = null, proximas: () -> Unit = {}) {
     val actualizar = rememberActualizacion(actualizador)
     val tareas by repo.hoy.collectAsStateWithLifecycle()
     CargarVisible(Unit) { repo.cargarHoy() }
@@ -141,8 +144,28 @@ fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: (
             l.isEmpty() -> item { Mensaje("Todo listo por hoy", "Lo que venza hoy o pongas en Hoy aparece aquí.") }
             else -> items(l, key = { it.id }) { t -> FilaTarea(t, spec, { repo.completar(t, it) }) { abrir(t.id) } }
         }
+        item(key = "ir-proximas") { FilaBoton("Próximas", spec, R.drawable.ic_calendario, alTocar = proximas) }
         item(key = "ir-listas") { FilaBoton("Listas", spec, R.drawable.ic_lista, alTocar = listas) }
         item(key = "ir-cuenta") { FilaBoton("Cuenta", spec, R.drawable.ic_persona, alTocar = cuenta) }
+    }
+}
+
+// ---------- Próximas ----------
+
+@Composable
+fun Proximas(repo: Repositorio, abrir: (String) -> Unit) {
+    val tareas by repo.proximas.collectAsStateWithLifecycle()
+    CargarVisible(Unit) { repo.cargarProximas() }
+    Pantalla("Próximas", repo) { spec ->
+        val l = tareas
+        when {
+            l == null -> item { Girando() }
+            l.isEmpty() -> item { Mensaje("Semana despejada", "Lo que venza en los próximos 7 días aparece aquí.") }
+            else -> l.groupBy { it.fechaLimite!!.atZone(ZoneId.systemDefault()).toLocalDate() }.forEach { (dia, delDia) ->
+                item(key = "dia:$dia") { NotaPequena(nombreDia(dia), Tinta.texto2) }
+                items(delDia, key = { it.id }) { t -> FilaTarea(t, spec, { repo.completar(t, it) }) { abrir(t.id) } }
+            }
+        }
     }
 }
 
@@ -203,9 +226,13 @@ fun DetalleTarea(repo: Repositorio, id: String) {
     val miDia by repo.miDia.collectAsStateWithLifecycle()
     val bloques by repo.bloques.collectAsStateWithLifecycle()
     val sinRed by repo.sinRed.collectAsStateWithLifecycle()
+    val proximas by repo.proximas.collectAsStateWithLifecycle()
+    val movidas by repo.movidas.collectAsStateWithLifecycle()
+    val cola by repo.cola.collectAsStateWithLifecycle()
+    val dictarPunto = rememberDictado("Punto nuevo") { repo.agregarPunto(id, it) }
     // Si sale de las listas mientras se ve (por ejemplo, la completó otra persona), se conserva la última
     var ultima by remember { mutableStateOf<Tarea?>(null) }
-    val t = remember(hoy, listas) { repo.tarea(id) ?: ultima?.copy(completada = true) }
+    val t = remember(hoy, listas, proximas, movidas) { repo.tarea(id) ?: ultima?.copy(completada = true) }
     LaunchedEffect(t) { if (t != null) ultima = t }
     LaunchedEffect(id) { repo.abrirTarea(id) }
     CargarVisible(id) { repo.cargarBloques(id) }
@@ -222,7 +249,13 @@ fun DetalleTarea(repo: Repositorio, id: String) {
             }
         }
         val lista = bloques[id]
-        if (lista == null) item { if (sinRed) NotaPequena("El contenido se verá al volver la conexión.") else Girando() }
+        if (lista == null) {
+            item { if (sinRed) NotaPequena("El contenido se verá al volver la conexión.") else Girando() }
+            // Sin el contenido cargado, lo dictado igual se ve, para no repetirlo
+            items(cola.filter { it.tipo == Pendiente.Tipo.BLOQUE && it.fecha == id }, key = { "nuevo:${it.id}" }) {
+                NotaPequena("Por enviar: ${it.texto.orEmpty()}", Tinta.texto2)
+            }
+        }
         else items(lista, key = { it.id }) { b ->
             val sangria = Modifier.padding(start = (b.nivel * 8).dp)
             when (b.tipo) {
@@ -247,9 +280,24 @@ fun DetalleTarea(repo: Repositorio, id: String) {
                 "texto" -> if (b.contenido.isNotBlank()) Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp), color = Tinta.texto2, style = MaterialTheme.typography.bodyMedium)
             }
         }
+        if (!t.completada) item(key = "punto") { FilaBoton("Añadir punto", spec, R.drawable.ic_mas, alTocar = dictarPunto) }
         if (!t.completada && (id in miDia || !repo.venceHoy(t))) item(key = "mi-dia") {
             val puesta = id in miDia
             FilaBoton(if (puesta) "Quitar de Hoy" else "Poner en Hoy", spec, R.drawable.ic_sol) { repo.ponerEnHoy(t, !puesta) }
+        }
+        if (!t.completada) {
+            val hoyEs = LocalDate.now()
+            val dias = listOf(
+                "Para mañana" to hoyEs.plusDays(1),
+                "Para el lunes" to hoyEs.with(TemporalAdjusters.next(DayOfWeek.MONDAY)),
+                "Sin fecha" to null,
+            )
+            item(key = "cambiar-fecha") { NotaPequena("Cambiar fecha", Tinta.texto2) }
+            items(dias, key = { "fecha:${it.first}" }) { (texto, dia) ->
+                if (dia != null || t.fechaLimite != null) {
+                    FilaBoton(texto, spec, R.drawable.ic_calendario) { repo.cambiarFecha(t, dia) }
+                }
+            }
         }
     }
 }

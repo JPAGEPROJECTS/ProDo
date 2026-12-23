@@ -23,8 +23,12 @@ fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, actualizador: Actua
         // Los ids son uuid: van en la ruta tal cual
         SwipeDismissableNavHost(nav, startDestination = "hoy") {
             composable("hoy") {
-                Hoy(repo, { nav.navigate("tarea/$it") }, { nav.navigate("nueva/hoy") }, { nav.navigate("listas") }, { nav.navigate("cuenta") }, actualizador)
+                Hoy(
+                    repo, { nav.navigate("tarea/$it") }, { nav.navigate("nueva/hoy") }, { nav.navigate("listas") },
+                    { nav.navigate("cuenta") }, actualizador, { nav.navigate("proximas") },
+                )
             }
+            composable("proximas") { Proximas(repo) { nav.navigate("tarea/$it") } }
             composable("listas") { Listas(repo) { nav.navigate("lista/$it") } }
             composable("lista/{id}") {
                 val id = it.arguments?.getString("id") ?: return@composable
