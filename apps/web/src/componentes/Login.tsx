@@ -12,6 +12,9 @@ type Modo = "entrar" | "crear" | "recuperar";
 
 export const LARGO_MINIMO = 6;
 
+/** "@ana" es un nombre de usuario; "ana@dominio.com", un correo. */
+const esCorreo = (texto: string) => texto.indexOf("@") > 0;
+
 /** Mensajes de Supabase Auth en español. */
 export function traducirError(mensaje: string): string {
   const m = mensaje.toLowerCase();
@@ -134,7 +137,19 @@ export function Login() {
       return setError(`La contraseña debe tener al menos ${LARGO_MINIMO} caracteres.`);
     }
     setOcupado(true);
-    const email = correo.trim();
+    let email = correo.trim();
+    if (modo === "entrar" && !esCorreo(email)) {
+      // Con nombre de usuario: la base entrega el correo solo si la contraseña es correcta
+      const { data, error } = await supabase().rpc("correo_para_entrar", {
+        p_usuario: email,
+        p_contrasena: contrasena,
+      });
+      if (error || !data) {
+        setError(error ? traducirError(error.message) : "Usuario o contraseña incorrectos.");
+        return setOcupado(false);
+      }
+      email = data;
+    }
     if (modo === "recuperar") {
       // El enlace del correo vuelve a ProDo y Supabase avisa con PASSWORD_RECOVERY
       // (ver sesion.tsx), que muestra la pantalla para poner la contraseña nueva.
@@ -154,7 +169,7 @@ export function Login() {
       const { data, error } = await supabase().auth.signUp({
         email,
         password: contrasena,
-        options: { data: { full_name: nombre.trim() } },
+        options: { data: { full_name: nombre.trim(), usuario: nombre.trim().toLowerCase() } },
       });
       if (error) setError(traducirError(error.message));
       else if (!data.session) {
@@ -203,16 +218,20 @@ export function Login() {
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
               />
+              <span className="text-xs text-muted">Si no lleva espacios, también podrás entrar con él.</span>
             </label>
           )}
           <label className="flex flex-col gap-1.5">
-            <span className="etiqueta-seccion">Correo</span>
+            <span className="etiqueta-seccion">{modo === "entrar" ? "Correo o usuario" : "Correo"}</span>
             <input
               className="campo"
-              type="email"
+              type={modo === "entrar" ? "text" : "email"}
               required
-              autoComplete="email"
-              placeholder="tu@correo.com"
+              autoComplete={modo === "entrar" ? "username" : "email"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder={modo === "entrar" ? "tu@correo.com o tu usuario" : "tu@correo.com"}
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
             />

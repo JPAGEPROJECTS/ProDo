@@ -60,6 +60,18 @@ class RepositorioTest {
         assertEquals("Correo o contraseña incorrectos.", (e as ErrorServidor).message)
     }
 
+    @Test fun `se puede entrar con el nombre de usuario`() = runBlocking {
+        conTareas()
+        val r = repo()
+        r.entrar(" ana ", "buena")
+        assertEquals(listOf("b", "a", "c"), r.hoy.value!!.map { it.id })
+    }
+
+    @Test fun `usuario con contrasena mala`() = runBlocking {
+        val e = runCatching { repo().entrar("ana", "mala") }.exceptionOrNull()
+        assertEquals("Usuario o contraseña incorrectos.", (e as ErrorServidor).message)
+    }
+
     @Test fun `sin red se guarda y se envia despues, aunque la app se cierre`() = runBlocking {
         conTareas()
         val r = repo()

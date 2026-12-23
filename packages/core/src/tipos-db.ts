@@ -315,7 +315,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "enviar_recordatorios":
+            "correo_para_entrar":
+{ Args: { "p_usuario": string; "p_contrasena": string }; Returns: string
+                           },
+"enviar_recordatorios":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "rol_en_grupo":

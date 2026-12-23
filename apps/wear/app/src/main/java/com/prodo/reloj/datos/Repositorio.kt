@@ -77,8 +77,8 @@ class Repositorio(
 
     // ---------- Sesión ----------
 
-    suspend fun entrar(correo: String, contrasena: String) {
-        api.entrar(correo.trim(), contrasena)
+    suspend fun entrar(identificador: String, contrasena: String) {
+        api.entrar(identificador.trim(), contrasena)
         cargarHoy()
     }
 

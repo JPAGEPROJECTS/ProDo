@@ -4,6 +4,15 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Entrar con nombre de usuario o correo (2026-12-23)
+
+- [x] Web, APK y reloj aceptan correo o @usuario. La función `prodo.correo_para_entrar` entrega el correo solo con la contraseña correcta; 10 fallos cada 15 min por usuario.
+- [x] Migración `20261223000000_entrar_con_usuario.sql` aplicada en producción el 2026-12-23; probada antes con PGlite. Publicado (APK + web).
+- [x] Al crear la cuenta, el nombre queda como @usuario si es válido y está libre.
+- [ ] Probar el login con usuario en la web, el teléfono y el reloj.
+- [ ] Los usuarios viejos sin @usuario deben ponerlo en Ajustes → editar perfil (al 2026-12-23 solo 1 de 3 lo tiene).
+- [ ] El repo sigue público: hacerlo privado en GitHub.
+
 ### Avatares de usuario (2026-12-22)
 
 - [x] Columna `perfiles.avatar` y bucket público `prodo-avatares` (1 MB, cada quien en su carpeta): migración `20261222000000_avatares.sql`, probada en producción dentro de una transacción revertida.
@@ -110,19 +119,7 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 - [ ] Borrar el usuario de prueba `prueba.prodo.1797382799@example.com` (Authentication → Users; el perfil se borra en cascada).
 - [x] "¿Olvidaste tu contraseña?" en el login: manda el correo de Supabase (`resetPasswordForEmail`). Al volver, el evento `PASSWORD_RECOVERY` (en `sesion.tsx`, guardado en sessionStorage) muestra `NuevaContrasena.tsx` (contraseña nueva + repetir). Sirve también para los usuarios viejos del enlace mágico, que no tenían contraseña. Con PKCE, el enlace hay que abrirlo en el mismo dispositivo donde se pidió.
 - [x] Ajustes → sección **Cuenta** → "Cambiar contraseña" (contraseña nueva + repetir, `updateUser`). Necesita conexión.
-- [ ] **Poner la contraseña `temporal` a los usuarios que ya existían** (los de `prodo.perfiles` sin contraseña) con el SQL de abajo, en el SQL Editor de producción. Avisarles que entren con `temporal` y la cambien en Ajustes → Cuenta.
-  ```sql
-  -- 1) Ver a quiénes afecta
-  select u.email from auth.users u
-  where coalesce(u.encrypted_password, '') = ''
-    and exists (select 1 from prodo.perfiles p where p.id = u.id);
-  -- 2) Ponerles la contraseña
-  update auth.users u
-  set encrypted_password = extensions.crypt('temporal', extensions.gen_salt('bf')),
-      updated_at = now()
-  where coalesce(u.encrypted_password, '') = ''
-    and exists (select 1 from prodo.perfiles p where p.id = u.id);
-  ```
+- [ ] **Contraseñas de los usuarios que ya existían** (venían del enlace mágico): revisar, con una consulta de solo lectura, quién sigue con la contraseña inicial compartida y darle a cada uno una distinta y aleatoria, entregada en persona. Ninguna contraseña ni su SQL se guarda en el repo.
 - [ ] **SMTP (bloqueado):** https://myaccount.google.com/apppasswords sigue diciendo "La opción de configuración que buscas no está disponible para tu cuenta". Revisar: verificación en 2 pasos activa con teléfono/Authenticator (no solo passkey), que no sea cuenta de Workspace ni con Protección Avanzada, o esperar si la cuenta es nueva. Plan B: Brevo (gratis, 300/día): `smtp-relay.brevo.com:587`, usuario `xxxx@smtp-brevo.com` + SMTP key. Mientras no haya SMTP, "¿Olvidaste tu contraseña?" solo funciona para los miembros del equipo de Supabase.
 - [ ] Revisar en Supabase → Authentication → **Emails / SMTP Settings** si hay SMTP propio. Sin SMTP propio, Supabase solo manda correos a los miembros del equipo del proyecto y con un límite de unos pocos por hora, así que el correo de recuperación no les llegaría a los demás usuarios. Alternativa gratis: Resend o Brevo como SMTP.
 - [ ] Redirect URLs de Supabase deben incluir `https://prodo-one.vercel.app/**` y `com.prodo.app://login` (también las usa la recuperación).
@@ -168,11 +165,13 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 3. Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada → guardar como `firebase-cuenta.json` en la raíz (ignorado por git).
 4. Claude: `supabase secrets set FCM_CUENTA_SERVICIO=...`, `pnpm publicar`, commit y push.
 
-## App para Wear OS (2026-12-23, rama `wear-os`)
+## App para Wear OS (2026-12-23, en `master`)
 
 - [x] `apps/wear`: Hoy, listas (con secciones), detalle con casillas, tarea nueva por voz o teclado, Mi día, cuenta.
 - [x] Tile "Hoy" y complicación con las pendientes. Funciona sin el teléfono y sin conexión (cola de cambios).
-- [x] Pruebas con servidor simulado y capturas en 192 y 225 dp.
-- [ ] Probar en un reloj de verdad: teclado y voz, corona, tile, complicación e inicio de sesión real.
+- [x] Pruebas con servidor simulado (20 en verde) y capturas en 192 y 225 dp.
+- [x] APK compilado (`pnpm apk:reloj`, no se versiona) e instalado por adb en un Galaxy Watch7 (SM-L310). Abrió en la pantalla de inicio de sesión sin cierres.
+- [ ] **Galaxy Wearable desinstala la app:** tras reinstalar, el teléfono manda "Uninstall request from GW" y la quita en segundos. La primera instalación duró unos 15 min. Falta saber si se desinstaló ProDo en el teléfono o desde Galaxy Wearable.
+- [ ] Sin probar en el reloj: inicio de sesión, completar y deshacer, voz y teclado, listas, sin conexión, tile y complicación.
 - [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).
 - [ ] Decidir si `pnpm publicar` también sube el APK del reloj.

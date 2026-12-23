@@ -37,6 +37,12 @@ export async function asegurarPerfil(
         { onConflict: "id", ignoreDuplicates: true },
       ),
   );
+  // El nombre de usuario elegido al crear la cuenta, si es válido y el perfil aún no tiene uno.
+  // Si ya lo usa otra persona, el índice único lo rechaza y queda sin asignar.
+  const elegido = meta.usuario;
+  if (typeof elegido === "string" && /^[a-z0-9_.]{3,30}$/.test(elegido)) {
+    await supabase.from("perfiles").update({ usuario: elegido }).eq("id", usuario.id).is("usuario", null);
+  }
 }
 
 export async function miPerfil(supabase: ClienteSupabase, usuarioId: string) {

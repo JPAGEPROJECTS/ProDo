@@ -52,6 +52,12 @@ class Servidor {
             }
             return json("""{"access_token":"$tokenValido","refresh_token":"r","expires_in":3600,"user":{"id":"yo","email":"ana@ejemplo.com"}}""")
         }
+        // Sin sesión: traduce el nombre de usuario a correo solo con la contraseña correcta
+        if (ruta.encodedPath == "/rest/v1/rpc/correo_para_entrar") {
+            val c = JSONObject(cuerpo)
+            val bien = c.getString("p_usuario") == "ana" && c.getString("p_contrasena") == "buena"
+            return json(if (bien) "\"ana@ejemplo.com\"" else "null")
+        }
         if (r.getHeader("Authorization") != "Bearer $tokenValido") return json("""{"message":"JWT expired"}""", 401)
         val esquema = if (r.method == "GET") r.getHeader("Accept-Profile") else r.getHeader("Content-Profile")
         if (esquema != "prodo") return json("""{"message":"esquema equivocado"}""", 400)

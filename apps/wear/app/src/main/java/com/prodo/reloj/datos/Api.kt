@@ -54,7 +54,9 @@ class Api(
 
     // ---------- Sesión ----------
 
-    suspend fun entrar(correo: String, contrasena: String) {
+    /** [identificador] es el correo o el nombre de usuario. */
+    suspend fun entrar(identificador: String, contrasena: String) {
+        val correo = if (identificador.indexOf('@') > 0) identificador else correoDe(identificador, contrasena)
         val r = auth("password", JSONObject().put("email", correo).put("password", contrasena))
         guardarSesion(r)
         // Primera vez en ProDo: crea su fila en perfiles (igual que asegurarPerfil en packages/core)
@@ -73,6 +75,18 @@ class Api(
         } catch (_: Exception) {
             // Casi siempre el perfil ya existe; no se bloquea la entrada
         }
+    }
+
+    /** La base entrega el correo de un usuario solo si la contraseña es correcta. */
+    private suspend fun correoDe(usuario: String, contrasena: String): String {
+        val cuerpo = JSONObject().put("p_usuario", usuario).put("p_contrasena", contrasena)
+        val r = enviar(
+            Request.Builder().url("$url/rest/v1/rpc/correo_para_entrar")
+                .header("Content-Profile", ESQUEMA)
+                .post(cuerpo.toString().toRequestBody(JSON)),
+        ).trim()
+        if (r == "null") throw ErrorServidor(400, "invalid_credentials", "Usuario o contraseña incorrectos.")
+        return interpretar { JSONArray("[$r]").getString(0) }
     }
 
     suspend fun salir() {

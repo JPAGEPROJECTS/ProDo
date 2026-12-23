@@ -83,7 +83,7 @@ fun Entrar(repo: Repositorio) {
             }
             if (!repo.configurado) item { Mensaje("Falta el servidor", "Compila la app con apps/web/.env.apk.") }
             error?.let { item { NotaPequena(it, Tinta.vencida) } }
-            item { Campo("Correo", correo, { correo = it.trim() }, KeyboardType.Email, ImeAction.Next) {} }
+            item { Campo("Correo o usuario", correo, { correo = it.trim() }, KeyboardType.Email, ImeAction.Next) {} }
             item { Campo("Contraseña", contrasena, { contrasena = it }, KeyboardType.Password, ImeAction.Done, ::entrar) }
         }
     }
