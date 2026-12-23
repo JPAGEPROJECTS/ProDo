@@ -1,6 +1,6 @@
 // Publica todo de una vez: pnpm publicar
 //
-// 1. Compila el APK (entregables/ProDo.apk y apps/web/public/descargas/ProDo.apk).
+// 1. Compila los APK del teléfono y del reloj (entregables/ y apps/web/public/descargas/).
 // 2. Despliega la web en Vercel (producción), que incluye el APK nuevo para el botón del login.
 //
 // El token de Vercel se lee de VERCEL_TOKEN o de SECRETOS.md (ignorado por git y por Vercel).
@@ -24,5 +24,6 @@ if (!token) {
 }
 
 correr("pnpm --filter @prodo/web build:apk");
+correr("pnpm apk:reloj");
 correr(`npx -y vercel@latest deploy --prod --yes --token ${token}`);
 console.log("\n✅ Publicado: web + APK en https://prodo-one.vercel.app/descargas/ProDo.apk");

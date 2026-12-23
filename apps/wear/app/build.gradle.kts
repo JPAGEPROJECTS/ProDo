@@ -20,11 +20,12 @@ android {
         version = release(37) { minorApiLevel = 2 } // Lo pide Compose 1.13
     }
     defaultConfig {
-        // El mismo id que el teléfono: son la misma app en dos equipos
-        applicationId = "com.prodo.app"
+        // Distinto al del teléfono: con el mismo id, Galaxy Wearable desinstalaba la app del reloj
+        applicationId = "com.prodo.app.reloj"
         minSdk = 30 // Wear OS 3 (Galaxy Watch 4 en adelante, Pixel Watch)
         targetSdk = 36
-        versionCode = 1
+        // Minutos desde 1970 (lo pone scripts/apk-reloj.mjs): el reloj lo compara con el publicado
+        versionCode = System.getenv("PRODO_VERSION_RELOJ")?.toIntOrNull() ?: 1
         versionName = "1.0"
         buildConfigField("String", "SUPABASE_URL", "\"${variable("NEXT_PUBLIC_SUPABASE_URL")}\"")
         buildConfigField("String", "SUPABASE_CLAVE", "\"${variable("NEXT_PUBLIC_SUPABASE_ANON_KEY")}\"")

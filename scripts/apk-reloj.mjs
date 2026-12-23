@@ -24,13 +24,21 @@ const jdk =
   ).find((c) => existsSync(c));
 writeFileSync(join(reloj, "local.properties"), `sdk.dir=${androidHome.replace(/\\/g, "/")}\n`);
 
+// Minutos desde 1970: siempre sube, que es lo que Android exige para actualizar
+const version = Math.floor(Date.now() / 60000);
+
 execSync(`${esWindows ? ".\\gradlew.bat" : "./gradlew"} :app:assembleRelease --no-daemon`, {
   cwd: reloj,
   stdio: "inherit",
-  env: { ...process.env, ...(jdk ? { JAVA_HOME: jdk } : {}), ANDROID_HOME: androidHome },
+  env: { ...process.env, ...(jdk ? { JAVA_HOME: jdk } : {}), ANDROID_HOME: androidHome, PRODO_VERSION_RELOJ: String(version) },
 });
 
 mkdirSync(join(raiz, "entregables"), { recursive: true });
 const destino = join(raiz, "entregables/ProDo-reloj.apk");
 copyFileSync(join(reloj, "app/build/outputs/apk/release/app-release.apk"), destino);
-console.log(`\nAPK del reloj listo: ${destino}`);
+// Copia para la web: de ahí la descarga el botón "Actualizar" del reloj
+const descargas = join(raiz, "apps/web/public/descargas");
+mkdirSync(descargas, { recursive: true });
+copyFileSync(destino, join(descargas, "ProDo-reloj.apk"));
+writeFileSync(join(descargas, "version-reloj.json"), JSON.stringify({ version }) + "\n");
+console.log(`\nAPK del reloj listo: ${destino} (y en public/descargas para la web)`);

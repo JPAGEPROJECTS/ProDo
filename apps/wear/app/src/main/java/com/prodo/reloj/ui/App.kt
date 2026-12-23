@@ -8,10 +8,11 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
+import com.prodo.reloj.datos.Actualizador
 import com.prodo.reloj.datos.Repositorio
 
 @Composable
-fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, nuevaAtendida: () -> Unit = {}) = TemaReloj {
+fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, actualizador: Actualizador? = null, nuevaAtendida: () -> Unit = {}) = TemaReloj {
     val usuario by repo.usuario.collectAsStateWithLifecycle()
     AppScaffold {
         if (usuario == null) {
@@ -22,7 +23,7 @@ fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, nuevaAtendida: () -
         // Los ids son uuid: van en la ruta tal cual
         SwipeDismissableNavHost(nav, startDestination = "hoy") {
             composable("hoy") {
-                Hoy(repo, { nav.navigate("tarea/$it") }, { nav.navigate("nueva/hoy") }, { nav.navigate("listas") }, { nav.navigate("cuenta") })
+                Hoy(repo, { nav.navigate("tarea/$it") }, { nav.navigate("nueva/hoy") }, { nav.navigate("listas") }, { nav.navigate("cuenta") }, actualizador)
             }
             composable("listas") { Listas(repo) { nav.navigate("lista/$it") } }
             composable("lista/{id}") {
@@ -35,7 +36,7 @@ fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, nuevaAtendida: () -
             composable("nueva/{destino}") {
                 Nueva(repo, it.arguments?.getString("destino") ?: "hoy") { nav.popBackStack() }
             }
-            composable("cuenta") { Cuenta(repo) }
+            composable("cuenta") { Cuenta(repo, actualizador) }
         }
         LaunchedEffect(pedirNueva) {
             if (pedirNueva) {

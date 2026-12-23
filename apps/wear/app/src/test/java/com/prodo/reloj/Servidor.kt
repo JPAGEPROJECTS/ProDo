@@ -27,6 +27,8 @@ class Servidor {
     @Volatile var grupos = JSONArray()
     @Volatile var deLista = JSONArray()
     @Volatile var bloques = JSONArray()
+    /** versionCode publicado en /descargas; null = no hay archivo. */
+    @Volatile var version: Long? = null
     val url get() = web.url("/").toString().trimEnd('/')
 
     init {
@@ -42,6 +44,10 @@ class Servidor {
         if (portal) return MockResponse().setBody("<html>Acepta los términos del Wi-Fi</html>")
         val ruta = r.requestUrl!!
         val cuerpo = r.body.readUtf8()
+        if (ruta.encodedPath == "/descargas/version-reloj.json") {
+            return version?.let { json("""{"version":$it}""") } ?: json("", 404)
+        }
+        if (ruta.encodedPath == "/descargas/ProDo-reloj.apk") return MockResponse().setBody("apk")
         if (ruta.encodedPath == "/auth/v1/token") {
             if (ruta.queryParameter("grant_type") == "refresh_token") {
                 renovaciones++

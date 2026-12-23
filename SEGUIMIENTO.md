@@ -171,7 +171,8 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 - [x] Tile "Hoy" y complicación con las pendientes. Funciona sin el teléfono y sin conexión (cola de cambios).
 - [x] Pruebas con servidor simulado (20 en verde) y capturas en 192 y 225 dp.
 - [x] APK compilado (`pnpm apk:reloj`, no se versiona) e instalado por adb en un Galaxy Watch7 (SM-L310). Abrió en la pantalla de inicio de sesión sin cierres.
-- [ ] **Galaxy Wearable desinstala la app:** tras reinstalar, el teléfono manda "Uninstall request from GW" y la quita en segundos. La primera instalación duró unos 15 min. Falta saber si se desinstaló ProDo en el teléfono o desde Galaxy Wearable.
-- [ ] Sin probar en el reloj: inicio de sesión, completar y deshacer, voz y teclado, listas, sin conexión, tile y complicación.
+- [x] Galaxy Wearable desinstalaba la app al compartir identificador con la del teléfono (causa probable): el reloj usa ahora `com.prodo.app.reloj`.
+- [x] Botón "Actualizar" en Hoy y Cuenta; `pnpm publicar` sube el APK del reloj. Probado en el Watch7 el 2026-12-23: apareció y actualizó bien.
+- [ ] Confirmar que la app sigue instalada después de la próxima actualización del teléfono.
+- [ ] Sin confirmar en el reloj: completar y deshacer, voz y teclado, listas, sin conexión, tile y complicación.
 - [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).
-- [ ] Decidir si `pnpm publicar` también sube el APK del reloj.

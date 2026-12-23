@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) pedirNueva.value = intent.getBooleanExtra(NUEVA, false)
         SincronizarWorker.programar(this)
-        setContent { AppReloj(repo, pedirNueva.value) { pedirNueva.value = false } }
+        setContent { AppReloj(repo, pedirNueva.value, (application as ProDoReloj).actualizador) { pedirNueva.value = false } }
     }
 
     override fun onNewIntent(intent: Intent) {

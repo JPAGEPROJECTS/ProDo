@@ -45,6 +45,7 @@ import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import com.prodo.reloj.R
+import com.prodo.reloj.datos.Actualizador
 import com.prodo.reloj.datos.Grupo
 import com.prodo.reloj.datos.Repositorio
 import com.prodo.reloj.datos.SIN_LISTA
@@ -107,13 +108,33 @@ private fun Girando() = Column(Modifier.fillMaxWidth().padding(16.dp), horizonta
     CircularProgressIndicator(Modifier.size(28.dp))
 }
 
+/** Botón "Actualizar": solo aparece cuando hay una versión más nueva publicada. */
+@Composable
+private fun rememberActualizacion(actualizador: Actualizador?): (TransformingLazyColumnScope.(TransformationSpec) -> Unit) {
+    if (actualizador == null) return {}
+    val estado by actualizador.estado.collectAsStateWithLifecycle()
+    val alcance = rememberCoroutineScope()
+    CargarVisible(actualizador) { actualizador.buscar() }
+    return { spec ->
+        if (estado.hayNueva) item(key = "actualizar") {
+            FilaBoton(
+                if (estado.ocupado) "Descargando" else "Actualizar", spec, R.drawable.ic_actualizar,
+                detalle = if (estado.ocupado) null else "Hay una versión nueva", activo = true,
+            ) { alcance.launch { actualizador.actualizar() } }
+        }
+        estado.aviso?.let { a -> item(key = "actualizar-aviso") { NotaPequena(a, Tinta.vencida) } }
+    }
+}
+
 // ---------- Hoy ----------
 
 @Composable
-fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: () -> Unit, cuenta: () -> Unit) {
+fun Hoy(repo: Repositorio, abrir: (String) -> Unit, nueva: () -> Unit, listas: () -> Unit, cuenta: () -> Unit, actualizador: Actualizador? = null) {
+    val actualizar = rememberActualizacion(actualizador)
     val tareas by repo.hoy.collectAsStateWithLifecycle()
     CargarVisible(Unit) { repo.cargarHoy() }
     Pantalla("Hoy", repo, boton = "Nueva" to nueva) { spec ->
+        actualizar(spec)
         val l = tareas
         when {
             l == null -> item { Girando() }
@@ -268,7 +289,8 @@ fun Nueva(repo: Repositorio, destino: String, cerrar: () -> Unit) {
 // ---------- Cuenta ----------
 
 @Composable
-fun Cuenta(repo: Repositorio) {
+fun Cuenta(repo: Repositorio, actualizador: Actualizador? = null) {
+    val actualizar = rememberActualizacion(actualizador)
     val usuario by repo.usuario.collectAsStateWithLifecycle()
     val cola by repo.cola.collectAsStateWithLifecycle()
     val cargando by repo.cargando.collectAsStateWithLifecycle()
@@ -276,6 +298,7 @@ fun Cuenta(repo: Repositorio) {
     val alcance = rememberCoroutineScope()
     Pantalla("Cuenta", repo) { spec ->
         item { NotaPequena(usuario?.correo.orEmpty(), Tinta.texto2) }
+        actualizar(spec)
         item { FilaBoton(if (cargando) "Sincronizando" else "Sincronizar", spec, R.drawable.ic_actualizar) { alcance.launch { repo.cargarHoy() } } }
         item {
             FilaBoton(

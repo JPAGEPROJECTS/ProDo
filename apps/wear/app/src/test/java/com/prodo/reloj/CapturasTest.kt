@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.wear.compose.material3.AppScaffold
+import com.prodo.reloj.datos.Actualizador
 import com.prodo.reloj.datos.Api
 import com.prodo.reloj.datos.Repositorio
 import com.prodo.reloj.ui.AppReloj
@@ -118,6 +119,16 @@ class CapturasTest {
         regla.onNodeWithText("Trabajo de graduación").performClick()
         esperar("Pedir firma del asesor")
         foto("225-9-lista")
+    }
+
+    @Test fun hayVersionNueva() {
+        datos()
+        s.version = 200
+        val actualizador = Actualizador(s.url, 100) { _, _ -> }
+        runBlocking { repo.entrar("ana@ejemplo.com", "buena") }
+        regla.setContent { AppReloj(repo, actualizador = actualizador) }
+        esperar("Actualizar")
+        foto("225-12-actualizar")
     }
 
     @Test fun nuevaYSinRed() {

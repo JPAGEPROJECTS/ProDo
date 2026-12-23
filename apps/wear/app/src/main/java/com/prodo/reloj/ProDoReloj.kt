@@ -14,6 +14,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.prodo.reloj.datos.Actualizador
 import com.prodo.reloj.datos.Api
 import com.prodo.reloj.datos.Repositorio
 import com.prodo.reloj.superficies.HoyTile
@@ -23,6 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
+
+private const val WEB = "https://prodo-one.vercel.app"
 
 class ProDoReloj : Application() {
     val repo: Repositorio by lazy {
@@ -36,6 +39,10 @@ class ProDoReloj : Application() {
             alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             alCambiarHoy = ::refrescarSuperficies,
         )
+    }
+
+    val actualizador: Actualizador by lazy {
+        Actualizador(WEB, BuildConfig.VERSION_CODE.toLong()) { apk, largo -> instalarApk(this, apk, largo) }
     }
 
     /** Redibuja el tile y la complicación con lo que hay guardado. */
