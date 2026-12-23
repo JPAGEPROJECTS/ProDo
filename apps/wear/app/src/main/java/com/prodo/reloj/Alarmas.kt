@@ -14,8 +14,9 @@ import java.time.Instant
 
 private const val CANAL = "recordatorios"
 private const val SONAR = "com.prodo.reloj.SONAR"
-private const val HECHO = "com.prodo.reloj.HECHO"
-private const val POSPONER = "com.prodo.reloj.POSPONER"
+internal const val HECHO = "com.prodo.reloj.HECHO"
+internal const val POSPONER = "com.prodo.reloj.POSPONER"
+private const val CANAL_ALARMA = "alarmas"
 private const val MINUTOS_POSPUESTO = 10L
 /** Si el reloj estaba apagado a la hora, el aviso sale al encender; más viejo que esto, ya no. */
 private const val HORAS_ATRASADO = 24L
@@ -49,11 +50,15 @@ object Alarmas {
         ctx, id.hashCode(), Intent(ctx, AvisoRecordatorio::class.java).setAction(accion).putExtra("id", id), BANDERAS,
     )
 
-    internal fun mostrar(ctx: Context, id: String, tareaId: String, titulo: String) {
+    internal fun mostrar(ctx: Context, id: String, tareaId: String, titulo: String, pantallaCompleta: Boolean) {
         val avisos = ctx.getSystemService(NotificationManager::class.java)
         avisos.createNotificationChannel(
             NotificationChannel(CANAL, ctx.getString(R.string.canal_recordatorios), NotificationManager.IMPORTANCE_HIGH)
                 .apply { enableVibration(true); vibrationPattern = longArrayOf(0, 400, 200, 400) },
+        )
+        avisos.createNotificationChannel(
+            NotificationChannel(CANAL_ALARMA, ctx.getString(R.string.canal_alarmas), NotificationManager.IMPORTANCE_HIGH)
+                .apply { enableVibration(true); vibrationPattern = longArrayOf(0, 700, 300, 700, 300, 700) },
         )
         fun accion(accion: String, icono: Int, texto: String): Notification.Action {
             val intent = Intent(ctx, AvisoRecordatorio::class.java).setAction(accion)
@@ -62,19 +67,22 @@ object Alarmas {
             return Notification.Action.Builder(Icon.createWithResource(ctx, icono), texto, que).build()
         }
         val abrir = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java), BANDERAS)
-        avisos.notify(
-            id.hashCode(),
-            Notification.Builder(ctx, CANAL)
+        val aviso = Notification.Builder(ctx, if (pantallaCompleta) CANAL_ALARMA else CANAL)
                 .setSmallIcon(R.drawable.ic_check)
                 .setContentTitle(titulo)
                 .setContentText("Recordatorio")
-                .setCategory(Notification.CATEGORY_REMINDER)
+                .setCategory(if (pantallaCompleta) Notification.CATEGORY_ALARM else Notification.CATEGORY_REMINDER)
                 .setContentIntent(abrir)
                 .setAutoCancel(true)
                 .addAction(accion(HECHO, R.drawable.ic_check, "Hecho"))
                 .addAction(accion(POSPONER, R.drawable.ic_actualizar, "Posponer $MINUTOS_POSPUESTO min"))
-                .build(),
-        )
+        if (pantallaCompleta) {
+            val pantalla = Intent(ctx, AlarmaActivity::class.java)
+                .putExtra("id", id).putExtra("tarea", tareaId).putExtra("titulo", titulo)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            aviso.setFullScreenIntent(PendingIntent.getActivity(ctx, id.hashCode(), pantalla, BANDERAS), true)
+        }
+        avisos.notify(id.hashCode(), aviso.build())
     }
 }
 
@@ -86,7 +94,7 @@ class AvisoRecordatorio : BroadcastReceiver() {
         when (intent.action) {
             SONAR -> {
                 val r = repo.sono(id) ?: return
-                if (!repo.completadaSinEnviar(r.tareaId)) Alarmas.mostrar(ctx, id, r.tareaId, r.titulo)
+                if (!repo.completadaSinEnviar(r.tareaId)) Alarmas.mostrar(ctx, id, r.tareaId, r.titulo, r.pantallaCompleta)
             }
             HECHO -> {
                 avisos.cancel(id.hashCode())

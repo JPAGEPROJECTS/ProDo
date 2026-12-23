@@ -179,4 +179,8 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 - [ ] Probar esas cuatro en el Watch7; en especial que un recordatorio suene con la app cerrada y el teléfono lejos.
 - [ ] El aviso automático de la tarea (`tareas.recordatorio`) no suena en el reloj, solo los recordatorios personales.
 - [ ] Un recordatorio puesto en el teléfono tarda hasta 30 min en llegar al reloj (antes si se abre la app).
+- [x] Desde el reloj se crean y quitan recordatorios; salen a pantalla completa en el reloj.
+- [ ] Probar en el Watch7 la pantalla completa con la pantalla apagada.
+- [ ] Un recordatorio creado en el reloj no suena en el teléfono hasta que se abre ProDo ahí (no hay avisos push: falta Firebase).
+- [ ] Teléfono: revisar el reporte de que no sale a pantalla completa (Android solo la abre con el teléfono bloqueado; probar con Ajustes → Recordatorios → Probar).
 - [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).

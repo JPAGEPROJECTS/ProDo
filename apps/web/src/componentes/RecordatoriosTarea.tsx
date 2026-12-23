@@ -3,7 +3,7 @@
 // y opción de pantalla completa. Se crean y editan en una hoja al estilo de Samsung Reminder.
 import type { RecordatorioConTarea, RepeticionRecordatorio } from "@prodo/core";
 import { AlarmClock, Bell, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { claves, useMutarAccion, usePerfil, useRecordatorios } from "@/lib/datos";
 import { textoDuracion, textoRepeticion } from "@/lib/repeticion";
 import { HojaRecordatorio, type DatosRecordatorio } from "./HojaRecordatorio";
@@ -17,6 +17,26 @@ function textoCuando(iso: string) {
   if (d.toDateString() === hoy.toDateString()) return `Hoy, ${hora}`;
   if (d.toDateString() === manana.toDateString()) return `Mañana, ${hora}`;
   return `${d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" })}, ${hora}`;
+}
+
+/** "Sonará en 5 min", "Sonará en 2 h 10 min", "Sonará en 3 días". */
+function textoFalta(iso: string, ahora: number) {
+  const min = Math.ceil((Date.parse(iso) - ahora) / 60_000);
+  if (min <= 0) return "Sonando ahora";
+  if (min < 60) return `Sonará en ${min} min`;
+  if (min < 24 * 60) return `Sonará en ${Math.floor(min / 60)} h${min % 60 ? ` ${min % 60} min` : ""}`;
+  const dias = Math.round(min / (24 * 60));
+  return `Sonará en ${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
+/** La hora actual, renovada cada 15 s para que la cuenta no se quede vieja. */
+function useAhora() {
+  const [ahora, setAhora] = useState(() => Date.now());
+  useEffect(() => {
+    const cada = setInterval(() => setAhora(Date.now()), 15_000);
+    return () => clearInterval(cada);
+  }, []);
+  return ahora;
 }
 
 /** Atajos para agregar rápido: suenan una sola vez. */
@@ -71,6 +91,7 @@ export function RecordatoriosTarea({
   const pantallaPorDefecto = perfil?.recordatorio_pantalla_completa ?? true;
 
   const activos = lista.filter((r) => !r.enviado);
+  const ahora = useAhora();
 
   function poner(fecha: Date, extra: Record<string, unknown> = {}) {
     mutar.mutate({
@@ -156,6 +177,10 @@ export function RecordatoriosTarea({
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium tabular-nums">
                       {textoCuando(r.cuando)}
+                    </span>
+                    <span className="block truncate text-xs text-accent-text tabular-nums">
+                      {/* Recién creado, "ahora" puede ir unos segundos atrás */}
+                      {textoFalta(r.cuando, Math.max(ahora, Date.parse(r.creado_en ?? "") || 0))}
                     </span>
                     {repeticion && (
                       <span className="block truncate text-xs text-muted tabular-nums">

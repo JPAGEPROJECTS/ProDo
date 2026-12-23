@@ -35,7 +35,11 @@ fun AppReloj(repo: Repositorio, pedirNueva: Boolean = false, actualizador: Actua
                 Lista(repo, id, { t -> nav.navigate("tarea/$t") }, { nav.navigate("nueva/$id") })
             }
             composable("tarea/{id}") {
-                DetalleTarea(repo, it.arguments?.getString("id") ?: return@composable)
+                val id = it.arguments?.getString("id") ?: return@composable
+                DetalleTarea(repo, id) { nav.navigate("recordar/$id") }
+            }
+            composable("recordar/{id}") {
+                Recordar(repo, it.arguments?.getString("id") ?: return@composable) { nav.popBackStack() }
             }
             composable("nueva/{destino}") {
                 Nueva(repo, it.arguments?.getString("destino") ?: "hoy") { nav.popBackStack() }

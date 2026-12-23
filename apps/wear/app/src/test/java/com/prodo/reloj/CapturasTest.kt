@@ -133,9 +133,27 @@ class CapturasTest {
         esperar("Entregar informe")
         foto("225-13-proximas")
         regla.onNodeWithText("Pagar internet").performClick()
-        esperar("Añadir punto")
+        esperar("Recordarme")
         repeat(2) { subir() }
         foto("225-14-cambiar-fecha")
+    }
+
+    @Test fun recordarmeYAlarma() {
+        datos()
+        runBlocking { repo.entrar("ana@ejemplo.com", "buena") }
+        regla.setContent { TemaReloj { AppScaffold { com.prodo.reloj.ui.Recordar(repo, "a") {} } } }
+        foto("225-15-recordarme")
+    }
+
+    @Test fun alarma() {
+        regla.setContent { com.prodo.reloj.ui.PantallaAlarma("Renovar la licencia de conducir", {}, {}, {}) }
+        foto("225-16-alarma")
+    }
+
+    @Test @Config(qualifiers = "w192dp-h192dp-round-watch-xhdpi")
+    fun alarmaChica() {
+        regla.setContent { com.prodo.reloj.ui.PantallaAlarma("Renovar la licencia de conducir", {}, {}, {}) }
+        foto("192-16-alarma")
     }
 
     @Test fun hayVersionNueva() {

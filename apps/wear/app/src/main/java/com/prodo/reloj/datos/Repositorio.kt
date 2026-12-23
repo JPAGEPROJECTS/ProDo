@@ -152,10 +152,12 @@ class Repositorio(
             .fold(mias.mapTo(HashSet()) { it.id }) { s, p -> if (p.valor) s.add(p.id) else s.remove(p.id); s }
         fijarHoy(conPendientes(porFecha + mias.filter { it.id !in ids && !it.completada }) { esDeHoy(it) })
         fijarRecordatorios(
-            api.leer(
-                "recordatorios", "select" to CAMPOS_RECORDATORIO, "enviado" to "eq.false",
-                "tareas.completada" to "eq.false", "order" to "cuando", "limit" to "50",
-            ).lista(Recordatorio::de),
+            conAvisosPendientes(
+                api.leer(
+                    "recordatorios", "select" to CAMPOS_RECORDATORIO, "enviado" to "eq.false",
+                    "tareas.completada" to "eq.false", "order" to "cuando", "limit" to "50",
+                ).lista(Recordatorio::de),
+            ),
         )
     }
 
@@ -259,6 +261,27 @@ class Repositorio(
         val (propios, aplazados) = callados.remove(tareaId) ?: return
         pospuestos = pospuestos + aplazados
         fijarRecordatorios(_recordatorios.value + propios)
+    }
+
+    /** Recordatorio nuevo: suena en este reloj aunque no haya conexión. */
+    fun recordar(t: Tarea, cuando: Instant) {
+        val r = Recordatorio(nuevoId(), t.id, t.titulo, cuando)
+        fijarRecordatorios((_recordatorios.value + r).sortedBy { it.cuando })
+        encolar(Pendiente(nuevoId(), Pendiente.Tipo.RECORDAR, r.id, fecha = cuando.toString(), tarea = t), 0)
+    }
+
+    fun quitarRecordatorio(r: Recordatorio) {
+        fijarRecordatorios(_recordatorios.value.filter { it.id != r.id })
+        encolar(Pendiente(nuevoId(), Pendiente.Tipo.OLVIDAR, r.id), 0)
+    }
+
+    private fun conAvisosPendientes(servidor: List<Recordatorio>): List<Recordatorio> {
+        val quitados = _cola.value.filter { it.tipo == Pendiente.Tipo.OLVIDAR }.mapTo(HashSet()) { it.id }
+        val nuevos = _cola.value.filter { it.tipo == Pendiente.Tipo.RECORDAR }.mapNotNull { p ->
+            val t = p.tarea ?: return@mapNotNull null
+            Recordatorio(p.id, t.id, t.titulo, Instant.parse(p.fecha))
+        }
+        return (servidor + nuevos).distinctBy { it.id }.filter { it.id !in quitados }.sortedBy { it.cuando }
     }
 
     /** Todo lo que debe sonar en el reloj. */
@@ -431,6 +454,17 @@ class Repositorio(
                 ),
             )
             Pendiente.Tipo.BLOQUE -> agregarEnServidor(p)
+            Pendiente.Tipo.RECORDAR -> try {
+                api.insertar(
+                    "recordatorios",
+                    JSONObject().put("id", p.id).put("tarea_id", p.tarea?.id ?: return)
+                        .put("usuario_id", usuario.value?.id ?: throw SinSesion())
+                        .put("cuando", p.fecha).put("pantalla_completa", true),
+                )
+            } catch (e: ErrorServidor) {
+                if (e.codigo != "23505") throw e
+            }
+            Pendiente.Tipo.OLVIDAR -> api.borrar("recordatorios", "id" to "eq.${p.id}")
         }
     }
 
@@ -502,7 +536,7 @@ class Repositorio(
     /** Aplica lo que falta enviar sobre lo que trajo el servidor. */
     private fun conPendientes(tareas: List<Tarea>, incluye: (Tarea) -> Boolean): List<Tarea> {
         val estados = _cola.value.filter { it.tipo == Pendiente.Tipo.COMPLETAR }.associate { it.id to it.valor }
-        val creadas = _cola.value.mapNotNull { it.tarea }
+        val creadas = _cola.value.filter { it.tipo == Pendiente.Tipo.CREAR }.mapNotNull { it.tarea }
         val fechas = _cola.value.filter { it.tipo == Pendiente.Tipo.FECHA }.associate { it.id to it.fecha }
         // Las movidas sin enviar entran aunque la respuesta del servidor aún no las traiga
         val locales = _movidas.value.values.filter { it.id in fechas }

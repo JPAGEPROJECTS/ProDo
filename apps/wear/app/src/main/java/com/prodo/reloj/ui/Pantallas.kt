@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,13 +55,14 @@ import com.prodo.reloj.datos.Tarea
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
 /** Lista con título, avisos de conexión y (opcional) botón de borde. Base de todas las pantallas. */
 @Composable
-private fun Pantalla(
+internal fun Pantalla(
     titulo: String,
     repo: Repositorio,
     boton: Pair<String, () -> Unit>? = null,
@@ -220,7 +222,16 @@ fun Lista(repo: Repositorio, id: String, abrir: (String) -> Unit, nueva: () -> U
 // ---------- Detalle ----------
 
 @Composable
-fun DetalleTarea(repo: Repositorio, id: String) {
+fun DetalleTarea(repo: Repositorio, id: String, recordar: () -> Unit = {}) {
+    val recordatorios by repo.recordatorios.collectAsStateWithLifecycle()
+    // La cuenta regresiva se renueva sola mientras se mira
+    val ahora by produceState(Instant.now()) {
+        while (true) {
+            delay(15_000)
+            value = Instant.now()
+        }
+    }
+    var porQuitar by remember { mutableStateOf<String?>(null) }
     val hoy by repo.hoy.collectAsStateWithLifecycle()
     val listas by repo.porLista.collectAsStateWithLifecycle()
     val miDia by repo.miDia.collectAsStateWithLifecycle()
@@ -279,6 +290,17 @@ fun DetalleTarea(repo: Repositorio, id: String) {
                 "titulo" -> Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.titleMedium)
                 "texto" -> if (b.contenido.isNotBlank()) Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp), color = Tinta.texto2, style = MaterialTheme.typography.bodyMedium)
             }
+        }
+        if (!t.completada) {
+            items(recordatorios.filter { it.tareaId == id }, key = { "aviso:${it.id}" }) { r ->
+                val quitar = porQuitar == r.id
+                FilaBoton(
+                    if (quitar) "Sí, quitar" else fechaHora(r.cuando), spec, R.drawable.ic_campana,
+                    // Recién creado, "ahora" puede ir unos segundos atrás
+                    detalle = if (quitar) fechaHora(r.cuando) else cuantoFalta(r.cuando, maxOf(ahora, Instant.now())),
+                ) { if (quitar) repo.quitarRecordatorio(r) else porQuitar = r.id }
+            }
+            item(key = "recordarme") { FilaBoton("Recordarme", spec, R.drawable.ic_campana, alTocar = recordar) }
         }
         if (!t.completada) item(key = "punto") { FilaBoton("Añadir punto", spec, R.drawable.ic_mas, alTocar = dictarPunto) }
         if (!t.completada && (id in miDia || !repo.venceHoy(t))) item(key = "mi-dia") {

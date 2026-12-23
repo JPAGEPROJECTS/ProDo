@@ -91,6 +91,7 @@ class NuevasFuncionesTest {
         val aviso = shadowOf(ctx.getSystemService(NotificationManager::class.java)).allNotifications.single()
         assertEquals(listOf("Hecho", "Posponer 10 min"), aviso.actions.map { it.title.toString() })
         assertNotNull(aviso.contentIntent)
+        assertNotNull(aviso.fullScreenIntent)
     }
 
     @Test fun `lo que ya sono no se repite y posponer se guarda`() = runBlocking {
@@ -107,6 +108,23 @@ class NuevasFuncionesTest {
         r.posponer("r1", "a", "Pagar luz", 10)
         assertEquals(listOf("p:r1"), repo().alarmas().map { it.id })
         r.completarPorId("a")
+        assertTrue(programados.isEmpty())
+    }
+
+    @Test fun `un recordatorio creado sin red suena igual y se envia despues`() = runBlocking {
+        s.porFecha = JSONArray().put(Servidor.tarea("a", "Pagar luz", 0))
+        val r = repo()
+        r.entrar("ana@ejemplo.com", "buena")
+        s.caido = true
+        r.recordar(r.tarea("a")!!, Instant.now().plusSeconds(600))
+        hasta { r.sinRed.value }
+        assertEquals(listOf("Pagar luz"), programados.map { it.titulo })
+        s.caido = false
+        // El servidor todavía no lo devuelve en la lectura: no debe perderse
+        assertTrue(r.cargarHoy())
+        assertTrue(s.escrituras.any { it.startsWith("POST recordatorios") })
+        r.quitarRecordatorio(r.recordatorios.value.firstOrNull() ?: return@runBlocking)
+        hasta { r.cola.value.isEmpty() }
         assertTrue(programados.isEmpty())
     }
 

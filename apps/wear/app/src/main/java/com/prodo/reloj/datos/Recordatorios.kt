@@ -10,7 +10,7 @@ import java.time.ZonedDateTime
 
 /** Columnas de prodo.recordatorios (los personales) con el título de su tarea. */
 const val CAMPOS_RECORDATORIO =
-    "id,tarea_id,cuando,repetir,repetir_cada,repetir_veces,repetir_hasta,sonado,tareas!inner(titulo,completada)"
+    "id,tarea_id,cuando,repetir,repetir_cada,repetir_veces,repetir_hasta,sonado,pantalla_completa,tareas!inner(titulo,completada)"
 
 data class Recordatorio(
     val id: String,
@@ -22,6 +22,7 @@ data class Recordatorio(
     val veces: Int? = null,
     val hasta: Instant? = null,
     val sonado: Int = 0,
+    val pantallaCompleta: Boolean = true,
 ) {
     /**
      * Cómo queda después de sonar, o null si no vuelve a sonar. Repite las reglas de
@@ -38,7 +39,7 @@ data class Recordatorio(
         .put("id", id).put("tarea_id", tareaId).put("cuando", cuando.toString())
         .put("repetir", repetir ?: JSONObject.NULL).put("repetir_cada", cada)
         .put("repetir_veces", veces ?: JSONObject.NULL).put("repetir_hasta", hasta?.toString() ?: JSONObject.NULL)
-        .put("sonado", sonado).put("tareas", JSONObject().put("titulo", titulo))
+        .put("sonado", sonado).put("pantalla_completa", pantallaCompleta).put("tareas", JSONObject().put("titulo", titulo))
 
     companion object {
         fun de(o: JSONObject) = Recordatorio(
@@ -51,6 +52,7 @@ data class Recordatorio(
             veces = if (o.isNull("repetir_veces")) null else o.getInt("repetir_veces"),
             hasta = o.textoONulo("repetir_hasta")?.let(::instante),
             sonado = o.optInt("sonado"),
+            pantallaCompleta = o.optBoolean("pantalla_completa", true),
         )
 
         private fun instante(texto: String) = OffsetDateTime.parse(texto).toInstant()

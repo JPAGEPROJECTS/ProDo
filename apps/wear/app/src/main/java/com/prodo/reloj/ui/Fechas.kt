@@ -1,6 +1,7 @@
 package com.prodo.reloj.ui
 
 import com.prodo.reloj.datos.Tarea
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -26,5 +27,27 @@ fun fechaCorta(cuando: Instant, zona: ZoneId = ZoneId.systemDefault(), hoy: Loca
 fun nombreDia(dia: LocalDate, hoy: LocalDate = LocalDate.now()): String =
     if (dia == hoy.plusDays(1)) "Mañana"
     else dia.format(DateTimeFormatter.ofPattern("EEEE d", es)).replaceFirstChar { it.uppercase(es) }
+
+/** Cuándo suena un recordatorio: siempre con la hora. */
+fun fechaHora(cuando: Instant, zona: ZoneId = ZoneId.systemDefault(), hoy: LocalDate = LocalDate.now(zona)): String {
+    val f = cuando.atZone(zona)
+    val dia = when (f.toLocalDate()) {
+        hoy -> "Hoy"
+        hoy.plusDays(1) -> "Mañana"
+        else -> f.format(DateTimeFormatter.ofPattern("EEE d MMM", es)).replace(".", "")
+    }
+    return "$dia ${if (f.hour % 12 == 0) 12 else f.hour % 12}:${"%02d".format(f.minute)} ${if (f.hour < 12) "a. m." else "p. m."}"
+}
+
+/** "Sonará en 5 min", "Sonará en 2 h 10 min", "Sonará en 3 días". */
+fun cuantoFalta(cuando: Instant, ahora: Instant = Instant.now()): String {
+    val min = (Duration.between(ahora, cuando).toMillis() + 59_999).floorDiv(60_000L)
+    return when {
+        min <= 0 -> "Sonando ahora"
+        min < 60 -> "Sonará en $min min"
+        min < 24 * 60 -> "Sonará en ${min / 60} h" + if (min % 60 > 0) " ${min % 60} min" else ""
+        else -> ((min + 12 * 60) / (24 * 60)).let { "Sonará en $it ${if (it == 1L) "día" else "días"}" }
+    }
+}
 
 fun Tarea.vencida(ahora: Instant = Instant.now()) = !completada && fechaLimite?.isBefore(ahora) == true
