@@ -66,7 +66,9 @@ public final class AlarmasAlmacen {
         for (Alarma vieja : leer(ctx)) {
             if (ids.contains(vieja.id)) continue;
             boolean propia = vieja.id.startsWith(PREFIJO_PRUEBA) || vieja.id.startsWith(PREFIJO_POSPUESTA);
-            if (propia && vieja.cuando > System.currentTimeMillis()) {
+            boolean yaSono = vieja.cuando <= System.currentTimeMillis();
+            // La que ya sonó se conserva: la pantalla completa y "Posponer" la buscan por id
+            if (yaSono || (propia && vieja.cuando > System.currentTimeMillis())) {
                 final_.add(vieja);
             } else {
                 cancelar(ctx, vieja);

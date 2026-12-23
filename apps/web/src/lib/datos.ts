@@ -460,6 +460,8 @@ export function useTiempoRealGeneral() {
       .on("postgres_changes", { event: "*", schema: ESQUEMA, table: "tareas" }, (c) => {
         const cambio = c as unknown as Cambio<TareaConEtiquetas>;
         qc.invalidateQueries({ queryKey: ["tareas"] });
+        // Al completar, borrar o renombrar una tarea cambian sus alarmas
+        qc.invalidateQueries({ queryKey: claves.recordatorios() });
         const id = cambio.new?.id ?? cambio.old?.id;
         if (!id) return;
         if (cambio.eventType === "DELETE") qc.removeQueries({ queryKey: claves.tarea(id) });

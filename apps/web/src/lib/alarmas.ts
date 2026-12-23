@@ -9,7 +9,7 @@ import { registerPlugin } from "@capacitor/core";
 import type { Perfil, RecordatorioConTarea, TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useSyncExternalStore } from "react";
-import { claves, useAccion, usePerfil } from "./datos";
+import { claves, useAccion, usePerfil, useRecordatorios } from "./datos";
 import { alarmaDeEnfoque, EVENTO_ENFOQUE } from "./enfoque";
 import { esNativo } from "./plataforma";
 
@@ -212,6 +212,9 @@ export function useAlarmas() {
   const qc = useQueryClient();
   const { data: perfil } = usePerfil();
   const accion = useAccion();
+  // Mantiene viva la lista completa: sin alguien que la observe, al crear o cambiar un recordatorio
+  // solo quedaba marcada como vieja y la alarma no se programaba hasta la siguiente precarga.
+  useRecordatorios();
 
   // Completar desde el enlace de la alarma nativa
   useEffect(() => {
