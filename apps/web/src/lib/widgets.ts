@@ -112,6 +112,8 @@ function detalles(qc: QueryClient, ahora: Date) {
 
 /** Color de una variable CSS del tema, en el formato #AARRGGBB que entiende Android. */
 function colorAndroid(el: HTMLElement, variable: string) {
+  // Sin transición: con "Reducir movimiento" se leería el color anterior
+  el.style.setProperty("transition", "none", "important");
   el.style.color = `var(${variable})`;
   const [r, g, b, a = 1] = (getComputedStyle(el).color.match(/[\d.]+/g) ?? []).map(Number);
   return "#" + [a * 255, r, g, b].map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
@@ -212,6 +214,8 @@ async function aplicarMarcas(qc: QueryClient, accion: Accion) {
       if (!(e instanceof Error && e.message.includes("No encontré"))) continue;
     }
     await ProdoWidgets.confirmar({ bloque, ts: m.ts });
+    // Fuerza a redibujar: si se descartó, el widget aún la muestra marcada
+    ultimo = "";
     void qc.invalidateQueries({ queryKey: ["tarea", m.tarea] });
   }
 }
