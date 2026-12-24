@@ -21,6 +21,17 @@ public class ContadorWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.subtitulo, c.getString(
                 WidgetsDatos.desactualizado(d) ? R.string.w_desactualizado : R.string.w_contador));
             v.setOnClickPendingIntent(R.id.raiz, WidgetsDatos.abrir(c, "vista=hoy", id * 10 + 3));
+            Tema tema = Tema.de(d);
+            if (tema != null) {
+                tema.tinte(v, R.id.fondo, "superficie");
+                tema.tinte(v, R.id.borde, "linea");
+                tema.tinte(v, R.id.icono, "acentoTexto");
+                tema.texto(v, R.id.subtitulo, "tenue");
+                tema.texto(v, R.id.numero_hoy, "acentoTexto");
+                tema.texto(v, R.id.numero_vencidas, "vencida");
+                tema.texto(v, R.id.etiqueta_hoy, "texto2");
+                tema.texto(v, R.id.etiqueta_vencidas, "texto2");
+            }
             m.updateAppWidget(id, v);
         }
     }

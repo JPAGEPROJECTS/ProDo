@@ -95,12 +95,12 @@ public class TareaWidget extends AppWidgetProvider {
         // Colores del tema y acento elegidos en la app
         Tema tema = Tema.de(d);
         if (tema != null) {
-            Tema.tenir(v, R.id.fondo, tema.superficie);
-            Tema.tenir(v, R.id.borde, tema.linea);
-            Tema.tenir(v, R.id.icono, completada ? tema.acentoTexto : tema.casillaBorde);
-            v.setTextColor(R.id.titulo, tema.texto);
-            v.setTextColor(R.id.subtitulo, tema.tenue);
-            v.setTextColor(R.id.vacio, tema.tenue);
+            tema.tinte(v, R.id.fondo, "superficie");
+            tema.tinte(v, R.id.borde, "linea");
+            tema.tinte(v, R.id.icono, completada ? "acentoTexto" : "casillaBorde");
+            tema.texto(v, R.id.titulo, "texto");
+            tema.texto(v, R.id.subtitulo, "tenue");
+            tema.texto(v, R.id.vacio, "tenue");
         }
         v.setViewVisibility(R.id.borde, View.VISIBLE);
 

@@ -6,7 +6,9 @@ import { App as AppNativa } from "@capacitor/app";
 import { diaLocal, type Bloque, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { leerAcento } from "./acento";
 import { EVENTO_COMPLETAR } from "./alarmas";
+import { leerApariencia, temaOscuro, type IdTema } from "./apariencia";
 import { useAccion, type TareaDetalle } from "./datos";
 import { esNativo } from "./plataforma";
 import { leerConfig } from "./config";
@@ -115,22 +117,49 @@ function colorAndroid(el: HTMLElement, variable: string) {
   return "#" + [a * 255, r, g, b].map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
 }
 
-/** Tema y acento que se ven ahora en la app. */
-function temaWidget() {
-  const el = document.body.appendChild(document.createElement("i"));
-  const tema = {
+/** Colores de un elemento con las variables del tema aplicadas. */
+function paleta(el: HTMLElement) {
+  return {
     superficie: colorAndroid(el, "--surface"),
+    superficie2: colorAndroid(el, "--surface-2"),
     linea: colorAndroid(el, "--line"),
     texto: colorAndroid(el, "--text"),
+    texto2: colorAndroid(el, "--text-2"),
     tenue: colorAndroid(el, "--muted"),
     acento: colorAndroid(el, "--accent"),
     acentoTinta: colorAndroid(el, "--accent-ink"),
     acentoTexto: colorAndroid(el, "--accent-text"),
+    vencida: colorAndroid(el, "--overdue"),
     casillaBorde: colorAndroid(el, "--casilla-borde"),
     casillaFondo: colorAndroid(el, "--casilla-fondo"),
   };
+}
+
+/** Paleta de un tema que no es el que se ve (como las miniaturas de Ajustes). */
+function paletaDe(id: IdTema) {
+  const marcar = (e: HTMLElement, tema: string, oscuro: boolean) => {
+    e.setAttribute("data-tema", tema);
+    e.setAttribute("data-acento", leerAcento());
+    e.classList.toggle("dark", oscuro);
+  };
+  // La base trae el acento del modo; dentro, el tema cambia los neutros
+  const base = document.body.appendChild(document.createElement("i"));
+  marcar(base, temaOscuro(id) ? "oscuro" : "claro", temaOscuro(id));
+  const el = base.appendChild(document.createElement("i"));
+  marcar(el, id, temaOscuro(id));
+  const colores = paleta(el);
+  base.remove();
+  return colores;
+}
+
+/** Tema y acento de la app. Con "Sistema" van las dos paletas para que el widget siga al teléfono. */
+function temaWidget() {
+  const a = leerApariencia();
+  if (a.tema === "sistema") return { ...paletaDe(a.temaClaro), noche: paletaDe(a.temaOscuro) };
+  const el = document.body.appendChild(document.createElement("i"));
+  const colores = paleta(el);
   el.remove();
-  return tema;
+  return colores;
 }
 
 function armarResumen(qc: QueryClient) {

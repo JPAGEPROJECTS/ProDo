@@ -89,13 +89,13 @@ public class TareaServicio extends RemoteViewsService {
             v.setContentDescription(R.id.bloque_casilla,
                 c.getString(marcado ? R.string.w_marcado : R.string.w_sin_marcar));
             if (tema != null) {
-                v.setTextColor(R.id.bloque_texto, tema.texto);
-                v.setTextColor(R.id.bloque_titulo, tema.texto);
-                v.setTextColor(R.id.bloque_hecho, tema.tenue);
-                Tema.tenir(v, R.id.bloque_linea, tema.linea);
-                Tema.tenir(v, R.id.casilla_fondo, marcado ? tema.acento : tema.casillaFondo);
-                Tema.tenir(v, R.id.casilla_borde, tema.casillaBorde);
-                Tema.tenir(v, R.id.casilla_check, tema.acentoTinta);
+                tema.texto(v, R.id.bloque_texto, "texto");
+                tema.texto(v, R.id.bloque_titulo, "texto");
+                tema.texto(v, R.id.bloque_hecho, "tenue");
+                tema.tinte(v, R.id.bloque_linea, "linea");
+                tema.tinte(v, R.id.casilla_fondo, marcado ? "acento" : "casillaFondo");
+                tema.tinte(v, R.id.casilla_borde, "casillaBorde");
+                tema.tinte(v, R.id.casilla_check, "acentoTinta");
             } else {
                 Tema.tenir(v, R.id.casilla_fondo, c.getColor(marcado ? R.color.w_acento : R.color.w_fondo));
                 Tema.tenir(v, R.id.casilla_borde, c.getColor(R.color.w_tenue));

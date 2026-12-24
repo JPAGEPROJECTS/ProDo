@@ -52,6 +52,17 @@ final class VistasLista {
         if (d == null) subtitulo = "";
         else if (WidgetsDatos.desactualizado(d)) subtitulo = c.getString(R.string.w_desactualizado);
         v.setTextViewText(R.id.subtitulo, subtitulo);
+        Tema tema = Tema.de(d);
+        if (tema != null) {
+            tema.tinte(v, R.id.fondo, "superficie");
+            tema.tinte(v, R.id.borde, "linea");
+            tema.tinte(v, R.id.icono, "acentoTexto");
+            tema.texto(v, R.id.titulo, "texto");
+            tema.texto(v, R.id.subtitulo, "tenue");
+            tema.texto(v, R.id.vacio, "tenue");
+            tema.tinte(v, R.id.boton_fondo, "acento");
+            tema.tinte(v, R.id.boton_icono, "acentoTinta");
+        }
         return v;
     }
 }

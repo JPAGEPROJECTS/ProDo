@@ -22,6 +22,7 @@ public class ListaServicio extends RemoteViewsService {
         private final Context c;
         private final String grupoId;
         private JSONArray tareas = new JSONArray();
+        private Tema tema;
 
         Fabrica(Context c, String grupoId) {
             this.c = c;
@@ -32,7 +33,9 @@ public class ListaServicio extends RemoteViewsService {
 
         @Override
         public void onDataSetChanged() {
-            tareas = WidgetsDatos.tareas(WidgetsDatos.leer(c), grupoId);
+            JSONObject d = WidgetsDatos.leer(c);
+            tareas = WidgetsDatos.tareas(d, grupoId);
+            tema = Tema.de(d);
         }
 
         @Override public void onDestroy() {}
@@ -56,6 +59,13 @@ public class ListaServicio extends RemoteViewsService {
             v.setViewVisibility(R.id.item_fecha_vencida, !fecha.isEmpty() && vencida ? View.VISIBLE : View.GONE);
             v.setTextViewText(R.id.item_fecha, fecha);
             v.setTextViewText(R.id.item_fecha_vencida, fecha);
+            if (tema != null) {
+                tema.tinte(v, R.id.item_fondo, "superficie2");
+                tema.tinte(v, R.id.item_icono, vencida ? "vencida" : "casillaBorde");
+                tema.texto(v, R.id.item_titulo, "texto");
+                tema.texto(v, R.id.item_fecha, "tenue");
+                tema.texto(v, R.id.item_fecha_vencida, "vencida");
+            }
             v.setOnClickFillInIntent(R.id.item, WidgetsDatos.llenarTarea(t.optString("id")));
             return v;
         }

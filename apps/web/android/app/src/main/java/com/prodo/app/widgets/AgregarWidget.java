@@ -18,6 +18,14 @@ public class AgregarWidget extends AppWidgetProvider {
         int ancho = o == null ? 0 : o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH);
         v.setViewVisibility(R.id.etiqueta, ancho > 0 && ancho < 120 ? View.GONE : View.VISIBLE);
         v.setOnClickPendingIntent(R.id.raiz, WidgetsDatos.abrir(c, "nueva=1", id * 10 + 4));
+        Tema tema = Tema.de(WidgetsDatos.leer(c));
+        if (tema != null) {
+            tema.tinte(v, R.id.fondo, "superficie");
+            tema.tinte(v, R.id.borde, "linea");
+            tema.tinte(v, R.id.boton_fondo, "acento");
+            tema.tinte(v, R.id.boton_icono, "acentoTinta");
+            tema.texto(v, R.id.etiqueta, "texto");
+        }
         m.updateAppWidget(id, v);
     }
 
