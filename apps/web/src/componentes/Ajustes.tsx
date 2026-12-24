@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BellRing,
+  BookOpen,
   ChevronRight,
   Cpu,
   Download,
@@ -24,6 +25,7 @@ import {
   useActualizacion,
   VERSION_APP,
 } from "@/lib/actualizacion";
+import { abrirLexicoApp } from "@/lib/otrasApps";
 import { guardarConfig, leerConfig } from "@/lib/config";
 import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
@@ -427,6 +429,13 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         {estadoPush && <p className="-mt-2 mb-4 px-5 text-sm text-text-2">{estadoPush}</p>}
 
         {esNativo() && <FilaActualizar />}
+
+        <Seccion titulo="Apps sugeridas">
+          <Fila icono={<BookOpen size={16} strokeWidth={2} />} texto="LexicoApp" onClick={abrirLexicoApp}>
+            <span className="text-sm text-muted">Palabra del día · Android</span>
+            <Download size={16} strokeWidth={2} className="text-muted" />
+          </Fila>
+        </Seccion>
 
         <Seccion titulo="Avanzado">
           <Fila icono={<Cpu size={16} strokeWidth={2} />} texto="Modelo del asistente">
