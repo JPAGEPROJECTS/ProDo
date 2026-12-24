@@ -4,10 +4,11 @@
 // Los widgets solo leen ese resumen y abren la app con com.prodo.app://abrir?... (ver useEnlacesWidgets).
 import { App as AppNativa } from "@capacitor/app";
 import { registerPlugin } from "@capacitor/core";
-import { diaLocal, type Grupo, type TareaConEtiquetas } from "@prodo/core";
+import { diaLocal, type Bloque, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { EVENTO_COMPLETAR } from "./alarmas";
+import type { TareaDetalle } from "./datos";
 import { esNativo } from "./plataforma";
 import { navegar } from "./ruta";
 
@@ -16,6 +17,10 @@ const ProdoWidgets = registerPlugin<{ guardar(o: { datos: string }): Promise<voi
 const MAX_HOY = 50;
 const MAX_POR_GRUPO = 25;
 const MAX_GRUPOS = 40;
+// Contenido para el widget "Tarea"
+const MAX_DETALLES = 300;
+const MAX_BLOQUES = 60;
+const MAX_TEXTO = 500;
 
 /** Evento que abre la hoja de tarea nueva (lo escucha ListaTareas). */
 export const EVENTO_NUEVA_TAREA = "prodo:nueva-tarea";
@@ -65,6 +70,40 @@ function ordenar(l: TareaConEtiquetas[]) {
     });
 }
 
+/** Las tareas que hay en la caché con su contenido (widget "Tarea"): primero las pendientes. */
+function detalles(qc: QueryClient, ahora: Date) {
+  const tareas = new Map<string, TareaConEtiquetas>();
+  const bloques = new Map<string, Bloque[]>();
+  const anotar = (t: TareaConEtiquetas) => {
+    const previa = tareas.get(t.id);
+    if (!previa || t.actualizado_en >= previa.actualizado_en) tareas.set(t.id, t);
+  };
+  for (const [, l] of qc.getQueriesData<TareaConEtiquetas[]>({ queryKey: ["tareas"] })) l?.forEach(anotar);
+  for (const [, t] of qc.getQueriesData<TareaDetalle>({ queryKey: ["tarea"] })) {
+    if (!t) continue;
+    anotar(t);
+    bloques.set(t.id, t.bloques);
+  }
+  const listas = new Map((qc.getQueryData<Grupo[]>(["grupos"]) ?? []).map((g) => [g.id, g.nombre]));
+  const todas = [...tareas.values()];
+  return [...ordenar(todas), ...todas.filter((t) => t.completada)].slice(0, MAX_DETALLES).map((t) => ({
+    ...aWidget(t, ahora),
+    lista: (t.grupo_id && listas.get(t.grupo_id)) || "",
+    completada: t.completada,
+    bloques: bloques.has(t.id)
+      ? [...bloques.get(t.id)!]
+          .sort((a, b) => a.posicion - b.posicion)
+          .slice(0, MAX_BLOQUES)
+          .map(({ tipo, contenido, marcado, nivel }) => ({
+            tipo,
+            contenido: contenido.slice(0, MAX_TEXTO),
+            marcado,
+            nivel,
+          }))
+      : null,
+  }));
+}
+
 function armarResumen(qc: QueryClient) {
   const ahora = new Date();
   const hoy = ordenar(qc.getQueryData<TareaConEtiquetas[]>(["tareas", "v:hoy"]) ?? []);
@@ -85,6 +124,7 @@ function armarResumen(qc: QueryClient) {
     hoy: hoy.slice(0, MAX_HOY).map((t) => aWidget(t, ahora)),
     conteo: { hoy: hoy.length - vencidas, vencidas },
     grupos,
+    detalles: detalles(qc, ahora),
   };
 }
 
@@ -116,7 +156,7 @@ export function useWidgets() {
     programar();
     const quitar = qc.getQueryCache().subscribe((e) => {
       const k = e.query.queryKey[0];
-      if (k === "tareas" || k === "grupos" || k === "mi_dia") programar();
+      if (k === "tareas" || k === "tarea" || k === "grupos" || k === "mi_dia") programar();
     });
     // Al salir de la app se guarda en el momento
     const pausa = AppNativa.addListener("pause", () => {

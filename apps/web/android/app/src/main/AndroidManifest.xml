@@ -58,6 +58,25 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_grupo_info" />
         </receiver>
+        <receiver android:name=".widgets.TareaWidget" android:exported="false" android:label="@string/w_tarea">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_tarea_info" />
+        </receiver>
+        <service
+            android:name=".widgets.TareaServicio"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <activity
+            android:name=".widgets.TareaConfigActivity"
+            android:exported="true"
+            android:label="@string/w_elegir_tarea"
+            android:theme="@style/AppTheme.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".widgets.ListaServicio"
             android:exported="false"

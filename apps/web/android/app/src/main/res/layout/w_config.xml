@@ -8,6 +8,7 @@
     android:padding="20dp">
 
     <TextView
+        android:id="@+id/titulo_config"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="@string/w_elegir_grupo"

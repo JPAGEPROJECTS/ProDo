@@ -17,4 +17,15 @@
     <string name="w_elegir_grupo_ayuda">El widget mostrará sus tareas pendientes.</string>
     <string name="w_sin_grupos">Todavía no hay grupos. Abre ProDo, crea uno y vuelve a agregar el widget.</string>
     <string name="w_nueva_desc">Añadir tarea</string>
+    <string name="w_tarea">Tarea</string>
+    <string name="w_tarea_desc">El contenido de una tarea que elijas</string>
+    <string name="w_completada">Completada</string>
+    <string name="w_tarea_sin_contenido">Esta tarea no tiene contenido. Toca para abrirla.</string>
+    <string name="w_tarea_sin_cargar">Abre la tarea en ProDo para ver su contenido aquí.</string>
+    <string name="w_tarea_no_esta">Esta tarea ya no está disponible. Abre ProDo para actualizar.</string>
+    <string name="w_elegir_tarea">Elige una tarea</string>
+    <string name="w_elegir_tarea_ayuda">El widget mostrará su contenido.</string>
+    <string name="w_sin_tareas">Todavía no hay tareas. Abre ProDo, crea una y vuelve a agregar el widget.</string>
+    <string name="w_marcado">Marcado</string>
+    <string name="w_sin_marcar">Sin marcar</string>
 </resources>

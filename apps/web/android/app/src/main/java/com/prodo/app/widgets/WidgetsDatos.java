@@ -16,7 +16,8 @@ import org.json.JSONObject;
 /**
  * Datos compartidos por los widgets. La web (lib/widgets.ts) guarda aquí un snapshot JSON:
  * { dia, hoy: [tarea], conteo: { hoy, vencidas }, grupos: [{ id, nombre, tareas: [tarea] }] }
- * con tarea = { id, titulo, fecha, vencida }. Los widgets solo leen y abren la app.
+ * con tarea = { id, titulo, fecha, vencida }, y detalles: [tarea + { lista, completada, bloques }]
+ * (bloques null = la app todavía no cargó el contenido). Los widgets solo leen y abren la app.
  */
 public final class WidgetsDatos {
     static final String PREFS = "prodo_widgets";
@@ -59,6 +60,16 @@ public final class WidgetsDatos {
         for (int i = 0; i < grupos.length(); i++) {
             JSONObject g = grupos.optJSONObject(i);
             if (g != null && id.equals(g.optString("id"))) return g;
+        }
+        return null;
+    }
+
+    static JSONObject tarea(JSONObject d, String id) {
+        JSONArray l = d == null ? null : d.optJSONArray("detalles");
+        if (l == null || id == null) return null;
+        for (int i = 0; i < l.length(); i++) {
+            JSONObject t = l.optJSONObject(i);
+            if (t != null && id.equals(t.optString("id"))) return t;
         }
         return null;
     }
@@ -107,5 +118,6 @@ public final class WidgetsDatos {
         GrupoWidget.actualizarTodos(c);
         ContadorWidget.actualizarTodos(c);
         AgregarWidget.actualizarTodos(c);
+        TareaWidget.actualizarTodos(c);
     }
 }
