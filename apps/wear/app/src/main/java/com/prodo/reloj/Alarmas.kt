@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.provider.Settings
 import com.prodo.reloj.datos.Recordatorio
 import java.time.Instant
 
@@ -76,13 +77,15 @@ object Alarmas {
                 .setAutoCancel(true)
                 .addAction(accion(HECHO, R.drawable.ic_check, "Hecho"))
                 .addAction(accion(POSPONER, R.drawable.ic_actualizar, "Posponer $MINUTOS_POSPUESTO min"))
+        val pantalla = Intent(ctx, AlarmaActivity::class.java)
+            .putExtra("id", id).putExtra("tarea", tareaId).putExtra("titulo", titulo)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (pantallaCompleta) {
-            val pantalla = Intent(ctx, AlarmaActivity::class.java)
-                .putExtra("id", id).putExtra("tarea", tareaId).putExtra("titulo", titulo)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             aviso.setFullScreenIntent(PendingIntent.getActivity(ctx, id.hashCode(), pantalla, BANDERAS), true)
         }
         avisos.notify(id.hashCode(), aviso.build())
+        // Wear OS no admite pantalla completa desde la notificación (que queda para vibrar y como respaldo)
+        if (pantallaCompleta && Settings.canDrawOverlays(ctx)) ctx.startActivity(pantalla)
     }
 }
 

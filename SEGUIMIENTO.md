@@ -179,8 +179,9 @@ El código ya está (APK, Edge Function `enviar-push`, migración `push_android`
 - [ ] Probar esas cuatro en el Watch7; en especial que un recordatorio suene con la app cerrada y el teléfono lejos.
 - [ ] El aviso automático de la tarea (`tareas.recordatorio`) no suena en el reloj, solo los recordatorios personales.
 - [ ] Un recordatorio puesto en el teléfono tarda hasta 30 min en llegar al reloj (antes si se abre la app).
-- [x] Desde el reloj se crean y quitan recordatorios; salen a pantalla completa en el reloj.
-- [ ] Probar en el Watch7 la pantalla completa con la pantalla apagada.
+- [x] Desde el reloj se crean y quitan recordatorios.
+- [x] Pantalla completa en el Watch7, probada el 2026-12-23 con la pantalla apagada. Wear OS no la admite desde la notificación: la app abre la alarma con el permiso `SYSTEM_ALERT_WINDOW` (por adb, una sola vez).
 - [ ] Un recordatorio creado en el reloj no suena en el teléfono hasta que se abre ProDo ahí (no hay avisos push: falta Firebase).
-- [ ] Teléfono: revisar el reporte de que no sale a pantalla completa (Android solo la abre con el teléfono bloqueado; probar con Ajustes → Recordatorios → Probar).
+- [x] Teléfono (S25U): la pantalla completa funciona; la alarma se programa al crear el recordatorio (probado el 2026-12-23).
+- [ ] Tablet S8: no sale a pantalla completa. Falta saber si usa el APK, sus permisos y si funciona "Probar recordatorio".
 - [ ] Entrar sin escribir la contraseña en el reloj (código o aprobación desde el teléfono).

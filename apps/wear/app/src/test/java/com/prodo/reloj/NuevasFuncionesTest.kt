@@ -23,6 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -154,5 +155,18 @@ class NuevasFuncionesTest {
         s.caido = false
         assertTrue(r.sincronizar())
         assertTrue(s.escrituras.any { it.startsWith("POST bloques") && "Leche" in it })
+    }
+
+    @Test fun `la pantalla completa abre la alarma si tiene permiso de mostrarse encima`() {
+        val app = shadowOf(ctx as android.app.Application)
+        ShadowSettings.setCanDrawOverlays(false)
+        Alarmas.mostrar(ctx, "r", "a", "Pagar luz", true)
+        assertNull(app.nextStartedActivity)
+
+        ShadowSettings.setCanDrawOverlays(true)
+        Alarmas.mostrar(ctx, "r", "a", "Pagar luz", false)
+        assertNull(app.nextStartedActivity)
+        Alarmas.mostrar(ctx, "r", "a", "Pagar luz", true)
+        assertEquals(AlarmaActivity::class.java.name, app.nextStartedActivity.component?.className)
     }
 }
