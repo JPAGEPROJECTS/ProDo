@@ -113,6 +113,12 @@ public final class WidgetsDatos {
         return new Intent().setData(Uri.parse(ESQUEMA + "tarea=" + Uri.encode(tareaId)));
     }
 
+    /** Al cerrar sesión: se borra lo que muestran los widgets, la sesión y las marcas pendientes. */
+    static void limpiar(Context c) {
+        prefs(c).edit().remove(CLAVE).remove(Marcas.SESION).remove("marcas").apply();
+        refrescarTodo(c);
+    }
+
     static void refrescarTodo(Context c) {
         HoyWidget.actualizarTodos(c);
         GrupoWidget.actualizarTodos(c);

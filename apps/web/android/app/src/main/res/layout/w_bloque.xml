@@ -5,14 +5,33 @@
     android:layout_height="wrap_content"
     android:orientation="horizontal">
 
-    <ImageView
+    <FrameLayout
         android:id="@+id/bloque_casilla"
-        android:layout_width="18dp"
-        android:layout_height="18dp"
-        android:layout_marginTop="1dp"
+        android:layout_width="22dp"
+        android:layout_height="22dp"
         android:layout_marginEnd="10dp"
-        android:src="@drawable/w_ic_circulo"
-        android:visibility="gone" />
+        android:visibility="gone">
+
+    <ImageView
+        android:id="@+id/casilla_fondo"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@drawable/w_casilla_fondo" />
+    <ImageView
+        android:id="@+id/casilla_borde"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:src="@drawable/w_casilla_borde" />
+    <ImageView
+        android:id="@+id/casilla_check"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="3dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/w_casilla_check" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/bloque_texto"
@@ -48,7 +67,8 @@
         android:layout_height="1dp"
         android:layout_marginTop="4dp"
         android:layout_marginBottom="4dp"
-        android:background="@color/w_linea"
+        android:src="@color/w_linea"
+        android:scaleType="fitXY"
         android:importantForAccessibility="no"
         android:visibility="gone" />
 </LinearLayout>

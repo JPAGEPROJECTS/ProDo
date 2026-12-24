@@ -3,16 +3,16 @@
 // guarda en el equipo con el plugin local ProdoWidgets (android/.../widgets/WidgetsPlugin.java).
 // Los widgets solo leen ese resumen y abren la app con com.prodo.app://abrir?... (ver useEnlacesWidgets).
 import { App as AppNativa } from "@capacitor/app";
-import { registerPlugin } from "@capacitor/core";
 import { diaLocal, type Bloque, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { EVENTO_COMPLETAR } from "./alarmas";
-import type { TareaDetalle } from "./datos";
+import { useAccion, type TareaDetalle } from "./datos";
 import { esNativo } from "./plataforma";
+import { leerConfig } from "./config";
 import { navegar } from "./ruta";
-
-const ProdoWidgets = registerPlugin<{ guardar(o: { datos: string }): Promise<void> }>("ProdoWidgets");
+import { supabase } from "./supabase";
+import { ProdoWidgets } from "./widgetsPlugin";
 
 const MAX_HOY = 50;
 const MAX_POR_GRUPO = 25;
@@ -74,6 +74,7 @@ function ordenar(l: TareaConEtiquetas[]) {
 function detalles(qc: QueryClient, ahora: Date) {
   const tareas = new Map<string, TareaConEtiquetas>();
   const bloques = new Map<string, Bloque[]>();
+  const roles = new Map<string, TareaDetalle["rol"]>();
   const anotar = (t: TareaConEtiquetas) => {
     const previa = tareas.get(t.id);
     if (!previa || t.actualizado_en >= previa.actualizado_en) tareas.set(t.id, t);
@@ -83,6 +84,7 @@ function detalles(qc: QueryClient, ahora: Date) {
     if (!t) continue;
     anotar(t);
     bloques.set(t.id, t.bloques);
+    roles.set(t.id, t.rol);
   }
   const listas = new Map((qc.getQueryData<Grupo[]>(["grupos"]) ?? []).map((g) => [g.id, g.nombre]));
   const todas = [...tareas.values()];
@@ -90,11 +92,13 @@ function detalles(qc: QueryClient, ahora: Date) {
     ...aWidget(t, ahora),
     lista: (t.grupo_id && listas.get(t.grupo_id)) || "",
     completada: t.completada,
+    editable: roles.get(t.id) !== "lector",
     bloques: bloques.has(t.id)
       ? [...bloques.get(t.id)!]
           .sort((a, b) => a.posicion - b.posicion)
           .slice(0, MAX_BLOQUES)
-          .map(({ tipo, contenido, marcado, nivel }) => ({
+          .map(({ id, tipo, contenido, marcado, nivel }) => ({
+            id,
             tipo,
             contenido: contenido.slice(0, MAX_TEXTO),
             marcado,
@@ -102,6 +106,31 @@ function detalles(qc: QueryClient, ahora: Date) {
           }))
       : null,
   }));
+}
+
+/** Color de una variable CSS del tema, en el formato #AARRGGBB que entiende Android. */
+function colorAndroid(el: HTMLElement, variable: string) {
+  el.style.color = `var(${variable})`;
+  const [r, g, b, a = 1] = (getComputedStyle(el).color.match(/[\d.]+/g) ?? []).map(Number);
+  return "#" + [a * 255, r, g, b].map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
+}
+
+/** Tema y acento que se ven ahora en la app. */
+function temaWidget() {
+  const el = document.body.appendChild(document.createElement("i"));
+  const tema = {
+    superficie: colorAndroid(el, "--surface"),
+    linea: colorAndroid(el, "--line"),
+    texto: colorAndroid(el, "--text"),
+    tenue: colorAndroid(el, "--muted"),
+    acento: colorAndroid(el, "--accent"),
+    acentoTinta: colorAndroid(el, "--accent-ink"),
+    acentoTexto: colorAndroid(el, "--accent-text"),
+    casillaBorde: colorAndroid(el, "--casilla-borde"),
+    casillaFondo: colorAndroid(el, "--casilla-fondo"),
+  };
+  el.remove();
+  return tema;
 }
 
 function armarResumen(qc: QueryClient) {
@@ -125,48 +154,115 @@ function armarResumen(qc: QueryClient) {
     conteo: { hoy: hoy.length - vencidas, vencidas },
     grupos,
     detalles: detalles(qc, ahora),
+    tema: temaWidget(),
   };
 }
 
 let ultimo = "";
 
-async function enviar(qc: QueryClient) {
-  const r = armarResumen(qc);
-  // Sin cambios no se redibujan los widgets ("actualizado" no cuenta)
-  const clave = JSON.stringify({ ...r, actualizado: "" });
-  if (clave === ultimo) return;
-  ultimo = clave;
+type Accion = ReturnType<typeof useAccion>;
+
+interface Marca {
+  tarea: string;
+  marcado: boolean;
+  ts: number;
+  enviado: boolean;
+}
+
+/** Casillas marcadas desde el widget: se envían (si el widget no pudo) y se reflejan en la caché. */
+async function aplicarMarcas(qc: QueryClient, accion: Accion) {
+  const { marcas } = await ProdoWidgets.pendientes();
+  for (const [bloque, m] of Object.entries(JSON.parse(marcas) as Record<string, Marca>)) {
+    try {
+      if (!m.enviado) await accion("marcar_checkbox", { id: bloque, marcado: m.marcado });
+      qc.setQueryData<TareaDetalle>(["tarea", m.tarea], (t) =>
+        t && { ...t, bloques: t.bloques.map((b) => (b.id === bloque ? { ...b, marcado: m.marcado } : b)) },
+      );
+    } catch (e) {
+      // Sin permiso o borrada: se descarta. Cualquier otro error se reintenta la próxima vez
+      if (!(e instanceof Error && e.message.includes("No encontré"))) continue;
+    }
+    await ProdoWidgets.confirmar({ bloque, ts: m.ts });
+    void qc.invalidateQueries({ queryKey: ["tarea", m.tarea] });
+  }
+}
+
+async function enviarSesion() {
+  const config = leerConfig();
+  const { data } = await supabase().auth.getSession();
+  if (!config || !data.session) return;
+  await ProdoWidgets.sesion({
+    datos: JSON.stringify({
+      url: config.supabaseUrl,
+      clave: config.supabaseAnonKey,
+      token: data.session.access_token,
+      expira: data.session.expires_at,
+    }),
+  });
+}
+
+let enCurso: Promise<void> = Promise.resolve();
+
+async function sincronizar(qc: QueryClient, accion: Accion) {
   try {
+    await enviarSesion();
+    await aplicarMarcas(qc, accion);
+    const r = armarResumen(qc);
+    // Sin cambios no se redibujan los widgets ("actualizado" no cuenta)
+    const clave = JSON.stringify({ ...r, actualizado: "" });
+    if (clave === ultimo) return;
     await ProdoWidgets.guardar({ datos: JSON.stringify(r) });
+    ultimo = clave;
   } catch {
     // APK viejo sin el plugin: no pasa nada
   }
 }
 
-/** Mantiene al día los widgets cuando cambian las tareas, los grupos o Mi día. */
+/** De una en una, para que una marca no se envíe dos veces. */
+function enviar(qc: QueryClient, accion: Accion) {
+  enCurso = enCurso.then(() => sincronizar(qc, accion));
+}
+
+/** Mantiene al día los widgets cuando cambian las tareas, los grupos, Mi día o el tema. */
 export function useWidgets() {
   const qc = useQueryClient();
+  const accion = useAccion();
+  const ref = useRef(accion);
+  useEffect(() => {
+    ref.current = accion;
+  });
   useEffect(() => {
     if (!esNativo()) return;
+    ultimo = "";
+    const ya = () => enviar(qc, (n, x) => ref.current(n, x));
     let t: ReturnType<typeof setTimeout> | undefined;
     const programar = () => {
       clearTimeout(t);
-      t = setTimeout(() => enviar(qc), 1000);
+      t = setTimeout(ya, 1000);
     };
     programar();
     const quitar = qc.getQueryCache().subscribe((e) => {
       const k = e.query.queryKey[0];
       if (k === "tareas" || k === "tarea" || k === "grupos" || k === "mi_dia") programar();
     });
-    // Al salir de la app se guarda en el momento
+    const tema = new MutationObserver(programar);
+    tema.observe(document.documentElement, { attributeFilter: ["data-tema", "data-acento", "class"] });
+    const { data: auth } = supabase().auth.onAuthStateChange((evento) => {
+      if (evento === "TOKEN_REFRESHED") programar();
+    });
+    // Al salir de la app se guarda en el momento; al volver se recogen las casillas del widget
     const pausa = AppNativa.addListener("pause", () => {
       clearTimeout(t);
-      enviar(qc);
+      ya();
     });
+    const vuelta = AppNativa.addListener("resume", programar);
     return () => {
       clearTimeout(t);
       quitar();
+      tema.disconnect();
+      auth.subscription.unsubscribe();
       pausa.then((s) => s.remove());
+      vuelta.then((s) => s.remove());
     };
   }, [qc]);
 }

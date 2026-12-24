@@ -1,5 +1,6 @@
 package com.prodo.app.widgets;
 
+import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
@@ -7,12 +8,48 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.view.View;
 import android.widget.RemoteViews;
 import com.prodo.app.R;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /** Widget "Tarea": el contenido (bloques) de la tarea elegida en TareaConfigActivity. */
 public class TareaWidget extends AppWidgetProvider {
+    static final String ACCION_MARCAR = "com.prodo.app.widgets.MARCAR";
+    // De uno en uno: con varios toques seguidos gana el último
+    private static final ExecutorService ENVIOS = Executors.newSingleThreadExecutor();
+
+    @Override
+    public void onReceive(Context c, Intent i) {
+        if (!ACCION_MARCAR.equals(i.getAction())) {
+            super.onReceive(c, i);
+            return;
+        }
+        String tarea = i.getStringExtra("tarea");
+        String bloque = i.getStringExtra("bloque");
+        // Las filas que no son casillas no traen datos
+        if (tarea == null || bloque == null) return;
+        Marcas.anotar(c, tarea, bloque, i.getBooleanExtra("marcado", true));
+        refrescarFilas(c);
+        final PendingResult pendiente = goAsync();
+        final Context app = c.getApplicationContext();
+        ENVIOS.execute(() -> {
+            try {
+                Marcas.enviar(app, bloque);
+                refrescarFilas(app);
+            } finally {
+                pendiente.finish();
+            }
+        });
+    }
+
+    private static void refrescarFilas(Context c) {
+        AppWidgetManager m = AppWidgetManager.getInstance(c);
+        m.notifyAppWidgetViewDataChanged(m.getAppWidgetIds(new ComponentName(c, TareaWidget.class)), R.id.bloques);
+    }
+
     static String clave(int widgetId) {
         return "tarea_" + widgetId;
     }
@@ -31,7 +68,9 @@ public class TareaWidget extends AppWidgetProvider {
         servicio.setData(Uri.parse(servicio.toUri(Intent.URI_INTENT_SCHEME)));
         v.setRemoteAdapter(R.id.bloques, servicio);
         v.setEmptyView(R.id.bloques, R.id.vacio);
-        v.setPendingIntentTemplate(R.id.bloques, WidgetsDatos.plantillaLista(c, id * 10 + 6));
+        Intent marcar = new Intent(c, TareaWidget.class).setAction(ACCION_MARCAR);
+        v.setPendingIntentTemplate(R.id.bloques, PendingIntent.getBroadcast(
+            c, id * 10 + 6, marcar, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE));
 
         String titulo = c.getString(R.string.w_tarea);
         String subtitulo = "";
@@ -52,6 +91,18 @@ public class TareaWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.subtitulo, subtitulo);
         v.setTextViewText(R.id.vacio, c.getString(vacio));
         v.setImageViewResource(R.id.icono, completada ? R.drawable.w_ic_marcado : R.drawable.w_ic_circulo);
+
+        // Colores del tema y acento elegidos en la app
+        Tema tema = Tema.de(d);
+        if (tema != null) {
+            Tema.tenir(v, R.id.fondo, tema.superficie);
+            Tema.tenir(v, R.id.borde, tema.linea);
+            Tema.tenir(v, R.id.icono, completada ? tema.acentoTexto : tema.casillaBorde);
+            v.setTextColor(R.id.titulo, tema.texto);
+            v.setTextColor(R.id.subtitulo, tema.tenue);
+            v.setTextColor(R.id.vacio, tema.tenue);
+        }
+        v.setViewVisibility(R.id.borde, View.VISIBLE);
 
         String enlace = "tarea=" + Uri.encode(tareaId);
         v.setOnClickPendingIntent(R.id.cabecera, WidgetsDatos.abrir(c, enlace, id * 10 + 5));

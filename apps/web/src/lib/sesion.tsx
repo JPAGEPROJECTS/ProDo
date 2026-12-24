@@ -5,6 +5,7 @@ import { asegurarPerfil, type Contexto } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { esErrorDeRed, limpiarDatosLocales, sesionGuardada } from "./sinConexion";
 import { supabase } from "./supabase";
+import { limpiarWidgets } from "./widgetsPlugin";
 
 interface EstadoSesion {
   cargando: boolean;
@@ -66,6 +67,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
       if (evento === "INITIAL_SESSION" && !sesion) return; // lo resuelve getSession
       if (evento === "SIGNED_OUT") {
         limpiarDatosLocales(qc);
+        limpiarWidgets();
         fijarRecuperando(false);
       }
       if (evento === "PASSWORD_RECOVERY") fijarRecuperando(true);
