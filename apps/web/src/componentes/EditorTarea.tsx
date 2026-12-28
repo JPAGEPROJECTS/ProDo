@@ -14,7 +14,6 @@ import {
   Timer,
   Trash2,
   User,
-  Users,
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -34,7 +33,7 @@ import { abrirEnfoque, useEstadoEnfoque } from "@/lib/enfoque";
 import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repeticion";
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
-import { BarraCompartida } from "./BarraCompartida";
+import { BotonCompartida, CompletadaPor } from "./BarraCompartida";
 import { BotonCalendario } from "./BotonCalendario";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { RecordatoriosTarea } from "./RecordatoriosTarea";
@@ -171,16 +170,7 @@ export function EditorTarea({ id }: { id: string }) {
           </button>
         )}
         <BotonCalendario tarea={tarea} />
-        {esDueno && (
-          <button
-            className="boton-icono"
-            aria-label="Compartir"
-            title="Compartir"
-            onClick={() => setCompartir(true)}
-          >
-            <Users size={20} strokeWidth={1.8} />
-          </button>
-        )}
+        <BotonCompartida tarea={tarea} onGestionar={esDueno ? () => setCompartir(true) : undefined} />
         <button
           className={`boton-icono ${detalles ? "bg-surface-2 text-text" : ""}`}
           aria-label="Detalles"
@@ -225,7 +215,7 @@ export function EditorTarea({ id }: { id: string }) {
           />
         </div>
 
-        <BarraCompartida tarea={tarea} onGestionar={esDueno ? () => setCompartir(true) : undefined} />
+        <CompletadaPor tarea={tarea} />
 
         <div className="mt-3 ml-9 flex flex-wrap items-center gap-1.5">
           {tarea.fecha_limite && (

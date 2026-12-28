@@ -1,7 +1,8 @@
 "use client";
-// Franja del editor de tareas que dice de quién es la tarea compartida, con quién está compartida
-// y quién la completó.
-import { ChevronRight, CircleCheck } from "lucide-react";
+// Tarea compartida en el editor: un botón con avatar en la cabecera (de quién es o con quién está
+// compartida) y, si está completada, quién la completó.
+import { CircleCheck, Users } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { nombreCorto, nombreDe } from "@/lib/compartidas";
 import { useMapaCompartidos, useParticipacion, type TareaDetalle } from "@/lib/datos";
 import { useSesion } from "@/lib/sesion";
@@ -16,7 +17,7 @@ function haceCuanto(iso: string) {
   return new Date(iso).toLocaleDateString("es", { day: "numeric", month: "short" });
 }
 
-export function BarraCompartida({
+export function BotonCompartida({
   tarea,
   onGestionar,
 }: {
@@ -25,77 +26,76 @@ export function BarraCompartida({
   onGestionar?: () => void;
 }) {
   const part = useParticipacion(tarea);
+  const [abierto, setAbierto] = useState(false);
+  const caja = useRef<HTMLDivElement>(null);
+
+  // Se cierra al tocar fuera o con Escape
+  useEffect(() => {
+    if (!abierto) return;
+    const fuera = (e: PointerEvent) => !caja.current?.contains(e.target as Node) && setAbierto(false);
+    const escape = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", fuera);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [abierto]);
+
+  if (part?.tipo === "recibida") {
+    const texto = `Te la compartió ${nombreDe(part.dueno)}`;
+    return (
+      <div ref={caja} className="relative">
+        <button
+          className={`boton-icono ${abierto ? "bg-surface-2" : ""}`}
+          aria-label={texto}
+          aria-expanded={abierto}
+          title={texto}
+          onClick={() => setAbierto(!abierto)}
+        >
+          <AvatarPersona id={part.dueno?.id ?? tarea.dueno_id} texto={nombreDe(part.dueno)} insignia tam={28} />
+        </button>
+        {abierto && (
+          <div className="animar-aparecer absolute top-12 right-0 z-30 w-60 rounded-[14px] border border-line-2 bg-sheet px-3 py-2.5 shadow-2xl">
+            <p className="text-sm font-semibold break-words">{texto}</p>
+            <p className="text-xs text-muted">
+              {tarea.rol === "lector" ? "Solo puedes verla" : "Puedes verla, editarla y completarla"}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!onGestionar) return null;
+  const texto = part
+    ? `Compartida con ${part.personas.map(nombreCorto).join(", ")}`
+    : "Compartir";
+  return (
+    <button className="boton-icono" aria-label={texto} title={texto} onClick={onGestionar}>
+      {part ? (
+        <PilaAvatares tam={24} max={1} personas={part.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))} />
+      ) : (
+        <Users size={20} strokeWidth={1.8} />
+      )}
+    </button>
+  );
+}
+
+export function CompletadaPor({ tarea }: { tarea: TareaDetalle }) {
+  const part = useParticipacion(tarea);
   const { data: mapa } = useMapaCompartidos();
   const { sesion } = useSesion();
-  if (!part) return null;
-
-  const quienCompleto =
-    tarea.completada && tarea.completada_por
-      ? tarea.completada_por === sesion?.user.id
-        ? "ti"
-        : nombreCorto(mapa?.personas.find((p) => p.id === tarea.completada_por))
-      : null;
-
-  const contenido =
-    part.tipo === "recibida" ? (
-      <>
-        <AvatarPersona
-          id={part.dueno?.id ?? tarea.dueno_id}
-          texto={nombreDe(part.dueno)}
-          insignia
-          tam={30}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">
-            Te la compartió {nombreDe(part.dueno)}
-          </span>
-          <span className="block text-xs text-muted">
-            {tarea.rol === "lector" ? "Solo puedes verla" : "Puedes verla, editarla y completarla"}
-          </span>
-        </span>
-      </>
-    ) : (
-      <>
-        <PilaAvatares
-          tam={30}
-          personas={part.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
-        />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">
-            Compartida con {part.personas.length === 1 ? nombreDe(part.personas[0]) : `${part.personas.length} personas`}
-          </span>
-          <span className="block truncate text-xs text-muted">
-            {part.personas.length > 1
-              ? part.personas.map(nombreCorto).join(", ")
-              : "Si alguien la completa, se marca para todos"}
-          </span>
-        </span>
-        {onGestionar && <ChevronRight size={18} strokeWidth={1.8} className="text-muted" aria-hidden />}
-      </>
-    );
-
-  const clase =
-    "flex min-h-12 w-full items-center gap-3 rounded-[14px] border border-line bg-surface/70 px-3 py-2 text-left";
+  if (!part || !tarea.completada || !tarea.completada_por) return null;
+  const quien =
+    tarea.completada_por === sesion?.user.id
+      ? "ti"
+      : nombreCorto(mapa?.personas.find((p) => p.id === tarea.completada_por));
   return (
-    <div className="mt-4 flex flex-col gap-2">
-      {onGestionar && part.tipo === "enviada" ? (
-        <button
-          className={`${clase} transition-colors duration-150 hover:border-line-2 focus-visible:outline-2 focus-visible:outline-accent`}
-          onClick={onGestionar}
-          aria-label="Ver y cambiar con quién está compartida"
-        >
-          {contenido}
-        </button>
-      ) : (
-        <div className={clase}>{contenido}</div>
-      )}
-      {quienCompleto && (
-        <p className="flex items-center gap-1.5 px-1 text-xs text-muted">
-          <CircleCheck size={14} strokeWidth={2} className="text-accent-text" aria-hidden />
-          Completada por {quienCompleto}
-          {tarea.completada_en && <span className="tabular-nums">· {haceCuanto(tarea.completada_en)}</span>}
-        </p>
-      )}
-    </div>
+    <p className="mt-3 ml-9 flex items-center gap-1.5 text-xs text-muted">
+      <CircleCheck size={14} strokeWidth={2} className="text-accent-text" aria-hidden />
+      Completada por {quien}
+      {tarea.completada_en && <span className="tabular-nums">· {haceCuanto(tarea.completada_en)}</span>}
+    </p>
   );
 }

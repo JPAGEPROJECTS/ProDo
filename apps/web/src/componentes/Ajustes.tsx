@@ -4,11 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   BellRing,
-  BookOpen,
   ChevronRight,
   Cpu,
-  Disc3,
-  Flame,
   Download,
   Globe,
   KeyRound,
@@ -16,6 +13,7 @@ import {
   Lightbulb,
   LogOut,
   Server,
+  Smartphone,
   Share2,
   Trash2,
   UserCheck,
@@ -27,7 +25,7 @@ import {
   useActualizacion,
   VERSION_APP,
 } from "@/lib/actualizacion";
-import { abrirBetterMe, abrirEstante, abrirLexicoApp } from "@/lib/otrasApps";
+import { descargarApp, useOtrasApps } from "@/lib/otrasApps";
 import { guardarConfig, leerConfig } from "@/lib/config";
 import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
@@ -134,6 +132,21 @@ function Fila({
       <span className="flex-1 text-[15px]">{texto}</span>
       {children}
     </Comp>
+  );
+}
+
+function FilasOtrasApps() {
+  const apps = useOtrasApps();
+  if (!apps.length) return null;
+  return (
+    <Seccion titulo="Más apps nuestras">
+      {apps.map((a) => (
+        <Fila key={a.id} icono={<Smartphone size={16} strokeWidth={2} />} texto={a.name} onClick={() => descargarApp(a.file)}>
+          <span className="min-w-0 truncate text-sm text-muted">{a.description}</span>
+          <Download size={16} strokeWidth={2} className="shrink-0 text-muted" />
+        </Fila>
+      ))}
+    </Seccion>
   );
 }
 
@@ -432,20 +445,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
 
         {esNativo() && <FilaActualizar />}
 
-        <Seccion titulo="Apps sugeridas">
-          <Fila icono={<BookOpen size={16} strokeWidth={2} />} texto="LexicoApp" onClick={abrirLexicoApp}>
-            <span className="text-sm text-muted">Palabra del día · Android</span>
-            <Download size={16} strokeWidth={2} className="text-muted" />
-          </Fila>
-          <Fila icono={<Disc3 size={16} strokeWidth={2} />} texto="Estante de géneros" onClick={abrirEstante}>
-            <span className="text-sm text-muted">Tu música · Android</span>
-            <Download size={16} strokeWidth={2} className="text-muted" />
-          </Fila>
-          <Fila icono={<Flame size={16} strokeWidth={2} />} texto="BetterMe" onClick={abrirBetterMe}>
-            <span className="text-sm text-muted">Hábitos y rachas · Android</span>
-            <Download size={16} strokeWidth={2} className="text-muted" />
-          </Fila>
-        </Seccion>
+        <FilasOtrasApps />
 
         <Seccion titulo="Avanzado">
           <Fila icono={<Cpu size={16} strokeWidth={2} />} texto="Modelo del asistente">
