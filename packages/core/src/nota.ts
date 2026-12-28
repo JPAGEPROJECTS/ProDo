@@ -3,6 +3,9 @@
 // Renglones: "# " título, "- " viñeta, "1. " numeración, "---" separador. "\x" es el carácter x literal
 // y "\|" no escribe nada (separa dos marcas seguidas).
 
+import type { Bloque } from "./consultas";
+import { nuevoId } from "./utiles";
+
 export interface NodoNota {
   type: string;
   attrs?: Record<string, unknown>;
@@ -172,8 +175,7 @@ function proteger(l: string) {
   return l.replace(/^((?: {2})*)(- |• |#{1,3} |---$)/, "$1\\$2").replace(/^((?: {2})*\d+)(\. )/, "$1\\$2");
 }
 
-/** Documento del editor → nota guardada. */
-export function docANota(doc: NodoNota): string {
+function escribirNodos(nodos: NodoNota[]): string[] {
   const salida: string[] = [];
   const lista = (l: NodoNota, nivel: number) => {
     l.content?.forEach((item, i) => {
@@ -189,13 +191,126 @@ export function docANota(doc: NodoNota): string {
       }
     });
   };
-  for (const n of doc.content ?? []) {
+  for (const n of nodos) {
     if (n.type === "bulletList" || n.type === "orderedList") lista(n, 0);
     else if (n.type === "horizontalRule") salida.push("---");
     else if (n.type === "heading") salida.push("# " + renglon(n.content).join(" "));
     else salida.push(...renglon(n.content).map(proteger));
   }
-  return salida.join("\n").replace(/\n+$/, "");
+  return salida;
+}
+
+/** Documento del editor → nota guardada. */
+export function docANota(doc: NodoNota): string {
+  return escribirNodos(doc.content ?? []).join("\n").replace(/\n+$/, "");
+}
+
+type BloqueDoc = Pick<Bloque, "id" | "tipo" | "contenido" | "marcado" | "color" | "nivel">;
+
+const textoDeBloque = (b: BloqueDoc) =>
+  b.tipo === "separador" ? "---" : b.tipo === "titulo" && b.contenido ? `# ${b.contenido}` : b.contenido;
+
+/** Bloques de una tarea → un solo documento, con las casillas en su sitio. */
+export function bloquesADoc(bloques: BloqueDoc[]): NodoNota {
+  const content: NodoNota[] = [];
+  let texto: string[] = [];
+  const volcar = () => {
+    if (texto.length) content.push(...notaADoc(texto.join("\n")).content!);
+    texto = [];
+  };
+  for (const b of bloques) {
+    if (b.tipo !== "checkbox") {
+      texto.push(textoDeBloque(b));
+      continue;
+    }
+    volcar();
+    // Los saltos de renglón dentro de una casilla se conservan
+    const partes = b.contenido.split("\n").flatMap((l, i) => {
+      const nodos = enLinea(l);
+      return i ? [{ type: "hardBreak" }, ...nodos] : nodos;
+    });
+    const item: NodoNota = {
+      type: "taskItem",
+      attrs: { id: b.id, checked: b.marcado, color: b.color, nivel: b.nivel },
+      content: [partes.length ? { type: "paragraph", content: partes } : { type: "paragraph" }],
+    };
+    const ultimo = content.at(-1);
+    if (ultimo?.type === "taskList") ultimo.content!.push(item);
+    else content.push({ type: "taskList", content: [item] });
+  }
+  volcar();
+  return { type: "doc", content: content.length ? content : [{ type: "paragraph" }] };
+}
+
+/**
+ * Documento del editor → bloques: cada casilla es un bloque y cada tramo de texto entre casillas, otro.
+ * Conserva los ids (y los demás datos) de los bloques previos.
+ */
+export function docABloques(doc: NodoNota, previos: Bloque[], tareaId: string): Bloque[] {
+  const porId = new Map(previos.map((b) => [b.id, b]));
+  // El texto se reconoce por la casilla que tiene delante
+  const textos = new Map<string, Bloque>();
+  let delante = "";
+  for (const b of previos) {
+    if (b.tipo === "checkbox") delante = b.id;
+    else if (!textos.has(delante)) textos.set(delante, b);
+  }
+  const salida: Bloque[] = [];
+  const base = (id: string): Bloque =>
+    porId.get(id) ?? {
+      id,
+      tarea_id: tareaId,
+      tipo: "texto",
+      contenido: "",
+      marcado: false,
+      color: "ninguno",
+      nivel: 0,
+      posicion: 0,
+      creado_en: new Date().toISOString(),
+    };
+  let tramo: NodoNota[] = [];
+  delante = "";
+  const volcar = (final: boolean) => {
+    if (!tramo.length) return;
+    let contenido = escribirNodos(tramo).join("\n");
+    tramo = [];
+    if (final) {
+      // Los renglones vacíos del final no se guardan
+      contenido = contenido.replace(/\n+$/, "");
+      if (!contenido) return;
+    }
+    const previo = textos.get(delante);
+    salida.push({
+      ...base(previo?.id ?? nuevoId()),
+      tipo: "texto",
+      contenido,
+      marcado: false,
+      color: "ninguno",
+      nivel: 0,
+    });
+  };
+  for (const n of doc.content ?? []) {
+    if (n.type !== "taskList") {
+      tramo.push(n);
+      continue;
+    }
+    for (const item of n.content ?? []) {
+      volcar(false);
+      const a = item.attrs ?? {};
+      const id = (a.id as string) || nuevoId();
+      salida.push({
+        ...base(id),
+        tipo: "checkbox",
+        contenido: (item.content ?? []).flatMap((p) => renglon(p.content)).join("\n"),
+        marcado: Boolean(a.checked),
+        color: (a.color as Bloque["color"]) ?? "ninguno",
+        nivel: Number(a.nivel) || 0,
+      });
+      delante = id;
+    }
+  }
+  volcar(true);
+  return salida.map((b, posicion) => ({ ...b, posicion }));
 }
 
 /** La nota sin marcas, para widgets, casillas y vistas de solo texto. */
@@ -209,16 +324,6 @@ export function textoPlano(nota: string): string {
       if (lista) return `${lista[1]}${lista[2]} ${enLinea(lista[3]!).map(de).join("")}`;
       return enLinea(l.replace(/^#{1,3} /, "")).map(de).join("");
     })
-    .join("\n");
-}
-
-/** Junta los bloques que no son casillas (también los antiguos) en una sola nota. */
-export function notaDeBloques(bloques: { tipo: string; contenido: string }[]): string {
-  return bloques
-    .filter((b) => b.tipo !== "checkbox")
-    .map((b) =>
-      b.tipo === "separador" ? "---" : b.tipo === "titulo" && b.contenido ? `# ${b.contenido}` : b.contenido,
-    )
     .join("\n");
 }
 

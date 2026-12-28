@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Bloque } from "../src/consultas";
 import { aplicarPaso, diferencia, operaciones } from "../src/historial";
-import { docANota, notaADoc, notaDeBloques, renglonesPegados, textoPlano } from "../src/nota";
+import { bloquesADoc, docABloques, docANota, notaADoc, renglonesPegados, textoPlano } from "../src/nota";
 
 const ida = (n: string) => docANota(notaADoc(n));
 
@@ -29,15 +29,36 @@ describe("nota", () => {
   it("quita las marcas", () => {
     expect(textoPlano("# T\n**a** ==b==")).toBe("T\na b");
   });
-  it("junta bloques antiguos y separa lo pegado", () => {
-    expect(
-      notaDeBloques([
-        { tipo: "titulo", contenido: "T" },
-        { tipo: "checkbox", contenido: "x" },
-        { tipo: "texto", contenido: "y" },
-      ]),
-    ).toBe("# T\ny");
+  it("separa lo pegado", () => {
     expect(renglonesPegados("- uno\n\n2) dos\n[x] tres\n2026 cuatro")).toEqual(["uno", "dos", "tres", "2026 cuatro"]);
+  });
+});
+
+describe("documento de una tarea", () => {
+  const fila = (id: string, tipo: string, contenido: string, extra = {}) =>
+    ({ id, tipo, contenido, marcado: false, color: "ninguno", nivel: 0, posicion: 0, ...extra }) as Bloque;
+  const datos = (l: Bloque[]) => l.map((x) => [x.id, x.tipo, x.contenido, x.marcado, x.color, x.nivel]);
+  const ida = (l: Bloque[]) => docABloques(bloquesADoc(l), l, "t");
+
+  it("conserva texto y casillas intercalados, con sus datos", () => {
+    const l = [
+      fila("a", "texto", "intro\n"),
+      fila("b", "checkbox", "**uno**", { marcado: true, color: "rojo" }),
+      fila("c", "texto", "---"),
+      fila("d", "checkbox", "dos\nlíneas", { nivel: 2 }),
+      fila("e", "checkbox", ""),
+      fila("f", "texto", "fin"),
+    ];
+    expect(datos(ida(l))).toEqual(datos(l));
+  });
+  it("guarda un renglón en blanco entre casillas", () => {
+    const l = [fila("a", "checkbox", "x"), fila("b", "texto", ""), fila("c", "checkbox", "y")];
+    expect(datos(ida(l))).toEqual(datos(l));
+  });
+  it("funde los bloques antiguos seguidos y no guarda una tarea vacía", () => {
+    const l = [fila("a", "titulo", "T"), fila("b", "separador", ""), fila("c", "texto", "x")];
+    expect(datos(ida(l))).toEqual([["a", "texto", "# T\n---\nx", false, "ninguno", 0]]);
+    expect(ida([])).toEqual([]);
   });
 });
 

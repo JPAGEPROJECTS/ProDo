@@ -102,7 +102,7 @@ function detalles(qc: QueryClient, ahora: Date) {
           .map(({ id, tipo, contenido, marcado, nivel }) => ({
             id,
             tipo,
-            contenido: (tipo === "checkbox" ? contenido : textoPlano(contenido)).slice(0, MAX_TEXTO),
+            contenido: textoPlano(contenido).slice(0, MAX_TEXTO),
             marcado,
             nivel,
           }))

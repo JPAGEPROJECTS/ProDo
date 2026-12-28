@@ -4,6 +4,12 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Todo en una sola nota (2026-12-28, reemplaza "nota arriba, casillas abajo")
+
+- [x] Un solo documento: texto, casillas, separadores, títulos y listas mezclados; asa para arrastrar casillas (tocarla abre color y borrar).
+- [x] Probado contra la base local a 390×844 (con ratón): escribir, pegar, deshacer, negrita entre renglones, arrastrar, color, recargar.
+- [ ] Probar en el teléfono: arrastrar con el dedo y el teclado de Android.
+
 ### Nota y casillas, deshacer y modo Ordenar (2026-12-28)
 
 - [x] Error al dar Enter en casillas: los cambios se guardan uno tras otro.

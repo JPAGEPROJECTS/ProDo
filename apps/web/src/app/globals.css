@@ -440,6 +440,84 @@ textarea {
   border-top: 2px solid var(--line-2);
 }
 
+/* Casillas dentro de la nota */
+.nota ul[data-type="taskList"] {
+  list-style: none;
+  padding: 0;
+}
+.casilla-fila {
+  display: flex;
+  align-items: flex-start;
+  border-radius: 8px;
+}
+.casilla-fila[data-nivel="1"] { margin-left: 24px; }
+.casilla-fila[data-nivel="2"] { margin-left: 48px; }
+.casilla-fila[data-nivel="3"] { margin-left: 72px; }
+.casilla-fila.arrastrando { opacity: 0.4; }
+.casilla-asa {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 40px;
+  margin-left: -8px;
+  flex-shrink: 0;
+  cursor: grab;
+  touch-action: none;
+  color: var(--line-2);
+  user-select: none;
+}
+.casilla-asa:hover { color: var(--muted); }
+.nota.solo-lectura .casilla-asa { display: none; }
+.casilla-marca {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 40px;
+  flex-shrink: 0;
+  user-select: none;
+}
+.casilla-marca span {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line-2);
+  border-radius: 5px;
+  color: transparent;
+  transition: background-color 150ms, border-color 150ms;
+}
+.casilla-fila[data-checked="true"] .casilla-marca span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.casilla-texto {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 4px;
+  line-height: 1.5rem;
+}
+.casilla-fila[data-checked="true"] .casilla-texto {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.casilla-destino {
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.casilla-fila[data-color="rojo"] { background: color-mix(in srgb, var(--c-red) 12%, transparent); }
+.casilla-fila[data-color="naranja"] { background: color-mix(in srgb, var(--c-coral) 12%, transparent); }
+.casilla-fila[data-color="amarillo"] { background: color-mix(in srgb, var(--c-amber) 12%, transparent); }
+.casilla-fila[data-color="verde"] { background: color-mix(in srgb, var(--c-mint) 12%, transparent); }
+.casilla-fila[data-color="azul"] { background: color-mix(in srgb, var(--c-sky) 12%, transparent); }
+.casilla-fila[data-color="morado"] { background: color-mix(in srgb, var(--c-violet) 12%, transparent); }
+.casilla-fila[data-color="rosado"] { background: color-mix(in srgb, var(--c-pink) 12%, transparent); }
+.casilla-fila[data-color="gris"] { background: color-mix(in srgb, var(--c-gray) 12%, transparent); }
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);

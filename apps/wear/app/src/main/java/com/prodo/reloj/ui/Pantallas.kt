@@ -278,9 +278,9 @@ fun DetalleTarea(repo: Repositorio, id: String, recordar: () -> Unit = {}) {
                     contentPadding = PaddingValues(end = 14.dp),
                 ) {
                     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Casilla(b.marcado, { repo.marcar(id, b, it) }, b.contenido, null, RoundedCornerShape(7.dp))
+                        Casilla(b.marcado, { repo.marcar(id, b, it) }, sinMarcas(b.contenido), null, RoundedCornerShape(7.dp))
                         Text(
-                            b.contenido, Modifier.weight(1f).padding(vertical = 8.dp),
+                            sinMarcas(b.contenido), Modifier.weight(1f).padding(vertical = 8.dp),
                             color = if (b.marcado) Tinta.tenue else Tinta.texto,
                             textDecoration = if (b.marcado) TextDecoration.LineThrough else null,
                             style = MaterialTheme.typography.bodyMedium,
@@ -385,5 +385,5 @@ fun Cuenta(repo: Repositorio, actualizador: Actualizador? = null) {
 
 /** La nota se guarda con marcas (**negrita**, # título…): en el reloj se muestra solo el texto. */
 internal fun sinMarcas(nota: String): String =
-    Regex("""\\([\\*~+=|#\-.])|\*\*|~~|\+\+|==|\*(?=\S)|(?<=\S)\*|(?m)^#{1,3} """)
+    Regex("""\\([\\*~+=|#\-.])|\*\*|~~|\+\+|==|\*(?=\S)|(?<=\S)\*|(?m)^#{1,3} |(?m)^---$""")
         .replace(nota) { m -> m.groups[1]?.value?.takeIf { it != "|" }.orEmpty() }
