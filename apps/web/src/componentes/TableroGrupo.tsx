@@ -157,7 +157,7 @@ export function TableroGrupo({ ruta, grupo }: { ruta: Ruta; grupo: Grupo }) {
       }}
     >
       <div
-        className="flex snap-x snap-mandatory items-start gap-3 overflow-x-auto px-4 pb-6 [scroll-padding-inline:16px]"
+        className="flex flex-col gap-3 px-4 pb-6 @lg:snap-x @lg:snap-mandatory @lg:flex-row @lg:items-start @lg:overflow-x-auto @lg:[scroll-padding-inline:16px]"
         aria-label={`Tablero de ${grupo.nombre}`}
       >
         {columnas.map((c) => (
@@ -226,7 +226,7 @@ function ColumnaTablero({
     <section
       ref={setNodeRef}
       aria-label={columna.nombre}
-      className={`flex w-[85vw] max-w-[340px] shrink-0 snap-start flex-col rounded-[20px] border bg-surface/80 p-2.5 transition-colors duration-150 sm:w-[300px] ${
+      className={`flex w-full shrink-0 snap-start flex-col @lg:w-[300px] rounded-[20px] border bg-surface/80 p-2.5 transition-colors duration-150 ${
         resaltada ? "border-accent-line bg-accent-soft" : "border-line"
       }`}
     >
@@ -246,7 +246,7 @@ function ColumnaTablero({
         {g && (
           <button
             type="button"
-            className="grid h-9 w-9 place-items-center rounded-[10px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text"
+            className="-my-1 -mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-[10px] text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text"
             aria-label={`Abrir ${columna.nombre}`}
             title="Abrir como lista"
             onClick={() => navegar({ grupo: g.id })}
@@ -376,14 +376,14 @@ function TarjetaTablero({
         {...arrastre}
       >
         <span
-          className={`w-full text-[14.5px] leading-[1.35] font-medium ${
+          className={`w-full [overflow-wrap:anywhere] text-[14.5px] leading-[1.35] font-medium ${
             hecha ? "text-muted line-through decoration-line-2" : ""
           }`}
         >
           {tarea.titulo}
         </span>
         {!hecha && (fecha || tarea.asignado_a || tarea.creada_por_ia || tarea.repetir) && (
-          <span className="mt-2 flex flex-wrap gap-1.5">
+          <span className="mt-2 flex max-w-full flex-wrap gap-1.5">
             {fecha && (
               <span
                 className={`chip ${
@@ -462,7 +462,7 @@ function NuevaSeccion({ padreId }: { padreId: string }) {
   return (
     <form
       onSubmit={crear}
-      className="flex w-[85vw] max-w-[340px] shrink-0 snap-start flex-col gap-2 rounded-[20px] border border-dashed border-line-2 p-2.5 sm:w-[300px]"
+      className="flex w-full shrink-0 snap-start flex-col gap-2 rounded-[20px] border border-dashed border-line-2 p-2.5 @lg:w-[300px]"
     >
       <label className="etiqueta-seccion px-1.5 pt-1" htmlFor={`nueva-seccion-${padreId}`}>
         Nueva sección

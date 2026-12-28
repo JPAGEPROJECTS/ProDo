@@ -189,9 +189,9 @@ export function Login() {
       style={{ paddingTop: "max(24px, env(safe-area-inset-top))", paddingBottom: "max(24px, env(safe-area-inset-bottom))" }}
     >
       <div className="w-full max-w-sm">
-        <div className="mb-10">
+        <div className="mb-10 [@media(max-height:560px)]:mb-5">
           <Logo tam={48} />
-          <h1 className="titulo-display mt-6 text-[40px] leading-none">ProDo</h1>
+          <h1 className="titulo-display mt-6 text-[40px] leading-none [@media(max-height:560px)]:mt-3 [@media(max-height:560px)]:text-[32px]">ProDo</h1>
           <p className="mt-2 text-[15px] text-muted">Tareas en equipo, también con IA.</p>
         </div>
 

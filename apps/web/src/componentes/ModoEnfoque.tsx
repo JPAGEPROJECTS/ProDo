@@ -175,7 +175,7 @@ function VistaEnfoque({ e, ahora }: { e: EstadoEnfoque; ahora: number }) {
           <>
             <Anillo progreso={progreso} color={colorFase(e)}>
               <span
-                className="text-[64px] leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-[72px]"
+                className="text-[min(64px,max(48px,11dvh))] leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-[min(72px,max(48px,11dvh))]"
                 aria-live="off"
               >
                 {textoTiempo(resta)}
@@ -188,7 +188,7 @@ function VistaEnfoque({ e, ahora }: { e: EstadoEnfoque; ahora: number }) {
           </>
         )}
 
-        <div className="mt-5 flex items-center justify-center gap-3">
+        <div className="mt-5 flex items-center justify-center gap-3 [@media(max-height:560px)]:mt-2">
           <button
             className="boton-icono h-14 w-14 rounded-2xl bg-surface-2"
             aria-label="Terminar enfoque"
@@ -214,7 +214,7 @@ function VistaEnfoque({ e, ahora }: { e: EstadoEnfoque; ahora: number }) {
           </button>
         </div>
 
-        <div className="mt-auto w-full pt-8">
+        <div className="mt-auto w-full pt-8 [@media(max-height:560px)]:pt-3">
           <button className="boton-suave w-full" onClick={completar} disabled={completando}>
             <Check size={18} strokeWidth={2} />
             {completando ? "Completando…" : "Completar tarea"}
@@ -240,7 +240,7 @@ function Anillo({
   const p = Math.min(1, Math.max(0, progreso));
   return (
     <div
-      className="relative my-6 aspect-square w-[min(78vw,320px)]"
+      className="relative my-6 aspect-square w-[min(78vw,320px,max(180px,42dvh))] shrink-0 [@media(max-height:560px)]:my-2 [@media(max-height:560px)]:w-[180px]"
       role="progressbar"
       aria-label="Progreso de la fase"
       aria-valuemin={0}
@@ -285,7 +285,7 @@ function AjustesEnfoque({ config }: { config: ConfigEnfoque }) {
     </label>
   );
   return (
-    <div className="tarjeta animar-aparecer my-6 grid w-full gap-4 p-4">
+    <div className="tarjeta animar-aparecer my-6 [@media(max-height:560px)]:my-3 grid w-full gap-4 p-4">
       <div className="grid grid-cols-2 gap-3">
         {campo("trabajo", "Enfoque", "min")}
         {campo("corto", "Descanso corto", "min")}

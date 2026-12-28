@@ -53,10 +53,10 @@ function FilaSelect({
       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-text-2">
         {icono}
       </span>
-      <span className="flex-1 text-[15px]">{texto}</span>
-      <span className="flex items-center gap-1 text-sm text-muted">
+      <span className="min-w-0 flex-1 text-[15px]">{texto}</span>
+      <span className="flex min-w-0 items-center justify-end gap-1 text-right text-sm text-muted">
         {valor}
-        <ChevronRight size={14} strokeWidth={2} />
+        <ChevronRight size={14} strokeWidth={2} className="shrink-0" />
       </span>
       <select
         className="absolute inset-0 cursor-pointer opacity-0"

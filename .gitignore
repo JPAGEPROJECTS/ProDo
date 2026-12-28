@@ -33,3 +33,8 @@ apps/web/public/descargas/
 # Cuenta de servicio de Firebase (secreta: solo va como secreto de Supabase)
 firebase-cuenta*.json
 *-firebase-adminsdk-*.json
+
+# Paquete de WebView2 e icono que descarga/genera apps/desktop/build.mjs
+apps/desktop/.cache/
+# El exe no se versiona (se publica desde public/descargas)
+entregables/ProDo.exe

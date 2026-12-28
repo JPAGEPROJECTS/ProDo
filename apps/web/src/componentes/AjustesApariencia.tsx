@@ -181,7 +181,7 @@ function VistaPrevia() {
           </li>
         ))}
       </ul>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="boton-primario pointer-events-none !min-h-9 !px-3 !text-sm">Botón principal</span>
         <span className="text-sm text-accent-text">Enlace</span>
         <span className="ml-auto text-xs text-muted tabular-nums">3 tareas</span>
@@ -417,7 +417,7 @@ export function AjustesApariencia() {
             className="grid grid-cols-3 gap-2"
             render={(f, elegido) => ({
               titulo: f.descripcion,
-              className: `flex min-h-[68px] flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2 transition duration-150 ${
+              className: `flex min-h-[68px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-2 py-2 transition duration-150 ${
                 elegido ? "border-accent-text bg-accent-soft text-text" : "border-line-2 text-text-2 hover:bg-surface-2"
               }`,
               contenido: (
@@ -425,7 +425,7 @@ export function AjustesApariencia() {
                   <span className="text-[22px] leading-none" style={{ fontFamily: `var(${f.variable})` }} aria-hidden>
                     Aa
                   </span>
-                  <span className="text-[12.5px]" style={{ fontFamily: `var(${f.variable})` }}>
+                  <span className="max-w-full truncate text-[12.5px]" style={{ fontFamily: `var(${f.variable})` }}>
                     {f.nombre}
                   </span>
                 </>

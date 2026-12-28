@@ -16,6 +16,7 @@
     "db:tipos": "supabase gen types typescript --local --schema prodo > packages/core/src/tipos-db.ts",
     "apk": "pnpm --filter @prodo/web build:apk",
     "apk:reloj": "node scripts/apk-reloj.mjs",
+    "exe": "node apps/desktop/build.mjs",
     "publicar": "node scripts/publicar.mjs"
   },
   "devDependencies": {

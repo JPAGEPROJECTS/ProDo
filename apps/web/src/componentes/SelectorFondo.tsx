@@ -88,7 +88,7 @@ export function SelectorFondo({
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-2" role="radiogroup" aria-label="Fondo">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(76px,1fr))] gap-2" role="radiogroup" aria-label="Fondo">
         {miniatura(
           "vacio",
           !valor,

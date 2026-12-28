@@ -111,7 +111,7 @@ function Principal() {
       <button
         onClick={() => navegar({ vista: v.id })}
         aria-current={activo ? "page" : undefined}
-        className={`flex min-h-11 w-16 flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium transition duration-150 ${
+        className={`flex min-h-11 w-16 min-w-0 flex-col items-center justify-center gap-[3px] text-[10.5px] font-medium transition duration-150 ${
           activo ? "text-text" : "text-muted"
         }`}
       >
@@ -200,14 +200,14 @@ function Principal() {
           <>
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-bg from-60% to-transparent lg:hidden" />
             <nav
-              className="absolute inset-x-3.5 z-10 flex h-[62px] items-center justify-around rounded-[22px] border border-line-2 bg-[var(--nav)] px-1.5 backdrop-blur-md lg:hidden"
+              className="absolute inset-x-2 min-[360px]:inset-x-3.5 z-10 flex h-[62px] items-center justify-around rounded-[22px] border border-line-2 bg-[var(--nav)] px-1.5 backdrop-blur-md lg:hidden"
               style={{ bottom: "max(16px, env(safe-area-inset-bottom))" }}
               aria-label="Vistas"
             >
               {botonNav(NAV[0])}
               {botonNav(NAV[1])}
               <button
-                className="grid h-12 w-12 place-items-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_20px_color-mix(in_srgb,var(--accent)_25%,transparent)] transition duration-150 active:scale-95"
+                className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-accent-ink shadow-[0_6px_20px_color-mix(in_srgb,var(--accent)_25%,transparent)] transition duration-150 active:scale-95"
                 aria-label="Asistente"
                 onClick={() => navegar({ chat: true })}
               >
@@ -242,12 +242,12 @@ function AvisoActualizacion() {
   return (
     <div className="animar-aparecer mx-4 mt-2 flex items-center gap-1 rounded-[14px] border border-accent-line bg-accent-soft pl-3.5">
       <button
-        className="flex min-h-[52px] flex-1 items-center gap-3 text-left"
+        className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 text-left"
         onClick={descargarActualizacion}
         aria-label={`Descargar la nueva versión ${publicada ?? ""}`}
       >
         <Download size={18} strokeWidth={2} className="shrink-0 text-accent-text" />
-        <span className="flex flex-col">
+        <span className="flex min-w-0 flex-col">
           <span className="text-sm font-semibold text-text">Hay una nueva versión de ProDo</span>
           <span className="text-xs text-text-2">Toca para descargarla e instalarla</span>
         </span>

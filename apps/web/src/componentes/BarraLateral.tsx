@@ -29,6 +29,7 @@ import {
   List,
   ListChecks,
   MoreHorizontal,
+  PictureInPicture2,
   Plus,
   BarChart3,
   Share2,
@@ -41,6 +42,7 @@ import { useMemo, useState } from "react";
 import { COLOR } from "@/lib/colores";
 import { claves, useAccion, useEtiquetas, useGrupos, usePerfil } from "@/lib/datos";
 import { esGrupoDeListas } from "@/lib/listas";
+import { abrirMiniVentana, useHayMiniVentana } from "@/lib/miniVentana";
 import { navegar, useRuta, type Vista } from "@/lib/ruta";
 import { useSesion } from "@/lib/sesion";
 import { DialogoGrupo } from "./DialogoGrupo";
@@ -84,6 +86,17 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
   const [ordenando, setOrdenando] = useState(false);
   const accion = useAccion();
   const qc = useQueryClient();
+  const hayMiniVentana = useHayMiniVentana();
+  const [errorMini, setErrorMini] = useState(false);
+
+  async function abrirMini() {
+    setErrorMini(false);
+    try {
+      await abrirMiniVentana();
+    } catch {
+      setErrorMini(true);
+    }
+  }
 
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -174,12 +187,27 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
 
   return (
     <nav className="flex h-full flex-col" aria-label="Navegación">
-      <div className="flex items-center gap-2.5 px-5 pt-3 pb-[18px]">
+      <div className="flex items-center gap-2.5 px-5 pt-3 pb-[18px] [@media(max-height:560px)]:pt-1.5 [@media(max-height:560px)]:pb-2">
         <Logo />
         <b className="text-xl font-bold tracking-[-0.02em]">ProDo</b>
+        {hayMiniVentana && (
+          <button
+            className="-mr-2 ml-auto inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-muted transition duration-150 hover:bg-surface-2 hover:text-text"
+            onClick={abrirMini}
+            title="Abrir ProDo en una ventana pequeña, siempre visible"
+          >
+            <PictureInPicture2 size={16} strokeWidth={1.8} />
+            Mini ventana
+          </button>
+        )}
       </div>
+      {errorMini && (
+        <p role="alert" className="mx-3 mb-2 text-[13px] leading-snug text-text-2">
+          No se pudo abrir la mini ventana. Inténtalo de nuevo.
+        </p>
+      )}
       <button
-        className="tarjeta mx-3 mb-3.5 flex items-center gap-[11px] p-3 text-left transition hover:border-line-2"
+        className="tarjeta mx-3 mb-3.5 flex shrink-0 items-center gap-[11px] p-3 text-left transition hover:border-line-2 [@media(max-height:560px)]:mb-2 [@media(max-height:560px)]:py-1.5"
         onClick={onAjustes}
         aria-label="Tu cuenta y ajustes"
       >
@@ -189,7 +217,7 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
           <span className="block truncate text-xs text-muted">{correo}</span>
         </span>
       </button>
-      <div className="flex-1 overflow-y-auto px-2.5 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-4">
         <div className="flex flex-col gap-0.5">
           {VISTAS.map((v) => {
             const activo = ruta.vista === v.id;
@@ -205,7 +233,7 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
                   strokeWidth={1.8}
                   className={activo ? "text-accent-text" : "text-muted"}
                 />
-                {v.nombre}
+                <span className="truncate">{v.nombre}</span>
               </button>
             );
           })}
@@ -279,10 +307,10 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
                   <Hash
                     size={16}
                     strokeWidth={2}
-                    className="mx-0.5"
+                    className="mx-0.5 shrink-0"
                     style={{ color: e.color === "ninguno" ? "var(--muted)" : COLOR[e.color].css }}
                   />
-                  {e.nombre}
+                  <span className="truncate">{e.nombre}</span>
                 </button>
               );
             })}
@@ -290,8 +318,8 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
         )}
       </div>
       <div
-        className="border-t border-line px-2.5 pt-3"
-        style={{ paddingBottom: "max(16px, env(safe-area-inset-bottom))" }}
+        className="border-t border-line px-2.5 pt-3 [@media(max-height:560px)]:pt-1"
+        style={{ paddingBottom: "max(8px, env(safe-area-inset-bottom))" }}
       >
         <button className={`${fila} ${filaOff}`} onClick={onAjustes}>
           <SlidersHorizontal size={20} strokeWidth={1.8} className="text-muted" />

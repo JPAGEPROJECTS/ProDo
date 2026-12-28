@@ -34,7 +34,7 @@ import { NOMBRE_REPETICION, REPETICIONES, textoRepeticion } from "@/lib/repetici
 import { navegar } from "@/lib/ruta";
 import { supabase } from "@/lib/supabase";
 import { BotonCompartida, CompletadaPor } from "./BarraCompartida";
-import { BotonCalendario } from "./BotonCalendario";
+import { BotonCalendario, MenuMas } from "./BotonCalendario";
 import { DialogoCompartir } from "./DialogoCompartir";
 import { RecordatoriosTarea } from "./RecordatoriosTarea";
 import { EditorBloques } from "./EditorBloques";
@@ -120,8 +120,9 @@ export function EditorTarea({ id }: { id: string }) {
 
   const seccion = "etiqueta-seccion mb-2";
   return (
-    <div className="flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="sticky top-0 z-10 flex h-[58px] items-center gap-1 bg-bg/90 px-4 pt-1.5 backdrop-blur">
+    // @container: el editor puede ser un panel lateral, así que manda su ancho y no el de la ventana
+    <div className="@container flex flex-col" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="sticky top-0 z-20 flex h-[58px] shrink-0 items-center gap-1 bg-bg/90 px-3 pt-1.5 backdrop-blur @[24rem]:px-4">
         <button
           className="boton-icono bg-surface-2"
           aria-label="Volver"
@@ -129,17 +130,10 @@ export function EditorTarea({ id }: { id: string }) {
         >
           <ChevronLeft size={20} strokeWidth={1.8} />
         </button>
-        <div className="flex min-w-0 flex-1 gap-1.5 px-2">
-          {tarea.creada_por_ia && (
-            <span className="chip !bg-accent-soft !text-accent-text">
-              <Sparkles size={13} strokeWidth={2} /> Creada por IA
-            </span>
-          )}
-          {soloLectura && <span className="chip">Solo lectura</span>}
-        </div>
+        <div className="flex-1" />
         {!soloLectura && (
           <button
-            className={`boton-icono ${tarea.fijada ? "bg-accent-soft text-accent-text" : ""}`}
+            className={`boton-icono !hidden @[24rem]:!inline-grid ${tarea.fijada ? "bg-accent-soft text-accent-text" : ""}`}
             aria-label={tarea.fijada ? "Desfijar" : "Fijar arriba de la lista"}
             aria-pressed={tarea.fijada}
             title={tarea.fijada ? "Desfijar" : "Fijar arriba de la lista"}
@@ -161,7 +155,7 @@ export function EditorTarea({ id }: { id: string }) {
         )}
         {!tarea.completada && (
           <button
-            className={`boton-icono ${enfoqueAqui ? "bg-accent-soft text-accent-text" : ""}`}
+            className={`boton-icono !hidden @[24rem]:!inline-grid ${enfoqueAqui ? "bg-accent-soft text-accent-text" : ""}`}
             aria-label={enfoqueAqui ? "Abrir modo enfoque en curso" : "Modo enfoque"}
             title="Modo enfoque (Pomodoro)"
             onClick={() => abrirEnfoque(id, tarea.titulo)}
@@ -169,7 +163,9 @@ export function EditorTarea({ id }: { id: string }) {
             <Timer size={20} strokeWidth={1.8} />
           </button>
         )}
-        <BotonCalendario tarea={tarea} />
+        <div className="hidden @[24rem]:block">
+          <BotonCalendario tarea={tarea} />
+        </div>
         <BotonCompartida tarea={tarea} onGestionar={esDueno ? () => setCompartir(true) : undefined} />
         <button
           className={`boton-icono ${detalles ? "bg-surface-2 text-text" : ""}`}
@@ -180,9 +176,21 @@ export function EditorTarea({ id }: { id: string }) {
         >
           <SlidersHorizontal size={20} strokeWidth={1.8} />
         </button>
+        {/* Panel angosto: fijar, enfoque y calendario pasan a "Más acciones" */}
+        <div className="@[24rem]:hidden">
+          <MenuMas
+            tarea={tarea}
+            fijar={
+              soloLectura
+                ? undefined
+                : () => cambiar("editar_tarea", { id, fijada: !tarea.fijada }, { fijada: !tarea.fijada })
+            }
+            enfocar={tarea.completada ? undefined : () => abrirEnfoque(id, tarea.titulo)}
+          />
+        </div>
       </div>
 
-      <div className="px-5 pt-3">
+      <div className="px-4 pt-3 @[24rem]:px-5">
         <div className="flex items-start gap-3" style={tc(tarea.color)}>
           <div className="pt-[7px]">
             <Casilla
@@ -202,7 +210,7 @@ export function EditorTarea({ id }: { id: string }) {
           <textarea
             rows={1}
             aria-label="Título"
-            className={`flex-1 resize-none bg-transparent text-[26px] leading-tight font-semibold tracking-[-0.02em] outline-none ${tarea.completada ? "text-muted line-through" : ""}`}
+            className={`min-w-0 flex-1 resize-none bg-transparent [overflow-wrap:anywhere] text-[26px] leading-tight font-semibold tracking-[-0.02em] outline-none ${tarea.completada ? "text-muted line-through" : ""}`}
             value={titulo}
             readOnly={soloLectura}
             onChange={(e) => setTitulo(e.target.value.replace(/\n/g, ""))}
@@ -218,6 +226,12 @@ export function EditorTarea({ id }: { id: string }) {
         <CompletadaPor tarea={tarea} />
 
         <div className="mt-3 ml-9 flex flex-wrap items-center gap-1.5">
+          {tarea.creada_por_ia && (
+            <span className="chip !bg-accent-soft !text-accent-text">
+              <Sparkles size={13} strokeWidth={2} /> Creada por IA
+            </span>
+          )}
+          {soloLectura && <span className="chip">Solo lectura</span>}
           {tarea.fecha_limite && (
             <span
               className={`chip ${!tarea.completada && new Date(tarea.fecha_limite) < new Date() ? "!bg-overdue-soft !text-overdue" : ""}`}
@@ -241,7 +255,7 @@ export function EditorTarea({ id }: { id: string }) {
             </span>
           )}
           {tarea.etiquetas.map((e) => (
-            <span key={e.id} className="chip !pr-0">
+            <span key={e.id} className="chip !py-0 !pr-0">
               <Hash size={13} strokeWidth={2} />
               {e.nombre}
               <button
@@ -256,7 +270,7 @@ export function EditorTarea({ id }: { id: string }) {
         </div>
 
         {detalles && (
-          <div className="tarjeta animar-aparecer mt-4 grid gap-[18px] p-4 text-sm">
+          <div className="tarjeta animar-aparecer mt-4 grid grid-cols-1 gap-[18px] p-4 text-sm">
             {!soloLectura && (
               <>
                 <div>
@@ -266,12 +280,12 @@ export function EditorTarea({ id }: { id: string }) {
                     onCambio={(c) => cambiar("editar_tarea", { id, color: c }, { color: c })}
                   />
                 </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="grid gap-1">
+                <div className="grid grid-cols-1 gap-3 @[34rem]:grid-cols-2">
+                  <label className="grid min-w-0 grid-cols-1 gap-1">
                     <span className={seccion}>Fecha límite</span>
                     <input
                       type="datetime-local"
-                      className="campo"
+                      className="campo !px-2.5"
                       value={aLocal(tarea.fecha_limite)}
                       onChange={(e) =>
                         cambiar("editar_tarea", {
@@ -283,11 +297,11 @@ export function EditorTarea({ id }: { id: string }) {
                       }
                     />
                   </label>
-                  <label className="grid gap-1">
+                  <label className="grid min-w-0 grid-cols-1 gap-1">
                     <span className={seccion}>Aviso para todos</span>
                     <input
                       type="datetime-local"
-                      className="campo"
+                      className="campo !px-2.5"
                       value={aLocal(tarea.recordatorio)}
                       onChange={(e) =>
                         cambiar("editar_tarea", {
@@ -304,8 +318,8 @@ export function EditorTarea({ id }: { id: string }) {
                   Le llega a todos los que ven la tarea. Si no lo eliges, se pone solo antes de la fecha
                   límite (Ajustes → Recordatorios).
                 </p>
-                <div className="grid grid-cols-[1fr_auto] gap-3">
-                  <label className="grid gap-1">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
+                  <label className="grid min-w-0 grid-cols-1 gap-1">
                     <span className={seccion}>Repetir</span>
                     <select
                       className="campo"
@@ -331,7 +345,7 @@ export function EditorTarea({ id }: { id: string }) {
                     </select>
                   </label>
                   {tarea.repetir && tarea.repetir !== "laborables" && (
-                    <label className="grid gap-1">
+                    <label className="grid min-w-0 grid-cols-1 gap-1">
                       <span className={seccion}>Cada</span>
                       <input
                         type="number"
@@ -354,7 +368,7 @@ export function EditorTarea({ id }: { id: string }) {
                   </p>
                 )}
                 <RecordatoriosTarea tareaId={id} titulo={tarea.titulo} fechaLimite={tarea.fecha_limite} />
-                <label className="grid gap-1">
+                <label className="grid min-w-0 grid-cols-1 gap-1">
                   <span className={seccion}>Lista</span>
                   <select
                     className="campo"
@@ -378,7 +392,7 @@ export function EditorTarea({ id }: { id: string }) {
                   <span className={seccion}>Asignar a</span>
                   <div className="flex gap-2">
                     <input
-                      className="campo"
+                      className="campo min-w-0"
                       type="text"
                       inputMode="email"
                       autoCapitalize="none"
@@ -438,7 +452,7 @@ export function EditorTarea({ id }: { id: string }) {
                 </button>
               ) : (
                 <form
-                  className="flex gap-2"
+                  className="flex flex-wrap gap-2"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!nombrePlantilla.trim()) return;
@@ -453,7 +467,7 @@ export function EditorTarea({ id }: { id: string }) {
                   }}
                 >
                   <input
-                    className="campo min-w-0 flex-1"
+                    className="campo min-w-0 flex-[1_1_100%] @[28rem]:flex-1"
                     aria-label="Nombre de la plantilla"
                     placeholder="Nombre de la plantilla"
                     maxLength={80}

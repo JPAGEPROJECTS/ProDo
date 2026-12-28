@@ -88,7 +88,7 @@ export function DialogoCompartir({
             list="sugerencias-perfiles"
           />
           <select
-            className="campo w-28"
+            className="campo !w-28 shrink-0"
             value={rol}
             onChange={(e) => setRol(e.target.value as "lector" | "editor")}
           >
@@ -151,7 +151,7 @@ export function DialogoCompartir({
               )}
             </span>
             <select
-              className="h-9 rounded-lg border border-line-2 bg-surface-2 px-2 text-[13px] text-text-2"
+              className="h-11 shrink-0 rounded-lg border sm:h-9 border-line-2 bg-surface-2 px-2 text-[13px] text-text-2"
               aria-label="Permiso"
               value={c.rol}
               onChange={(e) => ejecutar("compartir", { correo: c.usuario_id, rol: e.target.value })}

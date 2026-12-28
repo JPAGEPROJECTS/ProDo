@@ -91,7 +91,7 @@ export function AlertaRecordatorio() {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="alerta-titulo"
-      className="fixed inset-0 z-[80] flex flex-col bg-bg px-6"
+      className="fixed inset-0 z-[80] flex flex-col overflow-y-auto bg-bg px-6"
       style={{
         paddingTop: "max(32px, env(safe-area-inset-top))",
         paddingBottom: "max(24px, env(safe-area-inset-bottom))",

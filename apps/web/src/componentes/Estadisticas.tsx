@@ -241,7 +241,7 @@ export function Estadisticas() {
                   <button
                     key={n}
                     aria-pressed={rango === n}
-                    className={`min-h-9 rounded-lg px-3 text-xs font-semibold tabular-nums transition duration-150 ${rango === n ? "bg-surface text-text" : "text-muted"}`}
+                    className={`min-h-11 sm:min-h-9 rounded-lg px-3 text-xs font-semibold tabular-nums transition duration-150 ${rango === n ? "bg-surface text-text" : "text-muted"}`}
                     onClick={() => setRango(n)}
                   >
                     {n} días
@@ -344,7 +344,7 @@ function Cifra({
         {Icono && <Icono size={14} strokeWidth={2} className={aviso ? "text-overdue" : ""} />}
         {etiqueta}
       </span>
-      <span className="mt-1.5 flex items-baseline gap-1.5">
+      <span className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5">
         <span
           className={`text-[30px] leading-none font-semibold tracking-[-0.03em] tabular-nums ${aviso ? "text-overdue" : ""}`}
         >
@@ -352,10 +352,10 @@ function Cifra({
         </span>
         {unidad && <span className="text-xs text-muted">{unidad}</span>}
       </span>
-      {nota && <span className="mt-1.5 block truncate text-xs text-muted">{nota}</span>}
+      {nota && <span className="mt-1.5 block text-xs text-muted min-[401px]:truncate">{nota}</span>}
     </>
   );
-  const clase = "tarjeta flex min-w-0 flex-col p-3.5 text-left";
+  const clase = "tarjeta flex min-w-0 flex-col p-3.5 text-left max-[400px]:p-2.5 [overflow-wrap:anywhere]";
   return onClick ? (
     <button className={`${clase} transition duration-150 hover:bg-surface-2`} onClick={onClick}>
       {contenido}
@@ -376,7 +376,7 @@ function Panel({
 }) {
   return (
     <section className="tarjeta min-w-0 p-4" aria-label={titulo}>
-      <div className="mb-3 flex min-h-9 items-center justify-between gap-2">
+      <div className="mb-3 flex min-h-9 flex-wrap items-center justify-between gap-2">
         <h2 className="etiqueta-seccion">{titulo}</h2>
         {extra}
       </div>
@@ -503,7 +503,7 @@ function Barras({
 function TablaDias({ dias, encabezado }: { dias: Dia[]; encabezado: string }) {
   return (
     <details className="mt-2 text-sm">
-      <summary className="inline-flex min-h-9 cursor-pointer items-center text-xs font-medium text-muted">
+      <summary className="inline-flex min-h-11 sm:min-h-9 cursor-pointer items-center text-xs font-medium text-muted">
         Ver como tabla
       </summary>
       <table className="mt-1 w-full text-left tabular-nums">

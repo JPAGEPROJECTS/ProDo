@@ -646,14 +646,20 @@ textarea {
     duration-150 hover:bg-surface-2 active:bg-surface-3;
 }
 @utility campo {
-  @apply w-full rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-base text-text
+  @apply w-full min-w-0 rounded-xl border border-line-2 bg-surface-2 px-3.5 py-2.5 text-base text-text
     outline-none transition placeholder:text-muted focus:border-accent-line focus:ring-2 focus:ring-accent-soft;
 }
 @utility etiqueta-seccion {
   @apply text-[length:calc(11.5px*var(--escala-texto))] font-semibold tracking-[0.09em] text-muted uppercase;
 }
 @utility chip {
-  @apply inline-flex h-6 items-center gap-1.5 rounded-[7px] bg-surface-2 px-2 text-xs font-medium text-text-2 tabular-nums;
+  @apply inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-[7px] bg-surface-2 px-2 py-0.5 text-xs font-medium text-text-2 tabular-nums;
+  /* Un nombre largo crece en alto dentro del chip, sin salirse ni montarse en lo de al lado */
+  overflow-wrap: anywhere;
+  & > svg,
+  & > span:empty {
+    flex-shrink: 0;
+  }
 }
 @utility tarjeta {
   @apply rounded-[14px] border border-line bg-surface;

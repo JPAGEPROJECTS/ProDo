@@ -146,11 +146,11 @@ export function Chat() {
       }}
       aria-label="Asistente"
     >
-      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 pt-2 pb-3.5">
+      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 pt-2 pb-3.5 [@media(max-height:560px)]:pb-2">
         <div className="grid h-[38px] w-[38px] place-items-center rounded-xl border border-accent-line bg-accent-soft text-accent-text">
           <Sparkles size={20} strokeWidth={1.8} />
         </div>
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <b className="block text-base font-semibold">Asistente</b>
           <span className="flex items-center gap-1.5 text-xs text-muted">
             <i className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--c-mint)]" />
@@ -176,7 +176,7 @@ export function Chat() {
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 py-[18px]">
+      <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-4 py-[18px] [@media(max-height:560px)]:py-3">
         {aviso && (
           <div className="tarjeta flex gap-3 p-3.5 text-[13px] leading-relaxed text-text-2">
             <TriangleAlert size={18} strokeWidth={1.8} className="mt-0.5 shrink-0 text-overdue" />
@@ -184,7 +184,7 @@ export function Chat() {
               Este chat usa el nivel gratuito de Gemini: Google puede usar lo que escribas para
               mejorar sus modelos. No compartas datos sensibles.
               <button
-                className="mt-2 block min-h-9 font-semibold text-accent-text"
+                className="mt-2 block min-h-9 font-semibold max-md:min-h-11 text-accent-text"
                 onClick={() => {
                   localStorage.setItem(CLAVE_AVISO, "1");
                   setAviso(false);
@@ -216,14 +216,14 @@ export function Chat() {
           m.rol === "usuario" ? (
             <div
               key={i}
-              className="max-w-[80%] self-end rounded-[18px_18px_6px_18px] border border-line-2 bg-surface-2 px-3.5 py-[11px] text-[15px] leading-[1.4] whitespace-pre-wrap"
+              className="max-w-[80%] self-end [overflow-wrap:anywhere] rounded-[18px_18px_6px_18px] border border-line-2 bg-surface-2 px-3.5 py-[11px] text-[15px] leading-[1.4] whitespace-pre-wrap"
             >
               {m.texto}
             </div>
           ) : (
             <div
               key={i}
-              className={`max-w-[92%] text-[15px] leading-normal ${m.error ? "text-overdue" : "text-text-2"}`}
+              className={`max-w-[92%] min-w-0 text-[15px] [overflow-wrap:anywhere] leading-normal ${m.error ? "text-overdue" : "text-text-2"}`}
             >
               {m.error ? (
                 <p className="flex gap-2">
@@ -252,12 +252,12 @@ export function Chat() {
       </div>
 
       {!pensando && (
-        <div className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-2.5 [scrollbar-width:none]">
+        <div className="flex max-h-[25dvh] shrink-0 flex-wrap gap-2 overflow-y-auto px-4 pb-2.5 [@media(max-height:560px)]:max-h-[20dvh]">
           {SUGERENCIAS.map((s) => (
             <button
               key={s}
               onClick={() => enviar(s)}
-              className="min-h-9 shrink-0 rounded-xl border border-line-2 px-3 text-[13px] whitespace-nowrap text-text-2 transition hover:bg-surface-2"
+              className="min-h-9 max-w-full rounded-xl max-md:min-h-11 border border-line-2 px-3 text-[13px] text-text-2 transition hover:bg-surface-2"
             >
               {s}
             </button>
@@ -281,7 +281,7 @@ export function Chat() {
           aria-label="Mensaje"
         />
         <button
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-[13px] bg-accent text-accent-ink transition duration-150 active:scale-95 disabled:opacity-40"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-[13px] md:h-10 md:w-10 bg-accent text-accent-ink transition duration-150 active:scale-95 disabled:opacity-40"
           disabled={pensando || !texto.trim()}
           aria-label="Enviar"
         >

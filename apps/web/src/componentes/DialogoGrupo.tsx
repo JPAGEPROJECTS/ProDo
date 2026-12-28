@@ -121,7 +121,7 @@ function DialogoLista({
       >
         <div className="flex gap-2">
           <input
-            className="campo w-16 text-center"
+            className="campo !w-16 shrink-0 !px-1 text-center"
             placeholder="Ícono"
             maxLength={4}
             value={icono}

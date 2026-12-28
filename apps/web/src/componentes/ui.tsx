@@ -37,7 +37,7 @@ export function Casilla({
         e.stopPropagation();
         onCambio?.();
       }}
-      className="-m-2.5 grid shrink-0 place-items-center p-2.5 disabled:cursor-default"
+      className="-m-[11px] grid shrink-0 place-items-center p-[11px] disabled:cursor-default"
     >
       <span
         className={`${caja} grid place-items-center border-2 transition duration-150 ${
@@ -105,7 +105,7 @@ export function CabeceraPagina({
         </button>
         <div className="flex gap-1">{derecha}</div>
       </div>
-      <h1 className="titulo-display px-5 pt-1 pb-4 text-[30px] leading-tight">{titulo}</h1>
+      <h1 className="titulo-display px-5 pt-1 pb-4 text-[30px] leading-tight [overflow-wrap:anywhere]">{titulo}</h1>
     </>
   );
 }
@@ -271,7 +271,7 @@ export function Logo({ tam = 32 }: { tam?: number }) {
 /** Estado vacío con icono + texto útil. */
 export function Vacio({ icono, titulo, texto }: { icono: ReactNode; titulo: string; texto?: string }) {
   return (
-    <div className="flex flex-col items-center px-8 py-14 text-center">
+    <div className="flex flex-col items-center px-8 py-14 text-center max-lg:[@media(max-height:560px)]:py-6">
       <div className="mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-surface-2 text-muted">
         {icono}
       </div>

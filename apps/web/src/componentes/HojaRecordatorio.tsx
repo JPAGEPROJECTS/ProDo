@@ -105,7 +105,7 @@ function Numero({
       onClick={(e) => e.stopPropagation()}
       onFocus={(e) => e.currentTarget.select()}
       onChange={(e) => onCambio(Math.min(max, Math.max(min, Number(e.target.value) || min)))}
-      className="mx-1 h-9 w-14 border-b-2 border-line-2 bg-transparent text-center text-base text-text tabular-nums outline-none focus:border-accent"
+      className="mx-1 h-11 sm:h-9 w-14 border-b-2 border-line-2 bg-transparent text-center text-base text-text tabular-nums outline-none focus:border-accent"
     />
   );
 }
@@ -136,7 +136,7 @@ function Radio({
       >
         {activo && <span className="h-2.5 w-2.5 rounded-full bg-accent-text" />}
       </span>
-      <span className="flex flex-1 flex-wrap items-center text-[16px]">{children}</span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center text-[16px]">{children}</span>
     </div>
   );
 }
@@ -167,7 +167,7 @@ function Fila({
       <span className="shrink-0 text-text-2" aria-hidden>
         {icono}
       </span>
-      <span className={`flex-1 text-[16px] tabular-nums ${apagado ? "text-muted" : ""}`}>
+      <span className={`min-w-0 flex-1 text-[16px] tabular-nums ${apagado ? "text-muted" : ""}`}>
         {texto}
       </span>
       {derecha}

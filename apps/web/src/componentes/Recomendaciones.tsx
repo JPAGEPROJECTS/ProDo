@@ -139,7 +139,7 @@ export function Recomendaciones({ onCerrar }: { onCerrar: () => void }) {
                 <p className="text-[15px] leading-snug break-words whitespace-pre-wrap">
                   {r.texto}
                 </p>
-                <p className="mt-1.5 text-xs text-muted tabular-nums">
+                <p className="mt-1.5 text-xs break-words text-muted tabular-nums">
                   {r.usuario_id === uid
                     ? "Tú"
                     : r.perfiles?.usuario

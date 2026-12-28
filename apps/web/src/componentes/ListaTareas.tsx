@@ -135,7 +135,7 @@ function VistaGrupoDeListas({ grupo, grupos }: { grupo: Grupo; grupos: Grupo[] }
     <div className="mx-auto max-w-3xl">
       <div className="px-5 pt-2.5 pb-[18px]">
         <div className="etiqueta-seccion !text-xs">Grupo</div>
-        <h1 className="titulo-display mt-1.5 line-clamp-2 text-[40px] leading-[1.05] break-words">
+        <h1 className="titulo-display mt-1.5 line-clamp-2 text-[30px] leading-[1.05] break-words sm:text-[40px]">
           {grupo.nombre}
         </h1>
       </div>
@@ -404,12 +404,12 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
   }
 
   return (
-    <div className={`mx-auto ${grupo && modoTablero ? "max-w-none" : "max-w-3xl"}`}>
+    <div className={`@container mx-auto ${grupo && modoTablero ? "max-w-none" : "max-w-3xl"}`}>
       {/* Si no cabe, los botones bajan a otra línea en vez de cortar el título */}
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-5 pt-2.5 pb-[18px]">
         <div className="min-w-[min(100%,14rem)] flex-1">
           <div className="etiqueta-seccion !text-xs">{antetitulo}</div>
-          <h1 className="titulo-display mt-1.5 line-clamp-2 text-[40px] leading-[1.05] break-words">{titulo}</h1>
+          <h1 className="titulo-display mt-1.5 line-clamp-2 text-[30px] leading-[1.05] break-words @sm:text-[40px]">{titulo}</h1>
           {partLista && (
             <p className="mt-2.5 flex items-center gap-2 text-[13px] text-text-2">
               {partLista.tipo === "recibida" ? (
@@ -457,7 +457,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
                   aria-label={`Ver como ${texto.toLowerCase()}`}
                   title={texto}
                   onClick={() => setModoTablero(valor)}
-                  className={`grid h-10 w-10 place-items-center rounded-[10px] transition-colors duration-150 ${
+                  className={`grid h-11 w-11 place-items-center rounded-[10px] transition-colors duration-150 ${
                     modoTablero === valor ? "bg-surface-2 text-text" : "text-muted hover:text-text"
                   }`}
                 >
@@ -497,7 +497,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
           type="button"
           onClick={() => setHoja(nuevo)}
           aria-label="Nueva tarea con detalles"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted hover:text-text"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-lg text-muted hover:text-text"
         >
           <span className="grid h-6 w-6 place-items-center rounded-[7px] border-[1.5px] border-dashed border-line-2">
             <Plus size={14} strokeWidth={2} />
@@ -511,7 +511,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
               {!listaHash.id && <span className="text-[11px] font-normal opacity-80">nueva</span>}
               <button
                 type="button"
-                className="-my-2 -mr-2 grid h-8 w-8 place-items-center"
+                className="-my-[10px] -mr-3 grid h-11 w-11 shrink-0 place-items-center"
                 aria-label={`Quitar lista ${listaHash.nombre}`}
                 onClick={() => setListaHash(null)}
               >
@@ -521,7 +521,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
           )}
           <input
             className="h-9 min-w-[8rem] flex-1 bg-transparent text-base text-text outline-none placeholder:text-muted"
-            placeholder={listaHash ? "Título de la tarea…" : "Añadir tarea… (#lista para elegir lista)"}
+            placeholder={listaHash ? "Título de la tarea…" : "Añadir tarea… #lista"}
             value={nuevo}
             onChange={(e) => {
               setNuevo(e.target.value);
@@ -541,7 +541,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
           type="button"
           onClick={() => navegar({ chat: true })}
           aria-label="Crear con el asistente"
-          className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent-text transition hover:brightness-110"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-accent-soft text-accent-text transition hover:brightness-110"
         >
           <Sparkles size={20} strokeWidth={1.8} />
         </button>
@@ -551,7 +551,7 @@ function ListaDeTareas({ ruta }: { ruta: Ruta }) {
           id="menu-hash-listas"
           role="listbox"
           aria-label="Listas"
-          className="animar-aparecer absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-[14px] border border-line-2 bg-sheet p-1 shadow-lg"
+          className="animar-aparecer absolute inset-x-0 top-full z-30 mt-1.5 max-h-[min(18rem,40dvh)] overflow-y-auto rounded-[14px] border border-line-2 bg-sheet p-1 shadow-lg"
         >
           {opcionesHash.map((o, i) => (
             <li key={o.id ?? "nueva"} role="option" aria-selected={i === indiceSug}>
@@ -794,7 +794,7 @@ function FilaTarea({
         {...(ordenable ? s.listeners : {})}
       >
         <span
-          className={`w-full text-[15px] leading-[1.35] font-medium tracking-[-0.005em] ${
+          className={`w-full [overflow-wrap:anywhere] text-[15px] leading-[1.35] font-medium tracking-[-0.005em] ${
             hecha ? "text-muted line-through decoration-line-2" : ""
           }`}
         >
@@ -807,7 +807,7 @@ function FilaTarea({
           </span>
         )}
         {conMeta && !hecha && (
-          <span className="mt-[9px] flex flex-wrap gap-1.5">
+          <span className="mt-[9px] flex max-w-full flex-wrap gap-1.5">
             {fecha && (
               <span
                 className={`chip ${
@@ -868,45 +868,48 @@ function FilaTarea({
           </span>
         )}
       </button>
-      {part && !(part.porLista && !mostrarGrupo) && (
-        <span
-          className={`shrink-0 self-center ${hecha ? "opacity-60" : ""} ${onMiDia && !hecha ? "" : "pr-0.5"}`}
-        >
-          {part.tipo === "recibida" ? (
-            <AvatarPersona
-              id={part.dueno?.id ?? tarea.dueno_id}
-              texto={nombreDe(part.dueno)}
-              insignia
-              tam={24}
-              titulo={`Te la compartió ${nombreDe(part.dueno)}`}
-            />
-          ) : (
-            <PilaAvatares
-              tam={24}
-              personas={part.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
-            />
-          )}
-          <span className="sr-only">
-            {part.tipo === "recibida"
-              ? `Compartida por ${nombreDe(part.dueno)}`
-              : `Compartida con ${part.personas.map(nombreDe).join(", ")}`}
+      {/* En listas angostas avatares y sol van apilados, para dejarle sitio al título */}
+      <div className="flex shrink-0 flex-col items-end justify-center gap-2 self-center @md:flex-row @md:items-center @md:gap-3">
+        {part && !(part.porLista && !mostrarGrupo) && (
+          <span
+            className={`shrink-0 self-center ${hecha ? "opacity-60" : ""} ${onMiDia && !hecha ? "" : "pr-0.5"}`}
+          >
+            {part.tipo === "recibida" ? (
+              <AvatarPersona
+                id={part.dueno?.id ?? tarea.dueno_id}
+                texto={nombreDe(part.dueno)}
+                insignia
+                tam={24}
+                titulo={`Te la compartió ${nombreDe(part.dueno)}`}
+              />
+            ) : (
+              <PilaAvatares
+                tam={24}
+                personas={part.personas.map((p) => ({ id: p.id, texto: nombreDe(p) }))}
+              />
+            )}
+            <span className="sr-only">
+              {part.tipo === "recibida"
+                ? `Compartida por ${nombreDe(part.dueno)}`
+                : `Compartida con ${part.personas.map(nombreDe).join(", ")}`}
+            </span>
           </span>
-        </span>
-      )}
-      {onMiDia && !hecha && (
-        <button
-          type="button"
-          onClick={onMiDia}
-          aria-label={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
-          aria-pressed={enMiDia}
-          title={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
-          className={`-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center self-center rounded-[10px] transition-colors duration-150 ${
-            enMiDia ? "text-accent-text hover:bg-accent-soft" : "text-muted hover:bg-surface-2 hover:text-text"
-          }`}
-        >
-          <Sun size={20} strokeWidth={enMiDia ? 2.2 : 1.8} />
-        </button>
-      )}
+        )}
+        {onMiDia && !hecha && (
+          <button
+            type="button"
+            onClick={onMiDia}
+            aria-label={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
+            aria-pressed={enMiDia}
+            title={enMiDia ? "Quitar de Mi día" : "Agregar a Mi día"}
+            className={`-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center self-center rounded-[10px] transition-colors duration-150 ${
+              enMiDia ? "text-accent-text hover:bg-accent-soft" : "text-muted hover:bg-surface-2 hover:text-text"
+            }`}
+          >
+            <Sun size={20} strokeWidth={enMiDia ? 2.2 : 1.8} />
+          </button>
+        )}
+      </div>
     </li>
   );
 }

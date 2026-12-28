@@ -111,7 +111,7 @@ export function Notificaciones({ onCerrar }: { onCerrar: () => void }) {
               role="tab"
               aria-selected={soloSinLeer === v}
               onClick={() => setSoloSinLeer(v as boolean)}
-              className={`min-h-9 rounded-[9px] px-3.5 text-[13px] font-medium tabular-nums transition duration-150 ${
+              className={`min-h-11 rounded-[9px] sm:min-h-9 px-3.5 text-[13px] font-medium tabular-nums transition duration-150 ${
                 soloSinLeer === v ? "bg-surface-3 text-text" : "text-muted"
               }`}
             >
@@ -150,7 +150,7 @@ export function Notificaciones({ onCerrar }: { onCerrar: () => void }) {
                       >
                         {t.icono}
                       </span>
-                      <span className="min-w-0 flex-1 pr-4">
+                      <span className="min-w-0 flex-1 pr-4 [overflow-wrap:anywhere]">
                         <span
                           className={`block text-sm leading-[1.45] ${n.leida ? "text-text-2" : "font-semibold text-text"}`}
                         >

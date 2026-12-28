@@ -146,7 +146,7 @@ function Barra({
     <div
       role="toolbar"
       aria-label="Formato"
-      className="sticky top-[58px] z-10 mb-2 flex flex-wrap items-center border-b border-line bg-bg/95 px-1 backdrop-blur"
+      className="sticky top-[58px] z-10 [@media(max-height:560px)]:static mb-2 flex flex-wrap items-center border-b border-line bg-bg/95 px-1 backdrop-blur"
     >
       {boton("Deshacer", Undo2, onDeshacer, false, !puedeDeshacer)}
       {boton("Rehacer", Redo2, onRehacer, false, !puedeRehacer)}

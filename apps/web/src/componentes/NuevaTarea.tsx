@@ -33,7 +33,7 @@ function enDias(n: number) {
 }
 
 const opcion =
-  "relative inline-flex h-[34px] items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium transition duration-150";
+  "relative inline-flex h-11 max-w-full sm:h-[34px] items-center gap-1.5 rounded-[10px] border px-3 text-[13px] font-medium transition duration-150";
 const opcionOff = "border-line-2 bg-surface-2 text-text-2 hover:bg-surface-3";
 const opcionOn = "border-accent-line bg-accent-soft text-accent-text";
 
@@ -173,14 +173,14 @@ export function NuevaTarea({
         />
 
         {plantillas.length > 0 && (
-          <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="radiogroup" aria-label="Plantillas">
+          <div className="mb-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Plantillas">
             {plantillas.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 role="radio"
                 aria-checked={plantillaId === p.id}
-                className={`${opcion} shrink-0 ${plantillaId === p.id ? opcionOn : opcionOff}`}
+                className={`${opcion} max-w-full ${plantillaId === p.id ? opcionOn : opcionOff}`}
                 onClick={() => {
                   if (plantillaId === p.id) return setPlantillaId(null);
                   setPlantillaId(p.id);
@@ -188,8 +188,8 @@ export function NuevaTarea({
                   setColor(p.color as Color);
                 }}
               >
-                <LayoutTemplate size={14} strokeWidth={2} />
-                {p.nombre}
+                <LayoutTemplate size={14} strokeWidth={2} className="shrink-0" />
+                <span className="truncate">{p.nombre}</span>
               </button>
             ))}
           </div>
@@ -256,13 +256,13 @@ export function NuevaTarea({
           )}
           <label className={`${opcion} ${opcionOff} cursor-pointer`}>
             <span
-              className="h-2.5 w-2.5 rounded-[3px]"
+              className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
               style={{
                 background:
                   grupo && grupo.color !== "ninguno" ? COLOR[grupo.color].css : "var(--muted)",
               }}
             />
-            {grupo ? grupo.nombre : "Sin lista"}
+            <span className="truncate">{grupo ? grupo.nombre : "Sin lista"}</span>
             <select
               className="absolute inset-0 cursor-pointer opacity-0"
               value={grupoId}
@@ -295,7 +295,7 @@ export function NuevaTarea({
               <span className="min-w-0 flex-1 truncate">{p}</span>
               <button
                 type="button"
-                className="-mr-2 grid h-9 w-9 place-items-center text-muted hover:text-text"
+                className="-mr-2 grid h-11 w-11 shrink-0 sm:h-9 sm:w-9 place-items-center text-muted hover:text-text"
                 aria-label={`Quitar ${p}`}
                 onClick={() => setPasos(pasos.filter((_, j) => j !== i))}
               >

@@ -129,7 +129,7 @@ function Fila({
       >
         {icono}
       </span>
-      <span className="flex-1 text-[15px]">{texto}</span>
+      <span className="min-w-[6.5rem] flex-1 text-[15px] [overflow-wrap:anywhere]">{texto}</span>
       {children}
     </Comp>
   );
@@ -142,7 +142,7 @@ function FilasOtrasApps() {
     <Seccion titulo="Más apps nuestras">
       {apps.map((a) => (
         <Fila key={a.id} icono={<Smartphone size={16} strokeWidth={2} />} texto={a.name} onClick={() => descargarApp(a.file)}>
-          <span className="min-w-0 truncate text-sm text-muted">{a.description}</span>
+          <span className="hidden min-w-0 truncate text-sm text-muted min-[400px]:inline">{a.description}</span>
           <Download size={16} strokeWidth={2} className="shrink-0 text-muted" />
         </Fila>
       ))}
@@ -366,7 +366,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
             texto="Recomendaciones"
             onClick={() => setRecomendaciones(true)}
           >
-            <span className="text-sm text-muted">Ideas para ProDo</span>
+            <span className="hidden text-sm text-muted min-[400px]:inline">Ideas para ProDo</span>
             <ChevronRight size={16} strokeWidth={2} className="text-muted" />
           </Fila>
         </Seccion>
@@ -376,9 +376,9 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
 
         <Seccion titulo="General">
           <Fila icono={<Globe size={16} strokeWidth={2} />} texto="Zona horaria">
-            <span className="flex items-center gap-1 text-sm text-muted">
-              {nombreZona(zona)}
-              <ChevronRight size={14} strokeWidth={2} />
+            <span className="flex min-w-0 items-center justify-end gap-1 text-right text-sm text-muted">
+              <span className="min-w-0 truncate">{nombreZona(zona)}</span>
+              <ChevronRight size={14} strokeWidth={2} className="shrink-0" />
             </span>
             <select
               className="absolute inset-0 cursor-pointer opacity-0"
@@ -465,7 +465,7 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
                 : undefined
             }
           >
-            <span className="flex items-center gap-1 text-sm text-muted">
+            <span className="flex min-w-0 max-w-[60%] items-center gap-1 text-right text-sm text-muted [overflow-wrap:anywhere]">
               {servidor}
               {esNativo() && <ChevronRight size={14} strokeWidth={2} />}
             </span>
