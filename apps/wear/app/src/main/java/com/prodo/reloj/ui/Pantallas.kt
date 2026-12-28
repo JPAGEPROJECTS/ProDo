@@ -287,8 +287,8 @@ fun DetalleTarea(repo: Repositorio, id: String, recordar: () -> Unit = {}) {
                         )
                     }
                 }
-                "titulo" -> Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.titleMedium)
-                "texto" -> if (b.contenido.isNotBlank()) Text(b.contenido, sangria.fillMaxWidth().padding(horizontal = 12.dp), color = Tinta.texto2, style = MaterialTheme.typography.bodyMedium)
+                "titulo" -> Text(sinMarcas(b.contenido), sangria.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), style = MaterialTheme.typography.titleMedium)
+                "texto" -> if (b.contenido.isNotBlank()) Text(sinMarcas(b.contenido), sangria.fillMaxWidth().padding(horizontal = 12.dp), color = Tinta.texto2, style = MaterialTheme.typography.bodyMedium)
             }
         }
         if (!t.completada) {
@@ -382,3 +382,8 @@ fun Cuenta(repo: Repositorio, actualizador: Actualizador? = null) {
         }
     }
 }
+
+/** La nota se guarda con marcas (**negrita**, # título…): en el reloj se muestra solo el texto. */
+internal fun sinMarcas(nota: String): String =
+    Regex("""\\([\\*~+=|#\-.])|\*\*|~~|\+\+|==|\*(?=\S)|(?<=\S)\*|(?m)^#{1,3} """)
+        .replace(nota) { m -> m.groups[1]?.value?.takeIf { it != "|" }.orEmpty() }

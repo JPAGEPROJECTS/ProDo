@@ -3,7 +3,7 @@
 // guarda en el equipo con el plugin local ProdoWidgets (android/.../widgets/WidgetsPlugin.java).
 // Los widgets solo leen ese resumen y abren la app con com.prodo.app://abrir?... (ver useEnlacesWidgets).
 import { App as AppNativa } from "@capacitor/app";
-import { diaLocal, type Bloque, type Grupo, type TareaConEtiquetas } from "@prodo/core";
+import { diaLocal, textoPlano, type Bloque, type Grupo, type TareaConEtiquetas } from "@prodo/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { leerAcento } from "./acento";
@@ -102,7 +102,7 @@ function detalles(qc: QueryClient, ahora: Date) {
           .map(({ id, tipo, contenido, marcado, nivel }) => ({
             id,
             tipo,
-            contenido: contenido.slice(0, MAX_TEXTO),
+            contenido: (tipo === "checkbox" ? contenido : textoPlano(contenido)).slice(0, MAX_TEXTO),
             marcado,
             nivel,
           }))

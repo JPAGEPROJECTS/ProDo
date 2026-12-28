@@ -10,3 +10,5 @@ export * from "./acciones/plantillas";
 export type { Database } from "./tipos-db";
 export * from "./acciones/recordatorios";
 export * from "./respaldo";
+export * from "./nota";
+export * from "./historial";

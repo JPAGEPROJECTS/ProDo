@@ -54,9 +54,9 @@ export const agregarBloques = definirAccion({
     const pos = new Map(orden.map((id, i) => [id, i]));
     for (const n of nuevos) n.posicion = pos.get(n.id)!;
 
-    // Solo se mueven los existentes que quedan después del punto de inserción
-    const desplazar = existentes.slice(indice);
-    for (const b of desplazar.reverse()) {
+    // Se actualizan los que cambian de sitio (también los que quedaron con huecos tras un borrado)
+    for (const b of [...existentes].reverse()) {
+      if (b.posicion === pos.get(b.id)) continue;
       revisar(
         await supabase
           .from("bloques")

@@ -4,6 +4,18 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Nota y casillas, deshacer y modo Ordenar (2026-12-28)
+
+- [x] Error al dar Enter en casillas: los cambios se guardan uno tras otro.
+- [x] Tarea = nota con formato (negrita, cursiva, subrayado, tachado, resaltado, título, viñetas, numeración) + casillas. Pasar de una a otra.
+- [x] Pegar varios renglones en una casilla crea una casilla por renglón.
+- [x] Deshacer y rehacer (botones y Ctrl+Z) para texto y casillas.
+- [x] Menú lateral: listas y grupos solo se mueven en modo "Ordenar".
+- [x] Probado contra la base local a 390×844; sin cambios en la base de datos.
+- [ ] Probar en el teléfono: seleccionar texto y aplicar formato con el teclado de Android, y arrastrar en modo Ordenar.
+- [ ] Revisar en el reloj y en el widget que la nota se ve sin símbolos.
+- [ ] Si dos personas editan la misma nota a la vez, gana el último que guarda.
+
 ### Entrar con nombre de usuario o correo (2026-12-23)
 
 - [x] Web, APK y reloj aceptan correo o @usuario. La función `prodo.correo_para_entrar` entrega el correo solo con la contraseña correcta; 10 fallos cada 15 min por usuario.

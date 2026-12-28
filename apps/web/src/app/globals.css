@@ -394,6 +394,52 @@ textarea {
   field-sizing: content;
 }
 
+/* Nota de la tarea */
+.nota {
+  position: relative;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.nota .ProseMirror {
+  min-height: 96px;
+  outline: none;
+}
+.nota[data-vacia="true"]:not(:focus-within)::before {
+  content: "Escribe una nota";
+  position: absolute;
+  top: 0;
+  left: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.nota h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 0.4em 0 0.15em;
+}
+.nota ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.nota ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+}
+.nota li::marker {
+  color: var(--muted);
+}
+.nota mark {
+  background: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.nota hr {
+  margin: 0.8em 0;
+  border-top: 2px solid var(--line-2);
+}
+
 ::selection {
   background: var(--accent);
   color: var(--accent-ink);

@@ -2,7 +2,6 @@
 import {
   DndContext,
   PointerSensor,
-  TouchSensor,
   pointerWithin,
   useDraggable,
   useDroppable,
@@ -14,6 +13,9 @@ import {
 import { armarArbol, type Grupo, type NodoGrupo } from "@prodo/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  GripVertical,
+  Check,
+  ArrowUpDown,
   Archive,
   ArchiveRestore,
   CalendarDays,
@@ -78,12 +80,13 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
   const [cerrados, setCerrados] = useState<Record<string, boolean>>({});
   const [editando, setEditando] = useState<Edicion | null>(null);
   const [destino, setDestino] = useState<{ id: string; zona: Zona } | null>(null);
+  // Las listas solo se mueven en modo ordenar: así deslizar el menú nunca mueve nada
+  const [ordenando, setOrdenando] = useState(false);
   const accion = useAccion();
   const qc = useQueryClient();
 
   const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } }),
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
 
   /** Dónde caería lo que se arrastra. Una lista sobre un grupo entra; un grupo solo se reordena en la raíz. */
@@ -164,6 +167,7 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
     activo: ruta.grupo,
     destino,
     uid,
+    ordenando,
     onEditar: (g: Grupo) => setEditando({ grupo: g }),
     onNuevaLista: (padreId: string) => setEditando({ nuevo: "lista", padreId }),
   };
@@ -208,7 +212,19 @@ export function BarraLateral({ onAjustes }: { onAjustes: () => void }) {
         </div>
 
         <div className="mx-3 mt-4 mb-2 border-t border-line" />
-        <div className="etiqueta-seccion px-3 pt-2 pb-2">Listas</div>
+        <div className="flex items-center justify-between pr-1">
+          <div className="etiqueta-seccion px-3 pt-2 pb-2">Listas</div>
+          {arbol.length > 0 && (
+            <button
+              className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition duration-150 ${ordenando ? "bg-accent-soft text-accent-text" : "text-muted hover:text-text"}`}
+              aria-pressed={ordenando}
+              onClick={() => setOrdenando(!ordenando)}
+            >
+              {ordenando ? <Check size={16} strokeWidth={2} /> : <ArrowUpDown size={16} strokeWidth={2} />}
+              {ordenando ? "Listo" : "Ordenar"}
+            </button>
+          )}
+        </div>
         <DndContext
           sensors={sensores}
           collisionDetection={pointerWithin}
@@ -300,6 +316,7 @@ interface PropsFila {
   activo: string | null;
   destino: { id: string; zona: Zona } | null;
   uid: string | undefined;
+  ordenando: boolean;
   onEditar: (g: Grupo) => void;
   onNuevaLista: (padreId: string) => void;
 }
@@ -316,11 +333,26 @@ function Marcas({ marca }: { marca: Zona | null }) {
 const botonFila =
   "grid h-11 w-9 shrink-0 place-items-center text-muted hover:text-text lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100";
 
-/** Una lista: se abre al tocarla y se arrastra para ordenarla o meterla en un grupo. */
+type Arrastre = ReturnType<typeof useDraggable>;
+
+function Asa({ arrastre, nombre }: { arrastre: Arrastre; nombre: string }) {
+  return (
+    <button
+      className="grid h-11 w-11 shrink-0 cursor-grab touch-none place-items-center text-muted hover:text-text"
+      {...arrastre.listeners}
+      {...arrastre.attributes}
+      aria-label={`Mover ${nombre}`}
+    >
+      <GripVertical size={18} strokeWidth={1.8} />
+    </button>
+  );
+}
+
+/** Una lista: se abre al tocarla y se arrastra (en modo ordenar) para moverla o meterla en un grupo. */
 function FilaLista(props: PropsFila & { lista: NodoGrupo; nivel: number }) {
   const { lista, nivel, activo, destino, uid } = props;
   // Solo se arrastran mis listas: moverlas cambia el lugar para todos los que la comparten
-  const arrastre = useDraggable({ id: lista.id, disabled: lista.dueno_id !== uid });
+  const arrastre = useDraggable({ id: lista.id, disabled: !props.ordenando || lista.dueno_id !== uid });
   const soltar = useDroppable({ id: lista.id });
   const marca = destino?.id === lista.id ? destino.zona : null;
   const activa = activo === lista.id;
@@ -338,9 +370,7 @@ function FilaLista(props: PropsFila & { lista: NodoGrupo; nivel: number }) {
     >
       <Marcas marca={marca} />
       <button
-        className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-3 pl-3 text-left"
-        {...arrastre.listeners}
-        {...arrastre.attributes}
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 pl-3 text-left"
         onClick={() => navegar({ grupo: lista.id })}
         aria-current={activa ? "page" : undefined}
       >
@@ -359,9 +389,13 @@ function FilaLista(props: PropsFila & { lista: NodoGrupo; nivel: number }) {
           <Users size={14} strokeWidth={2} className="shrink-0 text-muted" aria-label="Compartida contigo" />
         )}
       </button>
-      <button className={botonFila} aria-label={`Editar ${lista.nombre}`} onClick={() => props.onEditar(lista)}>
-        <MoreHorizontal size={18} strokeWidth={1.8} />
-      </button>
+      {props.ordenando ? (
+        !compartida && <Asa arrastre={arrastre} nombre={lista.nombre} />
+      ) : (
+        <button className={botonFila} aria-label={`Editar ${lista.nombre}`} onClick={() => props.onEditar(lista)}>
+          <MoreHorizontal size={18} strokeWidth={1.8} />
+        </button>
+      )}
     </div>
   );
 }
@@ -369,7 +403,7 @@ function FilaLista(props: PropsFila & { lista: NodoGrupo; nivel: number }) {
 /** Un grupo de listas: se pliega al tocarlo y recibe listas que se le sueltan encima. */
 function FilaGrupoDeListas(props: PropsFila & { nodo: NodoGrupo }) {
   const { nodo, cerrados, destino, uid } = props;
-  const arrastre = useDraggable({ id: nodo.id, disabled: nodo.dueno_id !== uid });
+  const arrastre = useDraggable({ id: nodo.id, disabled: !props.ordenando || nodo.dueno_id !== uid });
   const soltar = useDroppable({ id: nodo.id });
   const abierto = !cerrados[nodo.id];
   const marca = destino?.id === nodo.id ? destino.zona : null;
@@ -389,9 +423,7 @@ function FilaGrupoDeListas(props: PropsFila & { nodo: NodoGrupo }) {
       >
         <Marcas marca={marca} />
         <button
-          className="flex min-h-11 min-w-0 flex-1 touch-none items-center gap-3 pl-3 text-left"
-          {...arrastre.listeners}
-          {...arrastre.attributes}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-3 pl-3 text-left"
           onClick={() => props.alternar(nodo.id)}
           aria-expanded={abierto}
         >
@@ -408,17 +440,23 @@ function FilaGrupoDeListas(props: PropsFila & { nodo: NodoGrupo }) {
             className={`ml-auto shrink-0 text-muted transition-transform duration-150 motion-reduce:transition-none ${abierto ? "" : "-rotate-90"}`}
           />
         </button>
-        <button
-          className={botonFila}
-          aria-label={`Nueva lista en ${nodo.nombre}`}
-          title="Nueva lista en este grupo"
-          onClick={() => props.onNuevaLista(nodo.id)}
-        >
-          <Plus size={16} strokeWidth={1.8} />
-        </button>
-        <button className={botonFila} aria-label={`Editar grupo ${nodo.nombre}`} onClick={() => props.onEditar(grupo)}>
-          <MoreHorizontal size={18} strokeWidth={1.8} />
-        </button>
+        {props.ordenando ? (
+          nodo.dueno_id === uid && <Asa arrastre={arrastre} nombre={nodo.nombre} />
+        ) : (
+          <>
+            <button
+              className={botonFila}
+              aria-label={`Nueva lista en ${nodo.nombre}`}
+              title="Nueva lista en este grupo"
+              onClick={() => props.onNuevaLista(nodo.id)}
+            >
+              <Plus size={16} strokeWidth={1.8} />
+            </button>
+            <button className={botonFila} aria-label={`Editar grupo ${nodo.nombre}`} onClick={() => props.onEditar(grupo)}>
+              <MoreHorizontal size={18} strokeWidth={1.8} />
+            </button>
+          </>
+        )}
       </div>
       {abierto && (
         <div className="relative">

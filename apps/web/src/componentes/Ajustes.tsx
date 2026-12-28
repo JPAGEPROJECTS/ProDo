@@ -7,6 +7,8 @@ import {
   BookOpen,
   ChevronRight,
   Cpu,
+  Disc3,
+  Flame,
   Download,
   Globe,
   KeyRound,
@@ -25,7 +27,7 @@ import {
   useActualizacion,
   VERSION_APP,
 } from "@/lib/actualizacion";
-import { abrirLexicoApp } from "@/lib/otrasApps";
+import { abrirBetterMe, abrirEstante, abrirLexicoApp } from "@/lib/otrasApps";
 import { guardarConfig, leerConfig } from "@/lib/config";
 import { claves, useAccion, usePerfil, usePlantillas } from "@/lib/datos";
 import { esNativo } from "@/lib/plataforma";
@@ -433,6 +435,14 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         <Seccion titulo="Apps sugeridas">
           <Fila icono={<BookOpen size={16} strokeWidth={2} />} texto="LexicoApp" onClick={abrirLexicoApp}>
             <span className="text-sm text-muted">Palabra del día · Android</span>
+            <Download size={16} strokeWidth={2} className="text-muted" />
+          </Fila>
+          <Fila icono={<Disc3 size={16} strokeWidth={2} />} texto="Estante de géneros" onClick={abrirEstante}>
+            <span className="text-sm text-muted">Tu música · Android</span>
+            <Download size={16} strokeWidth={2} className="text-muted" />
+          </Fila>
+          <Fila icono={<Flame size={16} strokeWidth={2} />} texto="BetterMe" onClick={abrirBetterMe}>
+            <span className="text-sm text-muted">Hábitos y rachas · Android</span>
             <Download size={16} strokeWidth={2} className="text-muted" />
           </Fila>
         </Seccion>

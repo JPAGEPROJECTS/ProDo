@@ -25,6 +25,7 @@ import {
 } from "@prodo/core";
 import { onlineManager, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { guardandoBloques, ignorarCambioRemoto } from "./bloquesTarea";
 import { misGruposCompartidos, participacion } from "./compartidas";
 import type { Ruta } from "./ruta";
 import { useCtx, useSesion } from "./sesion";
@@ -309,7 +310,12 @@ export function useTarea(id: string | null) {
   return useQuery({
     queryKey: claves.tarea(id ?? ""),
     enabled: Boolean(id),
-    queryFn: () => accion<TareaDetalle>("ver_tarea", { id }),
+    queryFn: async () => {
+      const t = await accion<TareaDetalle>("ver_tarea", { id });
+      // Con cambios propios sin guardar, el servidor va atrasado: se conservan los locales
+      const local = qc.getQueryData<TareaDetalle>(claves.tarea(id!));
+      return local && guardandoBloques(id!) ? { ...t, bloques: local.bloques } : t;
+    },
     // Sin conexión y sin detalle guardado: se muestra lo que hay en las listas (sin bloques)
     placeholderData: () => {
       for (const [, l] of qc.getQueriesData<TareaConEtiquetas[]>({ queryKey: ["tareas"] })) {
@@ -492,6 +498,7 @@ export function useTiempoRealTarea(id: string | null) {
       .channel("tarea-" + id)
       // Los DELETE no admiten filtro en Realtime: llegan todos (solo con el id) y se quitan si están aquí
       .on("postgres_changes", { event: "DELETE", schema: ESQUEMA, table: "bloques" }, (c) => {
+        if (guardandoBloques(id)) return ignorarCambioRemoto(id);
         const idBorrado = (c.old as Partial<Bloque>).id;
         qc.setQueryData<TareaDetalle>(claves.tarea(id), (prev) =>
           prev && prev.bloques.some((b) => b.id === idBorrado)
@@ -503,6 +510,7 @@ export function useTiempoRealTarea(id: string | null) {
         "postgres_changes",
         { event: "*", schema: ESQUEMA, table: "bloques", filter: `tarea_id=eq.${id}` },
         (c) => {
+          if (guardandoBloques(id)) return ignorarCambioRemoto(id);
           const cambio = c as unknown as Cambio<Bloque>;
           qc.setQueryData<TareaDetalle>(claves.tarea(id), (prev) => {
             if (!prev) return prev;
