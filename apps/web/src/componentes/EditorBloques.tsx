@@ -7,6 +7,7 @@ import {
   Heading,
   Highlighter,
   Italic,
+  Link2,
   List,
   ListChecks,
   ListOrdered,
@@ -21,6 +22,7 @@ import { useState } from "react";
 import { useBloquesTarea } from "@/lib/bloquesTarea";
 import type { TareaDetalle } from "@/lib/datos";
 import { NotaTarea } from "./NotaTarea";
+import { conProtocolo } from "./enlaces";
 
 /** Lo que no es escribir: si cambia, el paso de deshacer no se junta con el anterior. */
 const forma = (l: Bloque[]) => l.map((b) => `${b.id}${b.marcado}${b.color}${b.nivel}`).join();
@@ -74,6 +76,14 @@ export function EditorBloques({
   );
 }
 
+function insertarEnlace(e: Editor) {
+  const url = window.prompt("Pega la dirección del enlace")?.trim();
+  if (!url) return;
+  if (/\s/.test(url) || !url.includes(".")) return void window.alert("Esa dirección no parece válida.");
+  const antes = e.state.doc.textBetween(Math.max(0, e.state.selection.from - 1), e.state.selection.from);
+  e.chain().focus().insertContent({ type: "text", text: `${antes.trim() ? " " : ""}${conProtocolo(url)} ` }).run();
+}
+
 function Barra({
   editor,
   onDeshacer,
@@ -114,6 +124,7 @@ function Barra({
     ["highlight", "Resaltado", Highlighter, (e) => e.chain().focus().toggleHighlight().run()],
     ["bulletList", "Viñetas", List, (e) => e.chain().focus().toggleBulletList().run()],
     ["orderedList", "Numeración", ListOrdered, (e) => e.chain().focus().toggleOrderedList().run()],
+    ["enlace", "Enlace", Link2, insertarEnlace],
   ];
   const boton = (nombre: string, Icono: LucideIcon, alPulsar: () => void, activo = false, apagado = false) => (
     <button

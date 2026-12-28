@@ -671,3 +671,12 @@ textarea {
     color-mix(in srgb, var(--bg) 22%, transparent)
   );
 }
+
+/* Direcciones dentro de la nota: se abren al tocarlas */
+.nota .enlace {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}

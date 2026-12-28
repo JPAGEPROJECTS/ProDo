@@ -10,6 +10,7 @@ import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { COLOR } from "@/lib/colores";
 import { Casillas, type MenuCasilla } from "./casillaNodo";
+import { Enlaces } from "./enlaces";
 
 /** Lo que se ve de unos bloques, para saber si el editor ya muestra lo mismo. */
 const firma = (bloques: Bloque[]) =>
@@ -49,6 +50,7 @@ export function NotaTarea({
       }),
       Highlight,
       TaskList,
+      Enlaces,
       Casillas.configure({ onMenu: (m) => setMenu((a) => (a?.id === m.id ? null : m)) }),
     ],
     content: bloquesADoc(bloques),
