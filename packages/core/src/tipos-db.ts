@@ -5,7 +5,21 @@ export type Database = {
   
   "prodo": {
           Tables: {
-            "bloques": {
+            "actuaciones": {
+                  Row: {
+                    "actor_id": string,"creado_en": string,"cuenta_id": string,"herramienta": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_id": string,"creado_en"?: string,"cuenta_id": string,"herramienta": string,"id"?: string
+                  }
+                  Update: {
+                    "actor_id"?: string,"creado_en"?: string,"cuenta_id"?: string,"herramienta"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"bloques": {
                   Row: {
                     "color": Database["prodo"]['Enums']["color_app"],"contenido": string,"creado_en": string,"id": string,"marcado": boolean,"nivel": number,"posicion": number,"tarea_id": string,"tipo": Database["prodo"]['Enums']["tipo_bloque"]
                   }
@@ -30,6 +44,20 @@ isOneToOne: false
       referencedRelation: "tareas"
       referencedColumns: ["id"]
     }
+                  ]
+                },"codigos_vinculo": {
+                  Row: {
+                    "acceso_id": string,"codigo_hash": string,"creado_en": string,"id": string,"usado_en": string | null,"vence_en": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acceso_id": string,"codigo_hash": string,"creado_en"?: string,"id"?: string,"usado_en"?: string | null,"vence_en"?: string
+                  }
+                  Update: {
+                    "acceso_id"?: string,"codigo_hash"?: string,"creado_en"?: string,"id"?: string,"usado_en"?: string | null,"vence_en"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"compartidos": {
                   Row: {
@@ -63,6 +91,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cuenta_alias": {
+                  Row: {
+                    "alias": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "alias": string,"usuario_id": string
+                  }
+                  Update: {
+                    "alias"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"etiquetas": {
                   Row: {
                     "color": Database["prodo"]['Enums']["color_app"],"dueno_id": string,"id": string,"nombre": string
@@ -94,6 +136,66 @@ isOneToOne: false
       columns: ["padre_id"]
 isOneToOne: false
       referencedRelation: "grupos"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"intentos_codigo": {
+                  Row: {
+                    "en": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "en"?: string,"usuario_id": string
+                  }
+                  Update: {
+                    "en"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"intentos_entrada": {
+                  Row: {
+                    "en": string,"usuario": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "en"?: string,"usuario": string
+                  }
+                  Update: {
+                    "en"?: string,"usuario"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"mi_dia": {
+                  Row: {
+                    "creado_en": string,"fecha": string,"tarea_id": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "creado_en"?: string,"fecha": string,"tarea_id": string,"usuario_id"?: string
+                  }
+                  Update: {
+                    "creado_en"?: string,"fecha"?: string,"tarea_id"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mi_dia_tarea_id_fkey"
+      columns: ["tarea_id"]
+isOneToOne: false
+      referencedRelation: "mis_asignadas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mi_dia_tarea_id_fkey"
+      columns: ["tarea_id"]
+isOneToOne: false
+      referencedRelation: "tareas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mi_dia_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -143,59 +245,25 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
-                },"suscripciones_push": {
+                },"plantillas": {
                   Row: {
-                    "auth": string | null,"creado_en": string,"endpoint": string,"id": string,"p256dh": string | null,"plataforma": string,"usuario_id": string
+                    "bloques": NonNullable<Json>,"color": Database["prodo"]['Enums']["color_app"],"creado_en": string,"dueno_id": string,"id": string,"nombre": string,"titulo": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "auth"?: string | null,"creado_en"?: string,"endpoint": string,"id"?: string,"p256dh"?: string | null,"plataforma"?: string,"usuario_id": string
+                    "bloques"?: NonNullable<Json>,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"dueno_id"?: string,"id"?: string,"nombre": string,"titulo"?: string
                   }
                   Update: {
-                    "auth"?: string | null,"creado_en"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string | null,"plataforma"?: string,"usuario_id"?: string
-                  }
-                  Relationships: [
-                    
-                  ]
-                },"mi_dia": {
-                  Row: {
-                    "creado_en": string,"fecha": string,"tarea_id": string,"usuario_id": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "creado_en"?: string,"fecha": string,"tarea_id": string,"usuario_id"?: string
-                  }
-                  Update: {
-                    "creado_en"?: string,"fecha"?: string,"tarea_id"?: string,"usuario_id"?: string
+                    "bloques"?: NonNullable<Json>,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"dueno_id"?: string,"id"?: string,"nombre"?: string,"titulo"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "mi_dia_tarea_id_fkey"
-      columns: ["tarea_id"]
-isOneToOne: false
-      referencedRelation: "tareas"
-      referencedColumns: ["id"]
-    },{
-      foreignKeyName: "mi_dia_usuario_id_fkey"
-      columns: ["usuario_id"]
+      foreignKeyName: "plantillas_dueno_id_fkey"
+      columns: ["dueno_id"]
 isOneToOne: false
       referencedRelation: "perfiles"
       referencedColumns: ["id"]
     }
-                  ]
-                },"plantillas": {
-                  Row: {
-                    "bloques": Json,"color": Database["prodo"]['Enums']["color_app"],"creado_en": string,"dueno_id": string,"id": string,"nombre": string,"titulo": string
-                  }
-                  ComputedFields: never
-                  Insert: {
-                    "bloques"?: Json,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"dueno_id"?: string,"id"?: string,"nombre": string,"titulo"?: string
-                  }
-                  Update: {
-                    "bloques"?: Json,"color"?: Database["prodo"]['Enums']["color_app"],"creado_en"?: string,"dueno_id"?: string,"id"?: string,"nombre"?: string,"titulo"?: string
-                  }
-                  Relationships: [
-                    
                   ]
                 },"recomendaciones": {
                   Row: {
@@ -233,9 +301,35 @@ isOneToOne: false
       foreignKeyName: "recordatorios_tarea_id_fkey"
       columns: ["tarea_id"]
 isOneToOne: false
+      referencedRelation: "mis_asignadas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recordatorios_tarea_id_fkey"
+      columns: ["tarea_id"]
+isOneToOne: false
       referencedRelation: "tareas"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "recordatorios_usuario_id_fkey"
+      columns: ["usuario_id"]
+isOneToOne: false
+      referencedRelation: "perfiles"
+      referencedColumns: ["id"]
     }
+                  ]
+                },"suscripciones_push": {
+                  Row: {
+                    "auth": string | null,"creado_en": string,"endpoint": string,"id": string,"p256dh": string | null,"plataforma": string,"usuario_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "auth"?: string | null,"creado_en"?: string,"endpoint": string,"id"?: string,"p256dh"?: string | null,"plataforma"?: string,"usuario_id": string
+                  }
+                  Update: {
+                    "auth"?: string | null,"creado_en"?: string,"endpoint"?: string,"id"?: string,"p256dh"?: string | null,"plataforma"?: string,"usuario_id"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"tarea_etiquetas": {
                   Row: {
@@ -289,6 +383,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"vinculos": {
+                  Row: {
+                    "acceso_id": string,"alias": string | null,"creado_en": string,"cuenta_id": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "acceso_id": string,"alias"?: string | null,"creado_en"?: string,"cuenta_id": string,"id"?: string
+                  }
+                  Update: {
+                    "acceso_id"?: string,"alias"?: string | null,"creado_en"?: string,"cuenta_id"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 }
           }
           Views: {
@@ -298,10 +406,10 @@ isOneToOne: false
                   }
                   ComputedFields: never
                   Insert: {
-                           "actualizado_en"?: string | null,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"] | null,"completada"?: boolean | null,"creada_por_ia"?: boolean | null,"creado_en"?: string | null,"dueno_id"?: string | null,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string | null,"posicion"?: number | null,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean | null,"repeticion_creada"?: boolean | null,"repetir"?: string | null,"repetir_cada"?: number | null,"titulo"?: string | null
+                           "actualizado_en"?: string | null,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"] | null,"completada"?: boolean | null,"completada_en"?: string | null,"completada_por"?: string | null,"creada_por_ia"?: boolean | null,"creado_en"?: string | null,"dueno_id"?: string | null,"fecha_limite"?: string | null,"fijada"?: boolean | null,"grupo_id"?: string | null,"id"?: string | null,"posicion"?: number | null,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean | null,"repeticion_creada"?: boolean | null,"repetir"?: string | null,"repetir_cada"?: number | null,"titulo"?: string | null
                          }
                         Update: {
-                           "actualizado_en"?: string | null,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"] | null,"completada"?: boolean | null,"creada_por_ia"?: boolean | null,"creado_en"?: string | null,"dueno_id"?: string | null,"fecha_limite"?: string | null,"fijada"?: boolean,"grupo_id"?: string | null,"id"?: string | null,"posicion"?: number | null,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean | null,"repeticion_creada"?: boolean | null,"repetir"?: string | null,"repetir_cada"?: number | null,"titulo"?: string | null
+                           "actualizado_en"?: string | null,"asignado_a"?: string | null,"color"?: Database["prodo"]['Enums']["color_app"] | null,"completada"?: boolean | null,"completada_en"?: string | null,"completada_por"?: string | null,"creada_por_ia"?: boolean | null,"creado_en"?: string | null,"dueno_id"?: string | null,"fecha_limite"?: string | null,"fijada"?: boolean | null,"grupo_id"?: string | null,"id"?: string | null,"posicion"?: number | null,"recordatorio"?: string | null,"recordatorio_enviado"?: boolean | null,"repeticion_creada"?: boolean | null,"repetir"?: string | null,"repetir_cada"?: number | null,"titulo"?: string | null
                          }
                         Relationships: [
                     {
@@ -315,11 +423,67 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "correo_para_entrar":
-{ Args: { "p_usuario": string; "p_contrasena": string }; Returns: string
+            "_alias_de":
+{ Args: { "p_usuario": string }; Returns: string
+                           },
+"_alias_ocupado":
+{ Args: { "p_alias": string,"p_quien": string,"p_sin_propia"?: boolean,"p_sin_vinculo"?: string }; Returns: boolean
+                           },
+"_alias_valido":
+{ Args: { "p_alias": string }; Returns: string
+                           },
+"_asegurar_alias":
+{ Args: { "p_usuario": string }; Returns: undefined
+                           },
+"_buscar_codigo":
+{ Args: { "p_codigo": string }; Returns: string
+                           },
+"_exigir_sesion_propia":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"abrir_actuacion":
+{ Args: { "p_alias": string,"p_herramienta": string }; Returns: string
+                           },
+"aceptar_codigo_vinculo":
+{ Args: { "p_codigo": string }; Returns: string
+                           },
+"actividad_en_mi_cuenta":
+{ Args: { "p_limite"?: number }; Returns: {
+              "actor_nombre": string,"en": string,"herramienta": string
+            }[]
+                           },
+"correo_para_entrar":
+{ Args: { "p_contrasena": string,"p_usuario": string }; Returns: string
+                           },
+"crear_codigo_vinculo":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "codigo": string,"vence_en": string
+            }[]
+                           },
+"cuentas_mcp":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "alias": string,"propia": boolean
+            }[]
+                           },
+"desvincular_cuenta":
+{ Args: { "p_vinculo": string }; Returns: undefined
                            },
 "enviar_recordatorios":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mi_alias":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"mis_vinculos":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "alias": string,"avatar": string,"correo": string,"creado_en": string,"cuenta_id": string,"direccion": string,"nombre": string,"usuario": string,"vinculo_id": string
+            }[]
+                           },
+"poner_alias":
+{ Args: { "p_alias": string }; Returns: undefined
+                           },
+"renombrar_cuenta":
+{ Args: { "p_alias": string,"p_vinculo": string }; Returns: undefined
                            },
 "rol_en_grupo":
 { Args: { "p_grupo": string }; Returns: string
@@ -327,8 +491,19 @@ isOneToOne: false
 "rol_en_tarea":
 { Args: { "p_tarea": string }; Returns: string
                            },
+"siguiente_repeticion":
+{ Args: { "p_cada": number,"p_fecha": string,"p_repetir": string,"p_zona": string }; Returns: string
+                           },
+"uid":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "usuarios_de_tarea":
 { Args: { "p_tarea": string }; Returns: string[]
+                           },
+"ver_codigo_vinculo":
+{ Args: { "p_codigo": string }; Returns: {
+              "correo": string,"nombre": string,"usuario": string
+            }[]
                            }
           }
           Enums: {

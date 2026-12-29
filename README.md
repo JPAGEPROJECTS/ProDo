@@ -106,6 +106,21 @@ Va en **el mismo proyecto de Vercel** que la web: la ruta `/mcp` (y `/.well-know
 
 Cada conector queda unido a una cuenta de ProDo. Para usar otra cuenta, agrega un segundo conector con otra URL: `/mcp/<alias>` (letras, números o guiones), por ejemplo `https://prodo-one.vercel.app/mcp/lili`. Es el mismo servidor; solo cambia la URL. Al conectarlo, en la pantalla de permiso toca **Usar otra cuenta de ProDo** e inicia sesión con la otra cuenta. En cada chat activa solo el conector de la cuenta que quieras usar.
 
+### Cuentas vinculadas: actuar en otra cuenta con un solo conector
+
+Permite pedirle a Claude, por ejemplo, _"en la cuenta de lili, crea una tarea"_. Se vincula una sola vez desde **Ajustes → Cuentas vinculadas**:
+
+1. Quien quiere actuar en otra cuenta toca **Generar código** y se lo pasa a la otra persona. El código vence en 10 minutos y sirve una sola vez.
+2. La dueña de la cuenta inicia sesión en la suya, lo escribe en **Me pasaron un código**, toca **Revisar** (ve quién tendrá acceso y qué podrá hacer) y **Aceptar**.
+
+- El vínculo va en una sola dirección; para el sentido contrario se crea otro. Cualquiera de los dos puede desvincular, con efecto inmediato. No se guardan contraseñas ni tokens de la otra persona.
+- Cada cuenta tiene un alias editable (**Mi alias**); quien accede puede ponerle otro solo para sí.
+- Con vínculos, cada herramienta necesita la cuenta: si no se indica, no se ejecuta nada y Claude pregunta (`listar_cuentas` muestra los alias). La respuesta dice en qué cuenta se actuó. Sin vínculos todo funciona como siempre, y el chat con Gemini actúa siempre en la cuenta propia.
+- La dueña ve en **Actividad en mi cuenta** quién hizo qué y cuándo.
+- Requiere la migración `supabase/migrations/20261228000000_cuentas_vinculadas.sql`, aplicada antes de publicar la web. Si Claude no muestra `listar_cuentas`, desconecta y vuelve a conectar el conector.
+
+El `<alias>` de la URL `/mcp/<alias>` (sección anterior) no tiene relación con estos alias.
+
 Alternativas si no se quisiera usar Supabase como proveedor OAuth: un proveedor externo gratuito (Auth0 o Stytch, con planes gratis limitados) o implementar el servidor OAuth dentro del propio MCP con `mcpAuthRouter` del SDK; ambas son más trabajo y añaden otra cuenta de usuario.
 
 Local: `pnpm --filter @prodo/mcp dev` → `http://localhost:3001/mcp`.

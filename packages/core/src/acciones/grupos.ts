@@ -112,12 +112,14 @@ export const archivarGrupo = definirAccion({
       .describe("true para archivar (por defecto), false para restaurar"),
   }),
   async ejecutar({ id, archivado }, { supabase }) {
-    revisar(
+    const r = revisar(
       await supabase
         .from("grupos")
         .update({ archivado: archivado ?? true })
-        .eq("id", id),
+        .eq("id", id)
+        .select("id"),
     );
+    if (r.length === 0) throw new ErrorAccion("No encontré ese grupo o no puedes archivarlo.");
     return { id, archivado: archivado ?? true };
   },
 });

@@ -61,6 +61,26 @@ export const INSTRUCCIONES_IA = [
   "Para \"recuérdame\" o \"avísame\" usa poner_recordatorio (se pueden poner varios por tarea y repetirse); si la tarea no existe, créala primero. Pon pantalla_completa: true si pide una alarma o que suene fuerte.",
 ].join("\n");
 
+/** Solo MCP: el chat de Gemini actúa siempre en la cuenta de quien lo usa. */
+export const INSTRUCCIONES_MCP = [
+  INSTRUCCIONES_IA,
+  "El usuario puede tener cuentas vinculadas (por ejemplo, la de su pareja). Si las tiene, todas las herramientas necesitan el parámetro cuenta con el alias: usa la cuenta que diga el usuario o las instrucciones del Proyecto; si no está claro, pregunta. Los alias salen de listar_cuentas. Nunca elijas ni cambies de cuenta por tu cuenta, ni reintentes en otra si algo falla.",
+  "Los id son de una cuenta: usa la misma cuenta para buscarlos y para actuar sobre ellos.",
+  "Si hay cuentas vinculadas, di en qué cuenta actuaste y, al confirmar antes de borrar o compartir, menciona la cuenta.",
+].join("\n");
+
+export const HERRAMIENTA_LISTAR_CUENTAS = "listar_cuentas";
+
+const PARAMETRO_CUENTA = {
+  type: "string",
+  description:
+    "Alias de la cuenta donde actuar (ver listar_cuentas). Obligatorio si hay cuentas vinculadas; " +
+    "usa la que diga el usuario o las instrucciones del Proyecto y pregunta si no está claro.",
+};
+
+/** Herramientas que piden confirmar (o que comparten): la confirmación debe nombrar la cuenta. */
+const MENCIONAR_CUENTA = " Si hay cuentas vinculadas, menciona en cuál al confirmar.";
+
 /** Valida los argumentos con Zod y ejecuta la acción. */
 export async function ejecutarAccion(
   nombre: string,
@@ -94,19 +114,43 @@ function descripcionCompleta(a: Accion): string {
 
 /** Herramientas en el formato de tools/list de MCP. */
 export function herramientasMcp() {
-  return ACCIONES.map((a) => ({
-    name: a.nombre,
-    description: descripcionCompleta(a),
-    inputSchema: { type: "object", ...esquemaJson(a) } as {
-      type: "object";
-      properties?: Record<string, unknown>;
-      [k: string]: unknown;
+  const acciones = ACCIONES.map((a) => {
+    const esquema = esquemaJson(a);
+    return {
+      name: a.nombre,
+      description:
+        a.requiereConfirmacion || a.nombre === "compartir"
+          ? descripcionCompleta(a) + MENCIONAR_CUENTA
+          : descripcionCompleta(a),
+      inputSchema: {
+        type: "object",
+        ...esquema,
+        properties: {
+          ...(esquema.properties as Record<string, unknown> | undefined),
+          cuenta: PARAMETRO_CUENTA,
+        },
+      } as {
+        type: "object";
+        properties?: Record<string, unknown>;
+        [k: string]: unknown;
+      },
+      annotations: {
+        readOnlyHint: Boolean(a.soloLectura),
+        destructiveHint: Boolean(a.requiereConfirmacion),
+      },
+    };
+  });
+  return [
+    {
+      name: HERRAMIENTA_LISTAR_CUENTAS,
+      description:
+        "Lista los alias de las cuentas de ProDo en las que puede actuar el usuario e indica cuál es la propia. " +
+        "No cambia de cuenta: el alias se pasa en el parámetro cuenta de cada herramienta.",
+      inputSchema: { type: "object" as const, properties: {} },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
-    annotations: {
-      readOnlyHint: Boolean(a.soloLectura),
-      destructiveHint: Boolean(a.requiereConfirmacion),
-    },
-  }));
+    ...acciones,
+  ];
 }
 
 /** functionDeclarations de Gemini (usa parametersJsonSchema). */

@@ -1,5 +1,6 @@
 export * from "./definicion";
 export * from "./registro";
+export * from "./cuentas";
 export * from "./consultas";
 export * from "./utiles";
 export * from "./acciones/grupos";

@@ -40,11 +40,14 @@ describe("registro de acciones", () => {
   });
 
   it("MCP y Gemini salen de la misma definición", () => {
-    const mcp = herramientasMcp();
+    // listar_cuentas y el parámetro cuenta son solo del MCP
+    const mcp = herramientasMcp().filter((t) => t.name !== "listar_cuentas");
     const gem = functionDeclarationsGemini();
     expect(mcp.map((t) => t.name)).toEqual(gem.map((f) => f.name));
     mcp.forEach((t, i) => {
-      expect(t.description).toBe(gem[i].description);
+      expect(t.description.startsWith(gem[i].description)).toBe(true);
+      expect(t.inputSchema.properties).toHaveProperty("cuenta");
+      expect(gem[i].parametersJsonSchema.properties ?? {}).not.toHaveProperty("cuenta");
       expect(t.inputSchema.type).toBe("object");
       expect(t.inputSchema).not.toHaveProperty("$schema");
     });

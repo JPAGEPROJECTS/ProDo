@@ -139,9 +139,12 @@ export const reordenarBloques = definirAccion({
       ids
         .map((id, i) => ({ id, i }))
         .filter(({ id, i }) => previa.get(id) !== i)
-        .map(async ({ id, i }) =>
-          revisar(await supabase.from("bloques").update({ posicion: i }).eq("id", id)),
-        ),
+        .map(async ({ id, i }) => {
+          const r = revisar(
+            await supabase.from("bloques").update({ posicion: i }).eq("id", id).select("id"),
+          );
+          if (r.length === 0) throw new ErrorAccion("No puedes reordenar los bloques de esta tarea.");
+        }),
     );
     return { tarea_id, orden: ids };
   },

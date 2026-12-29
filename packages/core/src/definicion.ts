@@ -49,7 +49,8 @@ type Respuesta = { data: unknown; error: ErrorPg };
 export function revisar<R extends Respuesta>(r: R): NonNullable<R["data"]> {
   if (r.error) {
     const m = r.error.message ?? "Error desconocido";
-    if (r.error.code === "42501" || /row-level security/i.test(m)) {
+    // Solo se sustituyen los textos de Postgres: los 42501 propios ya vienen en español
+    if (/row-level security|permission denied/i.test(m)) {
       throw new ErrorAccion("No tienes permiso para hacer eso.");
     }
     throw new ErrorAccion(m);

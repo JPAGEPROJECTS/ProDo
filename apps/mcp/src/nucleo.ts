@@ -8,9 +8,9 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprot
 import { createClient } from "@supabase/supabase-js";
 import {
   ESQUEMA,
-  ejecutarAccion,
+  ejecutarEnCuenta,
   herramientasMcp,
-  INSTRUCCIONES_IA,
+  INSTRUCCIONES_MCP,
   type Contexto,
   type Database,
 } from "@prodo/core";
@@ -63,28 +63,45 @@ export function metadatosRecurso(base: string, rutaRecurso = "/mcp") {
   };
 }
 
-async function contexto(token: string): Promise<Contexto | null> {
+/** Cliente nuevo con el token del usuario; uno por petición (o por actuación en otra cuenta). */
+function crearCliente(token: string, actuacion?: string) {
   const { supabaseUrl, anon } = env();
-  const supabase = createClient<Database, typeof ESQUEMA>(supabaseUrl, anon, {
+  return createClient<Database, typeof ESQUEMA>(supabaseUrl, anon, {
     db: { schema: ESQUEMA },
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        ...(actuacion ? { "x-prodo-actuacion": actuacion } : {}),
+      },
+    },
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+async function contexto(token: string): Promise<Contexto | null> {
+  const supabase = crearCliente(token);
   const { data, error } = await supabase.auth.getUser(token);
   if (error || !data.user) return null;
   return { supabase, usuarioId: data.user.id, origen: "ia" };
 }
 
-export function crearServidorMcp(ctx: Contexto) {
+export function crearServidorMcp(ctx: Contexto, token: string) {
   const servidor = new Server(
     { name: "prodo", version: "0.1.0" },
-    { capabilities: { tools: {} }, instructions: INSTRUCCIONES_IA },
+    { capabilities: { tools: {} }, instructions: INSTRUCCIONES_MCP },
   );
   servidor.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: herramientasMcp() }));
   servidor.setRequestHandler(CallToolRequestSchema, async (req) => {
     try {
-      const resultado = await ejecutarAccion(req.params.name, req.params.arguments ?? {}, ctx);
-      return { content: [{ type: "text", text: JSON.stringify(resultado, null, 2) }] };
+      const { cuenta, resultado } = await ejecutarEnCuenta(
+        req.params.name,
+        req.params.arguments ?? {},
+        ctx,
+        (actuacion) => crearCliente(token, actuacion),
+      );
+      // Sin cuentas vinculadas la respuesta es la de siempre
+      const salida = cuenta === undefined ? resultado : { cuenta, resultado };
+      return { content: [{ type: "text", text: JSON.stringify(salida ?? null, null, 2) }] };
     } catch (e) {
       return { isError: true, content: [{ type: "text", text: (e as Error).message }] };
     }
@@ -140,7 +157,7 @@ export async function manejarPeticion(req: Request): Promise<Response> {
     return json(405, { jsonrpc: "2.0", error: { code: -32000, message: "Método no permitido" }, id: null });
   }
 
-  const servidor = crearServidorMcp(ctx);
+  const servidor = crearServidorMcp(ctx, token);
   const transporte = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,

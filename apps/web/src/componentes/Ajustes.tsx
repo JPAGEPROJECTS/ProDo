@@ -32,6 +32,7 @@ import { esNativo } from "@/lib/plataforma";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { AjustesApariencia } from "./AjustesApariencia";
+import { AjustesCuentas } from "./AjustesCuentas";
 import { AjustesDatos } from "./AjustesDatos";
 import { AjustesSinConexion } from "./AjustesSinConexion";
 import { AjustesPerfil } from "./AjustesPerfil";
@@ -373,6 +374,8 @@ export function Ajustes({ onCerrar }: { onCerrar: () => void }) {
         {recomendaciones && <Recomendaciones onCerrar={() => setRecomendaciones(false)} />}
 
         <CambiarContrasena />
+
+        <AjustesCuentas Seccion={Seccion} />
 
         <Seccion titulo="General">
           <Fila icono={<Globe size={16} strokeWidth={2} />} texto="Zona horaria">
