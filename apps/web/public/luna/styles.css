@@ -258,3 +258,6 @@ button, a, input, textarea { touch-action: manipulation; }
 .offline { bottom: calc(76px + env(safe-area-inset-bottom)); }
 body:not(.with-tabs) .offline { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .cal-grid { touch-action: pan-y; }
+
+/* The focus moved to a new screen for screen readers must not draw a ring around it. */
+#app > [tabindex="-1"]:focus { outline: none; }

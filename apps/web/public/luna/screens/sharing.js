@@ -1,5 +1,6 @@
 // Port of screens/Sharing.kt.
 import { getState, isSignedIn, createInvite, acceptInvite, shares, updateShare, removeShare } from "/luna/data.js";
+import { offerCompanion } from "/luna/screens/companion.js";
 import { isMinor } from "/luna/engine.js";
 import {
   h, label, muted, card, header, empty, primaryButton, secondaryButton, switchRow, field, confirmDialog, fmtDate,
@@ -74,6 +75,7 @@ function expiryText(expiresAt) {
 export function sharing(ctx) {
   const minor = isMinor(getState().profile);
   const person = minor ? "persona de confianza" : "pareja";
+  const companion = getState().profile.companion;
   const page = h("div", { class: "page" }, header("Compartir", "#/hoy"));
 
   if (!isSignedIn()) {
@@ -158,6 +160,7 @@ export function sharing(ctx) {
       codeField.input.value = "";
       syncRedeem();
       say(codeNote, "Listo. Ya aparece en la lista de abajo.");
+      if (await offerCompanion()) ctx.go("#/hoy");
     }
   }
 
@@ -193,16 +196,16 @@ export function sharing(ctx) {
   function drawList() {
     const mine = list.filter((s) => s.mine);
     const theirs = list.filter((s) => !s.mine && s.accepted);
-    listBox.replaceChildren(
-      label("Quién ve lo mío"),
-      ...(mine.length ? mine.map((s) => card(
+    const own = companion && !mine.length ? [] : [label("Quién ve lo mío"), ...(mine.length ? mine.map((s) => card(
         h("div", { class: "e-name" }, s.accepted ? s.otherName || "Sin nombre" : "Invitación pendiente"),
         muted(summary(s.perms)),
         !s.accepted && s.code && codeBlock(s.code),
         secondaryButton("Cambiar lo que ve", { icon: "pencil", disabled: busy, onclick: () => editDialog(s) }),
         secondaryButton(s.accepted ? "Quitar acceso" : "Cancelar invitación",
           { icon: "user_minus", disabled: busy, onclick: () => remove(s) })))
-        : [muted("Nadie por ahora.")]),
+        : [muted("Nadie por ahora.")])];
+    listBox.replaceChildren(
+      ...own,
       label("Quién comparte conmigo"),
       ...(theirs.length ? theirs.map((s) => card(
         h("div", { class: "e-name" }, s.otherName || "Sin nombre"),
@@ -226,11 +229,15 @@ export function sharing(ctx) {
     }
   }
 
+  // Someone who only accompanies has nothing of their own to share.
+  if (!companion) {
+    page.append(
+      muted(`Tú eliges qué ve tu ${person}. Tus notas nunca se comparten y puedes quitar el acceso cuando quieras.`),
+      label("Invitar"),
+      card(permSwitches(perms, minor, (p) => { perms = p; setBusy(busy); }), create, inviteNote),
+      inviteBox);
+  }
   page.append(
-    muted(`Tú eliges qué ve tu ${person}. Tus notas nunca se comparten y puedes quitar el acceso cuando quieras.`),
-    label("Invitar"),
-    card(permSwitches(perms, minor, (p) => { perms = p; setBusy(busy); }), create, inviteNote),
-    inviteBox,
     label("Tengo un código"),
     card(codeField, useCode, codeNote),
     listNote,

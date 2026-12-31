@@ -6,6 +6,8 @@ import {
 } from "/luna/ui.js";
 
 const OFFLINE = "Sin conexión. Inténtalo de nuevo.";
+/** Last view of each share, so changing tabs does not start from a blank screen. */
+const cache = new Map();
 const KIND_NAMES = {
   PERIOD: ", regla", PREDICTED_PERIOD: ", regla prevista", FERTILE: ", fértil estimado",
   OVULATION: ", ovulación estimada", NONE: "",
@@ -24,12 +26,13 @@ function complete(state) {
   };
 }
 
-export function partner(ctx, shareId) {
+/** [part] is "summary" or "calendar" for the companion tabs; [heading] replaces the back header. */
+export function partner(ctx, shareId, { part = "all", heading } = {}) {
   const page = h("div", { class: "page" });
   const today = todayDay();
   const now = new Date(today * 86400000);
-  let view = null;
-  let state = null;
+  let view = cache.get(shareId) ?? null;
+  let state = view && complete(view.state);
   let error = null;
   let loading = false;
   let month = { y: now.getUTCFullYear(), m: now.getUTCMonth() };
@@ -124,8 +127,12 @@ export function partner(ctx, shareId) {
     const a = perms.cycle ? analyze(state, today) : null;
     const out = [];
 
-    if (a) out.push(...summaryCards(a, showFertile));
-    if (perms.cycle || perms.symptoms || perms.mood || showIntimacy) {
+    const withSummary = part !== "calendar";
+    const withCalendar = part !== "summary";
+    if (a && withSummary) out.push(...summaryCards(a, showFertile));
+    // Without the cycle, Today still shows what she wrote today.
+    if (part === "summary" && !a && (perms.symptoms || perms.mood)) out.push(dayCard(perms));
+    if (withCalendar && (perms.cycle || perms.symptoms || perms.mood || showIntimacy)) {
       out.push(...calendar(a, showFertile));
       if (perms.cycle) {
         out.push(muted("Relleno: regla registrada. Borde rojo: regla prevista." +
@@ -133,7 +140,7 @@ export function partner(ctx, shareId) {
       }
       if (perms.symptoms || perms.mood) out.push(dayCard(perms));
     }
-    if (showIntimacy) {
+    if (withCalendar && showIntimacy) {
       const recent = [...state.intimacies].sort((x, y) => y.day.localeCompare(x.day)).slice(0, 10);
       out.push(card(label("Relaciones"),
         !recent.length && muted("No hay ninguna registrada."),
@@ -149,7 +156,7 @@ export function partner(ctx, shareId) {
 
   /** [focus] is the day or the button label to focus again after rebuilding. */
   function draw(focus) {
-    const nodes = [header(view?.ownerName || "Su ciclo", "#/compartir")];
+    const nodes = heading ? [...heading(view)] : [header(view?.ownerName || "Su ciclo", "#/compartir")];
     if (loading) nodes.push(h("div", { role: "status" }, muted("Cargando…")));
     if (!view) {
       if (error) {
@@ -174,9 +181,11 @@ export function partner(ctx, shareId) {
       const result = await sharedView(shareId);
       state = complete(result.state);
       view = result;
+      cache.set(shareId, result);
       error = null;
     } catch (e) {
       if (e.revoked) {
+        cache.delete(shareId);
         view = null;
         state = null;
       }

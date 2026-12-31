@@ -13,6 +13,7 @@ import { settings } from "/luna/screens/settings.js";
 import { insights } from "/luna/screens/insights.js";
 import { sharing } from "/luna/screens/sharing.js";
 import { partner } from "/luna/screens/partner.js";
+import { companionHome, companionCalendar } from "/luna/screens/companion.js";
 
 const TABS = [
   ["hoy", "Hoy", "house", today],
@@ -20,6 +21,14 @@ const TABS = [
   ["analisis", "Análisis", "chart_column", insights],
   ["ajustes", "Ajustes", "settings", settings],
 ];
+/** Tabs of someone who only accompanies: her cycle, never a log of their own. */
+const COMPANION_TABS = [
+  ["hoy", "Hoy", "house", companionHome],
+  ["calendario", "Calendario", "calendar", companionCalendar],
+  TABS[3],
+];
+const accompanies = () => getState().profile.companion;
+const tabsNow = () => (accompanies() ? COMPANION_TABS : TABS);
 /** Screens without forms, safe to redraw when data arrives. */
 const LIVE = new Set(["hoy", "calendario", "analisis"]);
 /** Allowed while the profile is still being set up. */
@@ -46,16 +55,16 @@ function resolve() {
   const { name, param } = parse();
   if (!isSignedIn()) return { name: "login", build: account };
   if (!getState().profile.onboarded && !BEFORE_ONBOARDING.has(name)) return { name: "inicio", build: onboarding };
-  const tab = TABS.find((t) => t[0] === name);
+  const tab = tabsNow().find((t) => t[0] === name);
   if (tab) return { name, build: tab[3], tab: true };
-  if (name === "dia" && /^\d{4}-\d{2}-\d{2}$/.test(param ?? "")) return { name, param, build: dayLog };
+  if (name === "dia" && !accompanies() && /^\d{4}-\d{2}-\d{2}$/.test(param ?? "")) return { name, param, build: dayLog };
   if (name === "ver" && param) return { name, param, build: partner };
   if (name === "compartir") return { name, build: sharing };
   if (name === "cuenta") return { name, build: account };
-  return { name: "hoy", build: today, tab: true };
+  return { name: "hoy", build: tabsNow()[0][3], tab: true };
 }
 
-const keyOf = (r) => `${r.name}/${r.param ?? ""}`;
+const keyOf = (r) => `${r.name}/${r.param ?? ""}${r.tab && accompanies() ? "/companion" : ""}`;
 
 const ctx = {
   go(hash) {
@@ -79,13 +88,15 @@ function leave() {
 
 function tabBar(active) {
   return h("nav", { class: "tabs", "aria-label": "Secciones" },
-    TABS.map(([name, text, iconName]) =>
+    tabsNow().map(([name, text, iconName]) =>
       h("a", { href: `#/${name}`, "aria-current": name === active ? "page" : undefined }, icon(iconName, 24), h("span", null, text))));
 }
 
 /** Redraws a screen without forms, if nothing is open on top of it. */
 function refresh() {
-  if (LIVE.has(resolve().name) && !document.querySelector("dialog[open]")) render(true);
+  // Her screens load from the network by themselves: a local change must not restart them.
+  const { name } = resolve();
+  if (LIVE.has(name) && !(accompanies() && name !== "analisis") && !document.querySelector("dialog[open]")) render(true);
 }
 
 /** Day the screen was drawn for: after midnight, "today" buttons must not write yesterday. */
@@ -196,6 +207,7 @@ startGestures({
   canRefresh: () => isSignedIn() && LIVE.has(resolve().name) && !document.querySelector("dialog[open]"),
   refresh: async () => {
     const ok = await requestSync();
+    if (accompanies()) render(true);
     checkBanner();
     if (ok) return `Actualizado a las ${clock(getLastSync())}`;
     return getLastSync() ? `Sin conexión. Última vez: ${clock(getLastSync())}` : "Sin conexión";

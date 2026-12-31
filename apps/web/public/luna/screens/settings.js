@@ -14,16 +14,24 @@ const ACCENTS = { "#B4543A": "Terracota", "#8A3B5C": "Ciruela", "#2F6B52": "Bote
 
 export function settings(ctx) {
   const minor = isMinor(getState().profile);
+  const companion = getState().profile.companion;
+  const mode = card(
+    switchRow("Solo acompañar", companion, (on) => {
+      saveProfile({ companion: on });
+      ctx.rerender();
+    }, { subtitle: "Ves lo que comparten contigo, sin registro de ciclo propio" }));
   return h("div", { class: "page" },
     title("Ajustes"),
     label("Mi perfil"),
     profileCard(),
     label("Cuenta"),
     secondaryButton("Mi cuenta", { icon: "user", onclick: () => ctx.go("#/cuenta") }),
-    secondaryButton(minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
+    secondaryButton(companion ? "Códigos y accesos" : minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
       { icon: "users", onclick: () => ctx.go("#/compartir") }),
-    label("Recordatorios"),
-    reminderCard(),
+    label("Modo pareja"),
+    mode,
+    !companion && label("Recordatorios"),
+    !companion && reminderCard(),
     label("Apariencia"),
     appearanceCard(),
     label("Mis datos"),
@@ -118,6 +126,8 @@ function profileCard() {
     box.replaceChildren(...[
       text("Nombre", "name", 40),
       birthRow(),
+      // Someone who only accompanies has no cycle settings.
+      ...(profile.companion ? [] : [
       number("Duración del ciclo (días)", "cycle_length"),
       number("Duración de la regla (días)", "period_length"),
       number("Fase lútea (días)", "luteal_length"),
@@ -126,6 +136,7 @@ function profileCard() {
       !minor && choices(Catalog.GOALS, value("goal"), (code) => edit("goal", code)),
       h("p", {}, minor ? "Tratamiento hormonal o DIU" : "Método anticonceptivo"),
       choices(methods, value("method"), (code) => edit("method", code)),
+      ]),
       primaryButton("Guardar perfil", { icon: "check", onclick: save }),
       status,
     ].filter(Boolean));
@@ -304,7 +315,7 @@ function aboutCard(minor) {
       : "No es un método anticonceptivo ni ayuda a saber que un día no hay riesgo de embarazo. Tampoco reemplaza a un profesional de salud: si algo te preocupa, consúltalo."),
     muted("Tus datos se guardan en este dispositivo y en la nube (el mismo servidor y usuario que ProDo, en un espacio propio de Luna)."),
     muted("La persona con quien compartes ve solo lo que actives; tus notas nunca."),
-    muted("La versión web no tiene recordatorios, bloqueo con PIN, widgets ni asistente."),
+    muted("La versión web no tiene bloqueo con PIN, widgets ni asistente."),
     /Android/.test(navigator.userAgent) &&
       h("a", { class: "btn", href: "/descargas/Luna.apk" }, "Descargar la app para Android"));
 }

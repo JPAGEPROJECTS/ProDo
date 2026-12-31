@@ -13,7 +13,7 @@ export function onboarding(ctx) {
   const [by = "", bm = "", bd = ""] = saved.birth_date ? saved.birth_date.split("-") : [];
 
   let step = "WELCOME";
-  let companion = false;
+  let companion = saved.companion ?? false;
   let name = saved.name ?? "";
   let d = bd && String(Number(bd));
   let m = bm && String(Number(bm));
@@ -54,6 +54,7 @@ export function onboarding(ctx) {
       cycle_length: cycle,
       period_length: period,
       onboarded: true,
+      companion,
     });
     const start = companion || unknownStart ? null : lastStart;
     if (start !== null) {
@@ -62,7 +63,7 @@ export function onboarding(ctx) {
         if (log.flow < 2) saveLog({ ...log, flow: 3 });
       }
     }
-    ctx.go(companion ? "#/compartir" : "#/hoy");
+    ctx.go("#/hoy");
   }
 
   function show(next) {

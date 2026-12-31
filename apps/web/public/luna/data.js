@@ -24,7 +24,7 @@ export const Catalog = {
 
 const defaultProfile = () => ({
   name: "", birth_date: null, cycle_length: 28, period_length: 5, luteal_length: 14,
-  goal: "track", method: "none", onboarded: false,
+  goal: "track", method: "none", onboarded: false, companion: false,
 });
 const emptyState = () => ({ profile: defaultProfile(), logs: {}, intimacies: [], outbox: [] });
 export const emptyLog = (iso) => ({

@@ -6,6 +6,7 @@ import {
   fmtDate, fmtWeekday, fmtRange, fmtDays,
 } from "/luna/ui.js";
 import { svg, legendItem } from "/luna/screens/calendar.js";
+import { sharedWithMe } from "/luna/screens/companion.js";
 
 /** True while asking which was the last day of bleeding. */
 let asking = false;
@@ -86,6 +87,7 @@ export function today(ctx) {
       h("div", { class: "grow" }, label(fmtWeekday(now)), title(`Hola, ${profile.name || "tú"}`)),
       iconButton("share_2", shareTitle, () => ctx.go("#/compartir"))),
     installHint(),
+    sharedWithMe(ctx),
     cycleDay === null
       ? [
         card(empty("droplet", "Todavía no hay ninguna regla anotada. Cuando te llegue, márcala aquí; o anota la última en el calendario y Luna empezará a calcular tu ciclo.")),

@@ -26,7 +26,8 @@ function when(day, time) {
 
 export function plan(state, options, today = todayDay(), ended = 0, now = new Date()) {
   const items = [];
-  if (!state.profile.onboarded) return items;
+  // Someone who only accompanies has no cycle of their own to be reminded of.
+  if (!state.profile.onboarded || state.profile.companion) return items;
   const minor = isMinor(state.profile);
   const method = state.profile.method;
   const add = (day, time, tag, title, body) => {
