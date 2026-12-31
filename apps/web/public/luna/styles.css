@@ -8,9 +8,9 @@
   --muted: #6F5B64;
   --accent: #AB4D34;
   --on-accent: #FFFAF2;
-  --period: #A93A4A;
-  --fertile: #2F735A;
-  --ovulation: #8E5F0C;
+  --period: #B23A55;
+  --fertile: #007C99;
+  --ovulation: #A86B00;
   --radius-s: 8px;
   --radius: 14px;
   --radius-l: 20px;
@@ -26,9 +26,9 @@
   --muted: #B5A5A9;
   --accent: #E58B6D;
   --on-accent: #1A1418;
-  --period: #E0707A;
-  --fertile: #6FB89B;
-  --ovulation: #E0B25C;
+  --period: #E06377;
+  --fertile: #1F9FBF;
+  --ovulation: #B88A10;
 }
 
 * { box-sizing: border-box; margin: 0; }

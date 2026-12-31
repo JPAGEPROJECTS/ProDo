@@ -89,7 +89,7 @@ export function account(ctx) {
     return [
       header("Cuenta", "#/ajustes"),
       card(label("Sesión iniciada"), h("p", { class: "d-email" }, getEmail() ?? ""), saved),
-      primaryButton("Compartir mi ciclo", { icon: "users", onclick: () => ctx.go("#/compartir") }),
+      primaryButton(getState().profile.companion ? "Códigos y accesos" : "Compartir mi ciclo", { icon: "users", onclick: () => ctx.go("#/compartir") }),
       sync,
       getLastSync() ? muted(`Última sincronización: ${new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(getLastSync())}`) : null,
       passwordCard(),

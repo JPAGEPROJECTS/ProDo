@@ -3,7 +3,7 @@ import { getState, isSignedIn, createInvite, acceptInvite, shares, updateShare, 
 import { offerCompanion } from "/luna/screens/companion.js";
 import { isMinor } from "/luna/engine.js";
 import {
-  h, label, muted, card, header, empty, primaryButton, secondaryButton, switchRow, field, confirmDialog, fmtDate,
+  h, icon, label, muted, card, header, empty, primaryButton, secondaryButton, switchRow, field, confirmDialog, fmtDate,
 } from "/luna/ui.js";
 
 const OFFLINE = "Sin conexión. Inténtalo de nuevo.";
@@ -13,11 +13,22 @@ const clean = (p, minor) => ({ ...p, fertile: p.fertile && p.cycle && !minor, in
   log_intimacy: p.log_intimacy && !minor });
 const sharesNothing = (p) => !p.cycle && !p.fertile && !p.symptoms && !p.mood && !p.intimacy && !p.log_day && !p.log_intimacy;
 
+const ICON = {
+  cycle: "droplet", fertile: "sprout", symptoms: "activity", mood: "smile", intimacy: "heart",
+  log_day: "notebook_pen", log_intimacy: "pencil",
+};
+
+/** What the other person sees and may write, as icon tags. */
 function summary(p) {
-  const parts = [p.cycle && "ciclo", p.fertile && "días fértiles", p.symptoms && "síntomas", p.mood && "ánimo",
-    p.intimacy && "relaciones"].filter(Boolean);
-  const writes = [p.log_day && "tu día", p.log_intimacy && "relaciones"].filter(Boolean);
-  return (parts.length ? `Ve: ${parts.join(", ")}.` : "No ve nada.") + (writes.length ? ` Puede anotar: ${writes.join(" y ")}.` : "");
+  const tags = (heading, items) => h("div", { class: "in-perms" },
+    h("span", { class: "in-perms-name" }, heading),
+    items.filter(([key]) => p[key]).map(([key, text]) => h("span", { class: "in-tag" }, icon(ICON[key], 16), text)));
+  const sees = [["cycle", "ciclo"], ["fertile", "días fértiles"], ["symptoms", "síntomas"], ["mood", "ánimo"],
+    ["intimacy", "relaciones"]];
+  const writes = [["log_day", "tu día"], ["log_intimacy", "relaciones"]];
+  return h("div", { class: "stack" },
+    sees.some(([key]) => p[key]) ? tags("Ve", sees) : muted("No ve nada."),
+    writes.some(([key]) => p[key]) && tags("Puede anotar", writes));
 }
 
 /** Permission switches. They are rebuilt on change because "Días fértiles" depends on "Ciclo". */
@@ -27,19 +38,24 @@ function permSwitches(initial, minor, onChange) {
   const draw = () => {
     const focusable = () => [...box.querySelectorAll("input,button")];
     const focused = focusable().indexOf(document.activeElement);
-    const row = (key, text, subtitle, options = {}) =>
-      switchRow(text, options.checked ?? perms[key], (on) => {
+    const row = (key, text, subtitle, options = {}) => {
+      const el = switchRow(text, options.checked ?? perms[key], (on) => {
         perms = { ...perms, [key]: on };
         onChange(perms);
         draw();
       }, { subtitle, disabled: options.disabled });
+      el.prepend(h("span", { class: "in-ico" }, icon(ICON[key], 20)));
+      return el;
+    };
     box.replaceChildren(...[
+      label("Puede ver"),
       row("cycle", "Ciclo y periodo", "Fase, día del ciclo y próxima regla"),
       !minor && row("fertile", "Días fértiles", "Estimados, no sirven como anticonceptivo",
         { checked: perms.fertile && perms.cycle, disabled: !perms.cycle }),
       row("symptoms", "Síntomas", "Dolor, flujo de la regla y síntomas"),
       row("mood", "Estado de ánimo"),
       !minor && row("intimacy", "Relaciones", "Fechas y protección. Apagado por defecto"),
+      label("Puede anotar"),
       row("log_day", "Puede anotar mi día", "Sangrado, dolor y ánimo; también los verá"),
       !minor && row("log_intimacy", "Puede registrar relaciones", "Quedan anotadas en tu registro"),
     ].filter(Boolean));
@@ -200,19 +216,22 @@ export function sharing(ctx) {
   function drawList() {
     const mine = list.filter((s) => s.mine);
     const theirs = list.filter((s) => !s.mine && s.accepted);
+    const who = (iconName, name) => h("div", { class: "row in-who" },
+      h("span", { class: "in-ico" }, icon(iconName, 20)), h("div", { class: "e-name grow" }, name));
     const own = companion && !mine.length ? [] : [label("Quién ve lo mío"), ...(mine.length ? mine.map((s) => card(
-        h("div", { class: "e-name" }, s.accepted ? s.otherName || "Sin nombre" : "Invitación pendiente"),
-        muted(summary(s.perms)),
+        who(s.accepted ? "user" : "clock", s.accepted ? s.otherName || "Sin nombre" : "Invitación pendiente"),
+        summary(s.perms),
         !s.accepted && s.code && codeBlock(s.code),
-        secondaryButton("Cambiar lo que ve", { icon: "pencil", disabled: busy, onclick: () => editDialog(s) }),
-        secondaryButton(s.accepted ? "Quitar acceso" : "Cancelar invitación",
-          { icon: "user_minus", disabled: busy, onclick: () => remove(s) })))
+        h("div", { class: "in-actions" },
+          secondaryButton("Cambiar lo que ve", { icon: "pencil", disabled: busy, onclick: () => editDialog(s) }),
+          secondaryButton(s.accepted ? "Quitar acceso" : "Cancelar invitación",
+            { icon: "user_minus", disabled: busy, onclick: () => remove(s) }))))
         : [muted("Nadie por ahora.")])];
     listBox.replaceChildren(
       ...own,
       label("Quién comparte conmigo"),
       ...(theirs.length ? theirs.map((s) => card(
-        h("div", { class: "e-name" }, s.otherName || "Sin nombre"),
+        who("user", s.otherName || "Sin nombre"),
         primaryButton("Ver su ciclo", { icon: "eye", onclick: () => ctx.go(`#/ver/${encodeURIComponent(s.id)}`) }),
         secondaryButton("Dejar de ver", { icon: "x", disabled: busy, onclick: () => remove(s) })))
         : [muted("Nadie por ahora.")]));
@@ -236,7 +255,8 @@ export function sharing(ctx) {
   // Someone who only accompanies has nothing of their own to share.
   if (!companion) {
     page.append(
-      muted(`Tú eliges qué ve tu ${person}. Tus notas nunca se comparten y puedes quitar el acceso cuando quieras.`),
+      h("div", { class: "in-fact" }, icon("shield_check", 20),
+        h("p", {}, `Tú eliges qué ve tu ${person}. Tus notas nunca se comparten y puedes quitar el acceso cuando quieras.`)),
       label("Invitar"),
       card(permSwitches(perms, minor, (p) => { perms = p; setBusy(busy); }), create, inviteNote),
       inviteBox);

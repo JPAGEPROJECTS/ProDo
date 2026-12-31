@@ -108,7 +108,7 @@ function screen(ctx, part) {
         picker(),
         part === "summary" && inbox(),
       ].filter(Boolean),
-      footer: part === "summary" ? () => [gestureCard(share)] : undefined,
+      message: part === "summary" ? () => gestureCard(share) : undefined,
     }));
   }
 

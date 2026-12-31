@@ -12,7 +12,7 @@ button.entry { display: flex; flex-direction: row; align-items: center; gap: 14p
 .entry .grow { display: flex; flex-direction: column; }
 .entry .muted { display: block; }
 .entry svg { flex: none; }
-.entry-icon, .relation-icon, .legend-heart { display: inline-flex; color: var(--accent); }
+.entry-icon, .relation-icon { display: inline-flex; color: var(--accent); }
 
 /* Cycle dial */
 .dial { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin-inline: auto; }
@@ -23,8 +23,8 @@ button.entry { display: flex; flex-direction: row; align-items: center; gap: 14p
 .dial-predicted { fill: none; stroke: var(--period); stroke-width: 1.5; }
 .dial-ovulation { fill: none; stroke: var(--ovulation); stroke-width: 3; }
 .dial-fertile { stroke: var(--fertile); }
-.dial-hidden { stroke: var(--line); }
-.dial-none { stroke: var(--muted); opacity: 0.55; }
+/* Hidden days must look like any other day, so the gap does not give them away. */
+.dial-hidden, .dial-none { stroke: var(--muted); opacity: 0.75; }
 .dial-pointer { stroke: var(--accent); }
 .dial-today { fill: var(--accent); }
 .dial-text { position: absolute; inset: 21%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
@@ -57,13 +57,8 @@ button.entry { display: flex; flex-direction: row; align-items: center; gap: 14p
 .cal-head { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-block: 4px; }
 .cal-day { position: relative; height: 56px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
 .cal-num { position: absolute; top: 10px; left: 50%; width: 36px; height: 36px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; }
-.cal-num .mark { position: absolute; inset: 0; width: 36px; height: 36px; }
-.cal-num span { position: relative; }
 .kind-period .cal-num { color: var(--bg); }
 .is-today { font-weight: 700; }
-.cal-today { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
-.cal-logged { position: absolute; bottom: 4px; left: calc(50% - 2.5px); width: 5px; height: 5px; }
-.cal-heart { position: absolute; top: 4px; right: 4px; display: inline-flex; color: var(--accent); }
 
 /* Day log */
 .day-top { margin-inline: -8px; gap: 2px; }

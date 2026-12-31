@@ -1,0 +1,56 @@
+/* today screen: paper diary with charts */
+.today { gap: 16px; }
+.today > .stack:empty, .today-folds:empty { display: none; }
+.today-head { margin-bottom: -8px; }
+.today-head .title { font-size: 28px; }
+
+.today-hero { display: flex; flex-direction: column; gap: 14px; }
+.today .dial { max-width: 220px; }
+.today .dial-number { font-size: 56px; }
+.today .dial-phase { font-size: 17px; }
+.today .legend { gap: 4px 14px; }
+.today .legend .muted { font-size: 13px; }
+.today-bar { padding-top: 4px; }
+.today-ends { display: flex; justify-content: space-between; margin-top: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.today-bleeding { text-align: center; }
+
+.today-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.today-actions .btn { flex-direction: column; gap: 4px; min-height: 68px; padding: 10px; font-size: 14px; line-height: 1.25; }
+.today-ask { display: flex; flex-direction: column; }
+
+.today-forecast { display: flex; flex-direction: column; gap: 12px; }
+.today-forecast .gauges { align-items: start; }
+.today-column { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
+.today-forecast .gauge svg { width: 100px; height: 100px; }
+.today-forecast .gauge-value { font-size: 26px; }
+.today-forecast .gauge figcaption { max-width: 150px; }
+.today-when { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.35; }
+.today-when span { color: var(--muted); font-size: 13px; }
+.today-safety { font-size: 13px; text-align: center; }
+
+.today-week { display: flex; flex-direction: column; gap: 8px; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); }
+.week-day { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; min-height: 76px; padding: 6px 0; background: none; border: 1px solid transparent; border-radius: var(--radius); transition: background-color 150ms; }
+.week-day:hover, .week-day:active { background: var(--surface); }
+.week-day.is-today { border-color: var(--text); background: var(--surface); }
+.week-name { color: var(--muted); font-size: 12px; font-weight: 700; }
+.week-num { position: relative; display: grid; place-items: center; width: 36px; height: 36px; font-variant-numeric: tabular-nums; }
+.week-num .mark { position: absolute; inset: 0; width: 36px; height: 36px; }
+.week-num > span { position: relative; }
+.week-day.is-period .week-num { color: var(--surface); font-weight: 700; }
+.week-log { width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
+.week-log.is-empty { visibility: hidden; }
+@media (max-width: 359px) { .week { margin-inline: -14px; } }
+
+.today-folds { display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.today-share { padding: 0; background: none; border: 0; }
+
+/* A new message must not push the dial and gauges out of the first view. */
+.today .p-inbox { gap: 6px; padding: 10px 12px; }
+.today .p-inbox .btn { min-height: 44px; padding-block: 6px; }
+.today .p-message { font-size: 16px; }
+.today-message:not(:has(.card)) { display: none; }
+.today-message { margin-top: -16px; }
+.today-message .fold { border-top: 0; }
+.today-message .card { padding: 0; background: none; border: 0; }
+.today-message .card > .label { display: none; }

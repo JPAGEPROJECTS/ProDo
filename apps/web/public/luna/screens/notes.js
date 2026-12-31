@@ -1,6 +1,6 @@
 // Short messages between the two people of a share.
 import { getState, isSignedIn, shares, sendGesture, myGestures, seeGestures } from "/luna/data.js";
-import { h, label, muted, card, primaryButton, secondaryButton, choices, field } from "/luna/ui.js";
+import { h, icon, label, muted, card, primaryButton, secondaryButton, choices, field } from "/luna/ui.js";
 
 const PRESETS = {
   "Pienso en ti": "Pienso en ti",
@@ -36,16 +36,18 @@ export function inbox() {
   if (!isSignedIn()) return box;
   myGestures().then((list) => {
     if (!list.length) return;
-    box.replaceChildren(card(
-      label("Mensajes"),
-      ...list.map((m) => h("div", {}, h("strong", {}, `${m.from || "Tu pareja"}: `), m.message)),
-      primaryButton("Entendido", { icon: "check", onclick: async () => { if (!(await seeGestures())) box.replaceChildren(); } })));
+    const unread = card(
+      h("div", { class: "row" }, icon("message_circle", 24), label(list.length === 1 ? "Mensaje nuevo" : `${list.length} mensajes nuevos`)),
+      ...list.map((m) => h("div", { class: "p-message" }, h("strong", {}, `${m.from || "Tu pareja"}: `), m.message)),
+      primaryButton("Entendido", { icon: "check", onclick: async () => { if (!(await seeGestures())) box.replaceChildren(); } }));
+    unread.classList.add("p-inbox");
+    box.replaceChildren(unread);
   }, () => {});
   return box;
 }
 
 let viewers = null;
-/** For the owner: a message to whoever sees their cycle. */
+/** For the owner: a message to whoever sees their cycle. Today keeps it collapsed. */
 export function sendToViewer() {
   const box = h("div", { class: "stack" });
   const draw = () => box.replaceChildren(...(viewers?.length && !getState().profile.companion ? [gestureCard(viewers[0])] : []));

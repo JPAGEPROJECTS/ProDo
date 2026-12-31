@@ -6,37 +6,49 @@ import {
 import {
   h, title, label, muted, card, primaryButton, secondaryButton, choices, field, confirmDialog, applyAppearance,
   switchRow,
-  fmtDate,
+  fmtDate, icon,
 } from "/luna/ui.js";
+import { fold } from "/luna/charts.js";
 import * as push from "/luna/push.js";
 
 const ACCENTS = { "#B4543A": "Terracota", "#8A3B5C": "Ciruela", "#2F6B52": "Botella", "#946312": "Ámbar", "#2F6178": "Tinta" };
 
+/** Section heading: small icon and label. */
+const section = (iconName, text) => h("div", { class: "in-section" }, icon(iconName, 16), label(text));
+/** A row that opens another screen. */
+const navRow = (iconName, text, onclick) => h("button", { type: "button", class: "in-nav", onclick },
+  h("span", { class: "in-ico" }, icon(iconName, 20)), h("span", { class: "grow" }, text), icon("chevron_right", 20));
+const fact = (iconName, text) => h("div", { class: "in-fact" }, icon(iconName, 20), h("p", {}, text));
+const withIcon = (iconName, row) => {
+  row.prepend(h("span", { class: "in-ico" }, icon(iconName, 20)));
+  return row;
+};
+
 export function settings(ctx) {
   const minor = isMinor(getState().profile);
   const companion = getState().profile.companion;
-  const mode = card(
-    switchRow("Solo acompañar", companion, (on) => {
+  const links = card(
+    navRow("user", "Mi cuenta", () => ctx.go("#/cuenta")),
+    navRow("users", companion ? "Códigos y accesos" : minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
+      () => ctx.go("#/compartir")),
+    withIcon("heart_handshake", switchRow("Solo acompañar", companion, (on) => {
       saveProfile({ companion: on });
       ctx.rerender();
-    }, { subtitle: "Ves lo que comparten contigo, sin registro de ciclo propio" }));
+    }, { subtitle: "Ves lo que comparten contigo, sin registro de ciclo propio" })));
+  links.classList.add("in-group");
   return h("div", { class: "page" },
     title("Ajustes"),
-    label("Mi perfil"),
+    section("user", "Mi perfil"),
     profileCard(),
-    label("Cuenta"),
-    secondaryButton("Mi cuenta", { icon: "user", onclick: () => ctx.go("#/cuenta") }),
-    secondaryButton(companion ? "Códigos y accesos" : minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
-      { icon: "users", onclick: () => ctx.go("#/compartir") }),
-    label("Modo pareja"),
-    mode,
-    label("Recordatorios"),
+    section("users", minor ? "Cuenta y compartir" : "Cuenta y pareja"),
+    links,
+    section("bell", "Recordatorios"),
     reminderCard(),
-    label("Apariencia"),
+    section("palette", "Apariencia"),
     appearanceCard(),
-    label("Mis datos"),
+    section("shield", "Mis datos"),
     dataCard(ctx),
-    label("Acerca de Luna"),
+    section("info", "Acerca de Luna"),
     aboutCard(minor));
 }
 
@@ -46,6 +58,14 @@ function profileCard() {
   const status = h("p", { class: "d-message", role: "status" });
   const box = card();
   let drawn = "";
+  /** Which folded groups she left open, so a redraw keeps them. */
+  const open = {};
+  const group = (key, summary, iconName, ...content) => {
+    const el = fold(summary, iconName, ...content);
+    el.open = !!open[key];
+    el.addEventListener("toggle", () => { open[key] = el.open; });
+    return el;
+  };
   const value = (key) => edits[key] ?? getState().profile[key];
   const edit = (key, v) => {
     edits[key] = v;
@@ -67,7 +87,7 @@ function profileCard() {
 
   function birthRow() {
     const birth = getState().profile.birth_date;
-    if (birth) return muted(`Fecha de nacimiento: ${fmtDate(toDay(birth))} de ${birth.slice(0, 4)}. No se puede cambiar.`);
+    if (birth) return fact("lock", `Fecha de nacimiento: ${fmtDate(toDay(birth))} de ${birth.slice(0, 4)}. No se puede cambiar.`);
     let chosen = "";
     const year = new Date().getFullYear();
     const wrap = field("Fecha de nacimiento", "", (v) => { chosen = v; }, { type: "date" });
@@ -128,14 +148,15 @@ function profileCard() {
       birthRow(),
       // Someone who only accompanies has no cycle settings.
       ...(profile.companion ? [] : [
-      number("Duración del ciclo (días)", "cycle_length"),
-      number("Duración de la regla (días)", "period_length"),
-      number("Fase lútea (días)", "luteal_length"),
-      muted("La fase lútea va de la ovulación a la regla; si no la conoces, deja 14. Con varios ciclos registrados, Luna usa tus datos."),
       !minor && h("p", {}, "Mi objetivo"),
       !minor && choices(Catalog.GOALS, value("goal"), (code) => edit("goal", code)),
-      h("p", {}, minor ? "Tratamiento hormonal o DIU" : "Método anticonceptivo"),
-      choices(methods, value("method"), (code) => edit("method", code)),
+      group("cycle", "Duraciones del ciclo", "calendar_days",
+        number("Duración del ciclo (días)", "cycle_length"),
+        number("Duración de la regla (días)", "period_length"),
+        number("Fase lútea (días)", "luteal_length"),
+        muted("La fase lútea va de la ovulación a la regla; si no la conoces, deja 14. Con varios ciclos registrados, Luna usa tus datos.")),
+      group("method", minor ? "Tratamiento hormonal o DIU" : "Método anticonceptivo", "pill",
+        choices(methods, value("method"), (code) => edit("method", code))),
       ]),
       primaryButton("Guardar perfil", { icon: "check", onclick: save }),
       status,
@@ -191,23 +212,23 @@ function reminderCard() {
     };
     const companion = getState().profile.companion;
     const rows = companion ? [
-      switchRow("Su regla se acerca", options.period, (period) => keep({ period }), { subtitle: "Si comparte su ciclo contigo" }),
-      !minor && switchRow("Sus días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Solo si te los comparte" }),
+      withIcon("droplet", switchRow("Su regla se acerca", options.period, (period) => keep({ period }), { subtitle: "Si comparte su ciclo contigo" })),
+      !minor && withIcon("sprout", switchRow("Sus días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Solo si te los comparte" })),
       time("Hora de los avisos", "at"),
-      switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), { subtitle: "Los avisos no mencionan su ciclo" }),
+      withIcon("eye_off", switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), { subtitle: "Los avisos no mencionan su ciclo" })),
       muted("Los mensajes que te envíe también llegan como aviso."),
       secondaryButton("Desactivar avisos", { icon: "x", onclick: async () => { await push.disable(); draw(); } }),
       status,
     ] : [
-      switchRow("Regla próxima", options.period, (period) => keep({ period })),
-      !minor && switchRow("Días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Estimados, no sirven como anticonceptivo" }),
-      switchRow("Registrar mi día", options.log, (log) => keep({ log })),
+      withIcon("droplet", switchRow("Regla próxima", options.period, (period) => keep({ period }))),
+      !minor && withIcon("sprout", switchRow("Días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Estimados, no sirven como anticonceptivo" })),
+      withIcon("notebook_pen", switchRow("Registrar mi día", options.log, (log) => keep({ log }))),
       time("Hora de los avisos", "at"),
-      switchRow("Pastilla", options.pill, (pill) => keep({ pill }).then(draw)),
+      withIcon("pill", switchRow("Pastilla", options.pill, (pill) => keep({ pill }).then(draw))),
       options.pill && time("Hora de la pastilla", "pillAt"),
-      switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), {
+      withIcon("eye_off", switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), {
         subtitle: minor ? "Los avisos no mencionan la regla" : "Los avisos no mencionan la regla ni los días fértiles",
-      }),
+      })),
       muted("Las fechas se actualizan cada vez que abres Luna."),
       secondaryButton("Desactivar avisos", { icon: "x", onclick: async () => { await push.disable(); draw(); } }),
       status,
@@ -224,11 +245,25 @@ function appearanceCard() {
     setPref(key, value);
     applyAppearance();
   };
+  /** Single choice drawn as tiles. */
+  const tiles = (name, options, selected, key, face) => {
+    const buttons = options.map(([code, text]) => h("button", {
+      type: "button", class: "in-tile", "aria-pressed": String(code === selected),
+      onclick: (event) => {
+        set(key, code);
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === event.currentTarget)));
+      },
+    }, face(code), h("span", {}, text)));
+    return h("div", { class: `in-picks in-picks-${options.length}`, role: "group", "aria-label": name }, buttons);
+  };
+  const themeIcons = { system: "smartphone", light: "sun", dark: "moon" };
   return card(
     h("p", {}, "Tema"),
-    choices({ system: "Del sistema", light: "Claro", dark: "Oscuro" }, getPref("theme") || "system", (v) => set("theme", v)),
+    tiles("Tema", [["system", "Del sistema"], ["light", "Claro"], ["dark", "Oscuro"]], getPref("theme") || "system", "theme",
+      (code) => icon(themeIcons[code], 20)),
     h("p", {}, "Color"),
-    choices(ACCENTS, getPref("accent") || "#B4543A", (v) => set("accent", v)));
+    tiles("Color", Object.entries(ACCENTS), getPref("accent") || "#B4543A", "accent",
+      (code) => h("span", { class: "in-swatch", style: `background:${code}`, "aria-hidden": "true" })));
 }
 
 /** The share sheet is the reliable way to keep a file from an installed web app on iPhone. */
@@ -302,7 +337,7 @@ function dataCard(ctx) {
     },
   });
 
-  return card(
+  const box = card(fold("Exportar o borrar mis datos", "download",
     muted("El archivo exportado no tiene contraseña: guárdalo en un lugar privado."),
     secondaryButton("Exportar copia completa (JSON)", {
       icon: "download",
@@ -313,18 +348,21 @@ function dataCard(ctx) {
       onclick: () => run(`luna-${stamp()}.csv`, "text/csv", exportCsv),
     }),
     wipe,
-    status);
+    status));
+  box.classList.add("in-lone");
+  return box;
 }
 
 function aboutCard(minor) {
   return card(
-    muted("Luna calcula estimaciones a partir de lo que registras. Los ciclos cambian y las fechas pueden fallar."),
-    muted(minor
+    fact("info", "Luna calcula estimaciones a partir de lo que registras. Los ciclos cambian y las fechas pueden fallar."),
+    fact("stethoscope", minor
       ? "Luna no reemplaza a un profesional de salud: si algo te preocupa, coméntalo con un adulto de confianza o con un médico."
       : "No es un método anticonceptivo ni ayuda a saber que un día no hay riesgo de embarazo. Tampoco reemplaza a un profesional de salud: si algo te preocupa, consúltalo."),
-    muted("Tus datos se guardan en este dispositivo y en la nube (el mismo servidor y usuario que ProDo, en un espacio propio de Luna)."),
-    muted("La persona con quien compartes ve solo lo que actives; tus notas nunca."),
-    muted("La versión web no tiene bloqueo con PIN, widgets ni asistente."),
+    fold("Privacidad y versión web", "lock",
+      fact("cloud", "Tus datos se guardan en este dispositivo y en la nube (el mismo servidor y usuario que ProDo, en un espacio propio de Luna)."),
+      fact("eye", "La persona con quien compartes ve solo lo que actives; tus notas nunca."),
+      fact("smartphone", "La versión web no tiene bloqueo con PIN, widgets ni asistente.")),
     /Android/.test(navigator.userAgent) &&
       h("a", { class: "btn", href: "/descargas/Luna.apk" }, "Descargar la app para Android"));
 }

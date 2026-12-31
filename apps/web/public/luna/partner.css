@@ -1,0 +1,57 @@
+/* partner screen */
+.p-inbox { border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
+.p-inbox .row { color: var(--accent); }
+.p-inbox .label { color: var(--accent); }
+.p-message { font-size: 18px; overflow-wrap: anywhere; }
+
+.p-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.p-action {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 76px; padding: 10px 6px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center;
+  transition: transform 150ms, border-color 150ms;
+}
+.p-action .icon { color: var(--accent); }
+.p-action:hover, .p-action[aria-expanded="true"] { border-color: var(--accent); }
+.p-action[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.p-action:active { transform: scale(0.97); }
+
+/* Same dial size as her Today. */
+.p-dial.dial { max-width: 220px; }
+.p-dial .dial-number { font-size: 56px; }
+.p-dial .dial-phase { font-size: 17px; }
+.p-legend.legend { gap: 4px 14px; }
+.p-legend .muted { font-size: 13px; }
+.p-fact { display: flex; flex-direction: column; gap: 2px; }
+
+.p-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; color: var(--muted); font-size: 13px; }
+.p-key { display: inline-flex; align-items: center; gap: 6px; }
+.p-dot { width: 12px; height: 12px; border-radius: 4px; }
+.p-dot.is-period { background: var(--period); }
+.p-dot.is-predicted { border: 1.5px dashed var(--period); }
+.p-dot.is-fertile { background: color-mix(in srgb, var(--fertile) 28%, transparent); border: 1.5px solid var(--fertile); }
+.p-dot.is-ovulation { border-radius: 50%; border: 3px solid var(--ovulation); }
+
+/* Calendar: consecutive days of one kind join into a band. */
+.p-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: 4px; }
+.p-dow { color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; }
+.p-day {
+  position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center;
+  height: 46px; min-width: 0; padding: 0; background: none; border: 0;
+  font: 15px var(--font-display); font-variant-numeric: tabular-nums;
+}
+.p-day::before { content: ""; position: absolute; inset: 4px 0; z-index: -1; border: 0 solid transparent; }
+.p-day.band-start::before { left: 3px; border-left-width: 1.5px; border-top-left-radius: 999px; border-bottom-left-radius: 999px; }
+.p-day.band-end::before { right: 3px; border-right-width: 1.5px; border-top-right-radius: 999px; border-bottom-right-radius: 999px; }
+.p-day.in-period { color: var(--surface); font-weight: 700; }
+.p-day.in-period::before { background: var(--period); }
+.p-day.in-predicted_period::before { border-color: var(--period); border-style: dashed; border-top-width: 1.5px; border-bottom-width: 1.5px; }
+.p-day.in-fertile::before {
+  background: color-mix(in srgb, var(--fertile) 22%, transparent);
+  border-color: var(--fertile); border-style: solid; border-top-width: 1.5px; border-bottom-width: 1.5px;
+}
+.p-day > span { display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; }
+.p-day.is-ovulation > span { border: 3px solid var(--ovulation); }
+.p-day.is-today > span { font-size: 18px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.p-day.is-today:not(.in-period) > span { color: var(--accent); }
+.p-day.is-selected > span { box-shadow: 0 0 0 2px var(--text); }

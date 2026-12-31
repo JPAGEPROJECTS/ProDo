@@ -5,12 +5,21 @@ import {
   h, icon, title, label, muted, card, empty, primaryButton, secondaryButton, iconButton, installHint, choices, multiChoices,
   fmtDate, fmtWeekday, fmtRange, fmtDays,
 } from "/luna/ui.js";
-import { svg, legendItem } from "/luna/screens/calendar.js";
+import { svg, mark, legendItem } from "/luna/screens/calendar.js";
+import { phaseStrip, gauge, fold } from "/luna/charts.js";
 import { sharedWithMe } from "/luna/screens/companion.js";
 import { inbox, sendToViewer } from "/luna/screens/notes.js";
 
 /** True while asking which was the last day of bleeding. */
 let asking = false;
+
+/** Folds left open: every saved change redraws the screen and must not close them. */
+const opened = new Set();
+function keepOpen(details, key) {
+  details.open = opened.has(key);
+  details.addEventListener("toggle", () => (details.open ? opened.add(key) : opened.delete(key)));
+  return details;
+}
 
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -72,75 +81,158 @@ export function today(ctx) {
     const set = (patch) => saveLog({ ...today(), ...patch });
     const byIndex = (list) => Object.fromEntries(list.map((text, i) => [String(i), text]));
     const value = today();
-    return card(
-      label("Registro rápido de hoy"),
+    return keepOpen(fold("Registro rápido de hoy", "zap",
       h("strong", {}, "Sangrado"),
       choices(byIndex(Catalog.FLOW), String(value.flow), (v) => set({ flow: Number(v) })),
       h("strong", {}, "Dolor"),
       choices(byIndex(Catalog.PAIN), String(value.pain), (v) => set({ pain: Number(v) })),
       h("strong", {}, "Ánimo"),
       multiChoices(Catalog.MOODS, [...value.moods], (moods) => set({ moods })),
-      muted("Se guarda al tocar."));
+      muted("Se guarda al tocar.")), "quick");
   }
 
-  return h("div", { class: "page" },
-    h("div", { class: "row" },
+  const alerts = a.alerts.map((text) => card(h("div", { class: "note-line alert" }, icon("triangle_alert", 20, "Aviso"), h("span", {}, text))));
+  const hasData = cycleDay !== null;
+  const week = hasData ? weekStrip(ctx, state, a, now, minor) : null;
+  const fertileShown = !minor && hasData && (a.fertile !== null || week.querySelector(".mark-fertile, .mark-ovulation") !== null);
+  const logButton = (make) => make(logTitle, logOptions);
+  // The question about the last day of bleeding takes the whole row.
+  const action = hasData ? periodAction() : null;
+
+  return h("div", { class: "page today" },
+    h("div", { class: "row today-head" },
       h("div", { class: "grow" }, label(fmtWeekday(now)), title(`Hola, ${profile.name || "tú"}`)),
       iconButton("share_2", shareTitle, () => ctx.go("#/compartir"))),
     installHint(),
     inbox(),
     sharedWithMe(ctx),
-    cycleDay === null
+    !hasData
       ? [
-        card(empty("droplet", "Todavía no hay ninguna regla anotada. Cuando te llegue, márcala aquí; o anota la última en el calendario y Luna empezará a calcular tu ciclo.")),
+        empty("droplet", "Todavía no hay ninguna regla anotada. Cuando te llegue, márcala aquí; o anota la última en el calendario y Luna empezará a calcular tu ciclo."),
         primaryButton("Me vino la regla hoy", { icon: "droplet", onclick: started }),
         secondaryButton("Anotar una anterior", { icon: "calendar", onclick: () => ctx.go("#/calendario") }),
+        alerts,
       ]
       : [
-        dial(state, a, now, cycleDay, minor),
-        legend(minor, a),
-        a.phase === null
-          ? card(label("Próxima regla"), h("p", { class: "headline" }, "Estimaciones en pausa"), muted("Se reanudan cuando anotes una nueva regla."))
-          : nextPeriod(a, now, open),
+        h("div", { class: "today-hero" },
+          dial(state, a, now, cycleDay, minor),
+          legend(minor, a),
+          cycleBar(state, a, now, cycleDay, minor),
+          open !== null ? h("p", { class: "subhead today-bleeding" }, `Día ${now - open + 1} de sangrado`) : null),
+        alerts,
+        h("div", { class: asking ? "today-ask" : "today-actions" },
+          action,
+          asking ? null : logButton(primaryButton)),
+        forecast(a, profile, minor, now, fertileShown),
+        week,
       ],
-    !minor && cycleDay !== null && a.fertile !== null
-      ? card(
-        label("Ventana fértil estimada"),
-        h("p", { class: "subhead" }, capital(fmtRange(a.fertile))),
-        muted(profile.goal === "avoid"
-          ? "Es una estimación y puede moverse. No es un método anticonceptivo: ningún día es seguro."
-          : "Es una estimación y puede moverse de un ciclo a otro."))
-      : !minor && cycleDay !== null && HORMONAL.has(profile.method)
-        ? card(muted(`Con tu método (${(Catalog.METHODS[profile.method] ?? "").toLowerCase()}) no se estima ventana fértil ni ovulación.`))
+    h("div", { class: "today-folds" },
+      // Without a first period, marking it is the main action.
+      quickLog(),
+      tips.length
+        ? keepOpen(fold("Para estos días", "leaf", tips.map((t) => h("div", { class: "note-line tip" }, icon("leaf", 18), h("span", {}, t)))), "tips")
         : null,
-    a.alerts.map((text) => card(h("div", { class: "note-line alert" }, icon("triangle_alert", 20, "Aviso"), h("span", {}, text)))),
-    cycleDay !== null ? periodAction() : null,
-    quickLog(),
-    // Without a first period, marking it is the main action.
-    cycleDay === null ? secondaryButton(logTitle, logOptions) : primaryButton(logTitle, logOptions),
-    tips.length
-      ? card(label("Para estos días"), tips.map((t) => h("div", { class: "note-line tip" }, icon("leaf", 18), h("span", {}, t))))
-      : null,
-    sendToViewer(),
-    h("button", { type: "button", class: "card entry", onclick: () => ctx.go("#/compartir") },
+      hasData && a.phase !== null
+        ? keepOpen(fold("Cómo leer estas fechas", "info",
+          muted(`Confianza ${CONFIDENCE[a.confidence].toLowerCase()}. Mejora cuanto más ciclos anotes.`),
+          !minor && a.fertile !== null ? muted("La ventana fértil es una estimación y puede moverse de un ciclo a otro.") : null), "dates")
+        : null),
+    !hasData || asking ? logButton(secondaryButton) : null,
+    // Hidden by CSS while nobody sees her cycle.
+    h("div", { class: "today-folds today-message" }, keepOpen(fold("Enviar un detalle", "message_circle", sendToViewer()), "message")),
+    h("button", { type: "button", class: "entry today-share", onclick: () => ctx.go("#/compartir") },
       h("span", { class: "entry-icon" }, icon("heart_handshake", 24)),
       h("span", { class: "grow" }, h("strong", {}, shareTitle), muted("Tú eliges qué puede ver. También puedes ver lo que compartan contigo.")),
       icon("chevron_right", 20)));
 }
 
-function nextPeriod(a, now, open) {
+const KINDS = { PERIOD: ["period", "Regla"], PREDICTED_PERIOD: ["predicted", "Regla estimada"], FERTILE: ["fertile", "Fértil"], OVULATION: ["ovulation", "Ovulación estimada"], NONE: ["rest", "Resto del ciclo"] };
+
+/** The current cycle laid flat, with a marker on today. */
+function cycleBar(state, a, now, cycleDay, minor) {
+  const total = Math.min(Math.max(a.cycleLength, cycleDay, 1), 90);
+  const first = now - (cycleDay - 1);
+  const parts = [];
+  for (let i = 0; i < total; i++) {
+    let kind = dayKind(a, state, first + i);
+    if (minor && kind === "FERTILE") kind = "NONE";
+    const [cls, name] = KINDS[kind];
+    if (parts.at(-1)?.kind === cls) parts.at(-1).days++;
+    else parts.push({ kind: cls, name, days: 1 });
+  }
+  return h("div", { class: "today-bar" },
+    phaseStrip(parts, { marker: Math.min(cycleDay, total) - 1, label: `Hoy es el día ${cycleDay} de un ciclo de unos ${a.cycleLength} días.` }),
+    h("div", { class: "today-ends", "aria-hidden": "true" }, h("span", {}, "Día 1"), h("span", {}, `Día ${total}`)));
+}
+
+/** Gauges to the next period and, for adults without a hormonal method, to the fertile window. */
+function forecast(a, profile, minor, now, fertileShown) {
+  const hormonal = !minor && HORMONAL.has(profile.method);
+  const columns = [nextPeriod(a, now), !minor && a.fertile !== null ? fertileColumn(a, now) : null].filter(Boolean);
+  return h("section", { class: "today-forecast" },
+    h("div", { class: columns.length > 1 ? "gauges" : "today-single" }, columns),
+    hormonal && a.fertile === null
+      ? muted(`Con tu método (${(Catalog.METHODS[profile.method] ?? "").toLowerCase()}) no se estima ventana fértil ni ovulación.`)
+      : null,
+    // Safety text: stays in sight wherever fertile days are drawn.
+    fertileShown
+      ? h("p", { class: "muted today-safety" }, profile.goal === "avoid"
+        ? "Los días fértiles son una estimación y pueden moverse. No es un método anticonceptivo: ningún día es seguro."
+        : "Los días fértiles son una estimación y pueden moverse. No es un método anticonceptivo.")
+      : null);
+}
+
+function fertileColumn(a, now) {
+  const { start, end } = a.fertile;
+  const range = capital(fmtRange(a.fertile));
+  const props = now < start
+    ? { fraction: 1 - (start - now) / a.cycleLength, value: start - now, caption: start - now === 1 ? "día para la fértil" : "días para la fértil" }
+    : now <= end
+      ? { fraction: (now - start + 1) / (end - start + 1), value: "Hoy", caption: "ventana fértil" }
+      : { fraction: 1, value: "Pasó", caption: "fértil de este ciclo" };
+  return h("div", { class: "today-column" },
+    gauge({ ...props, tone: "fertile", label: `Ventana fértil estimada ${fmtRange(a.fertile)}.` }),
+    h("p", { class: "today-when" }, h("strong", {}, "Ventana fértil estimada"), h("span", {}, range)));
+}
+
+function nextPeriod(a, now) {
+  if (a.phase === null) {
+    return h("div", { class: "today-column" }, label("Próxima regla"), h("p", { class: "headline" }, "Estimaciones en pausa"), muted("Se reanudan cuando anotes una nueva regla."));
+  }
   const days = a.daysToPeriod;
   const headline = a.late > 0 ? `Retraso de ${fmtDays(a.late)}`
     : days === null ? "Aún sin estimación"
       : days <= 0 ? "Puede llegar en cualquier momento"
         : days === 1 ? "Mañana, aproximadamente"
           : `En ${fmtDays(days)}, aproximadamente`;
-  return card(
-    open !== null ? [label("Tu regla"), h("p", { class: "headline" }, `Día ${now - open + 1} de sangrado`)] : null,
-    label("Próxima regla"),
-    h("p", { class: "headline" }, headline),
-    a.nextPeriod ? h("p", {}, `Se espera ${fmtRange(a.nextPeriod)}.`) : null,
-    muted(`Confianza ${CONFIDENCE[a.confidence].toLowerCase()}. Mejora cuanto más ciclos anotes.`));
+  const props = a.late > 0 ? { fraction: 1, value: a.late, caption: a.late === 1 ? "día de retraso" : "días de retraso" }
+    : days === null ? { fraction: 0, value: "?", caption: "sin estimación" }
+      : days <= 0 ? { fraction: 1, value: "Ya", caption: "puede llegar" }
+        : { fraction: 1 - days / a.cycleLength, value: days, caption: days === 1 ? "día para la regla" : "días para la regla" };
+  const range = a.nextPeriod ? `Se espera ${fmtRange(a.nextPeriod)}.` : "";
+  return h("div", { class: "today-column" },
+    gauge({ ...props, tone: "period", label: `Próxima regla: ${headline}. ${range}` }),
+    h("p", { class: "today-when" }, h("strong", {}, headline), range && h("span", {}, range)));
+}
+
+/** Three days back and three ahead; shape and color say what each one is. */
+function weekStrip(ctx, state, a, now, minor) {
+  const days = [];
+  for (let day = now - 3; day <= now + 3; day++) {
+    let kind = dayKind(a, state, day);
+    if (minor && kind === "FERTILE") kind = "NONE";
+    const iso = toIso(day);
+    const logged = Boolean(state.logs[iso]);
+    const [cls, name] = KINDS[kind];
+    const spoken = fmtWeekday(day) + (day === now ? ", hoy" : "") + (kind === "NONE" ? "" : `, ${name.toLowerCase()}`) + (logged ? ", con registro" : "");
+    days.push(h("button", { type: "button", class: `week-day is-${cls}${day === now ? " is-today" : ""}`, "aria-label": spoken, "aria-current": day === now ? "date" : undefined, onclick: () => ctx.go(`#/dia/${iso}`) },
+      h("span", { class: "week-name", "aria-hidden": "true" }, fmtWeekday(day).slice(0, 2)),
+      h("span", { class: "week-num", "aria-hidden": "true" },
+        kind === "NONE" ? null : mark(cls === "predicted" ? "PREDICTED" : kind),
+        h("span", {}, String(new Date(day * 86400000).getUTCDate()))),
+      h("span", { class: logged ? "week-log" : "week-log is-empty", "aria-hidden": "true" })));
+  }
+  return h("section", { class: "today-week" }, label("Estos días"), h("div", { class: "week" }, days));
 }
 
 /** One mark per day of the current cycle, like the face of a paper dial. */

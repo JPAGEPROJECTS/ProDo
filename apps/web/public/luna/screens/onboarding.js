@@ -2,9 +2,10 @@
 import { ageOf, todayDay, toDay, toIso } from "/luna/engine.js";
 import { Catalog, getState, getLog, saveLog, saveProfile, signOut } from "/luna/data.js";
 import {
-  h, icon, title, label, muted, card, primaryButton, secondaryButton, iconButton, choices, switchRow, field,
+  h, icon, title, label, muted, card, primaryButton, secondaryButton, iconButton, switchRow, field,
   confirmDialog, fmtDate, fmtMonth,
 } from "/luna/ui.js";
+import { fold } from "/luna/charts.js";
 
 export function onboarding(ctx) {
   const saved = getState().profile;
@@ -74,12 +75,28 @@ export function onboarding(ctx) {
   const forward = () => (index() === steps().length - 1 ? finish() : show(steps()[index() + 1]));
 
   const fact = (name, text) => h("div", { class: "d-fact" }, icon(name, 20), h("p", {}, text));
+  const badge = (name) => h("div", { class: "in-badge" }, icon(name, 24));
+
+  /** Single choice drawn as rows (or a two column grid). */
+  function options(map, selected, onSelect, { icons, grid } = {}) {
+    const buttons = Object.entries(map).map(([code, text]) => h("button", {
+      type: "button", class: "in-option", "aria-pressed": String(code === selected),
+      onclick: (event) => {
+        buttons.forEach((b) => b.setAttribute("aria-pressed", String(b === event.currentTarget)));
+        onSelect(code);
+      },
+    }, icons && h("span", { class: "in-ico" }, icon(icons[code], 20)), h("span", { class: "grow" }, text),
+      h("span", { class: "in-check" }, icon("check", 20))));
+    return h("div", { class: grid ? "in-options in-options-grid" : "in-options", role: "group" }, buttons);
+  }
 
   function welcome() {
     return [
       h("div", { class: "d-moon" }, icon("moon", 48)),
       title("Luna"),
       h("p", { class: "d-lead" }, "Un diario de tu ciclo: en qué etapa estás, cuándo puede llegar tu regla y cómo te sientes."),
+      h("ul", { class: "in-features" }, [["calendar_days", "Tu etapa"], ["droplet", "Tu regla"], ["smile", "Cómo te sientes"]]
+        .map(([name, text]) => h("li", {}, badge(name), h("span", {}, text)))),
       card(
         fact("lock", "Lo que anotas es tuyo. Tú decides si lo compartes, con quién y qué puede ver."),
         fact("info", "Luna hace estimaciones. No es un anticonceptivo ni reemplaza una consulta médica."),
@@ -100,6 +117,7 @@ export function onboarding(ctx) {
   function nameStep() {
     const next = primaryButton("Continuar", { disabled: !name.trim(), onclick: forward });
     return [
+      badge("user"),
       title("¿Cómo te llamas?"),
       muted("Así te saludamos. Puede ser un apodo."),
       field("Nombre", name, (v) => { name = v; next.disabled = !v.trim(); }, {
@@ -141,6 +159,7 @@ export function onboarding(ctx) {
     };
     check();
     return [
+      badge("calendar"),
       title("¿Cuándo naciste?"),
       saved.birth_date
         ? muted("Tu fecha de nacimiento ya está guardada y no se puede cambiar.")
@@ -159,8 +178,10 @@ export function onboarding(ctx) {
     const warning = card(fact("triangle_alert", "Las fechas fértiles son aproximadas y ningún día es seguro. Luna no sustituye un método anticonceptivo; el condón además protege de infecciones."));
     warning.hidden = goal !== "avoid";
     return [
+      badge("milestone"),
       title("¿Para qué quieres usar Luna?"),
-      choices(Catalog.GOALS, goal, (code) => { goal = code; warning.hidden = code !== "avoid"; }),
+      options(Catalog.GOALS, goal, (code) => { goal = code; warning.hidden = code !== "avoid"; },
+        { icons: { track: "calendar_days", avoid: "shield" } }),
       warning,
       primaryButton("Continuar", { onclick: forward }),
     ];
@@ -170,9 +191,11 @@ export function onboarding(ctx) {
     const methods = { ...Catalog.METHODS };
     if (minor()) delete methods.condom;
     return [
+      badge("pill"),
       title(minor() ? "¿Usas algún tratamiento hormonal o DIU?" : "¿Qué método anticonceptivo usas?"),
-      muted("Algunos métodos hormonales frenan la ovulación y cambian el sangrado; así las estimaciones se ajustan."),
-      choices(methods, method, (code) => { method = code; }),
+      options(methods, method, (code) => { method = code; }, { grid: true }),
+      fold("Por qué lo preguntamos", "info",
+        muted("Algunos métodos hormonales frenan la ovulación y cambian el sangrado; así las estimaciones se ajustan.")),
       primaryButton("Continuar", { onclick: forward }),
     ];
   }
@@ -228,16 +251,21 @@ export function onboarding(ctx) {
 
   function periodStep() {
     const done = primaryButton("Terminar", { disabled: !unknownStart && lastStart === null, onclick: finish });
+    const heading = (name, text) => h("div", { class: "in-section" }, icon(name, 16), label(text));
     return [
+      badge("droplet"),
       title("Tu última regla"),
       muted("¿Qué día empezó la más reciente?"),
       !unknownStart && datePicker((day) => { lastStart = day; render(); }),
       switchRow("No lo recuerdo o aún no me ha llegado", unknownStart, (on) => { unknownStart = on; render(); }),
-      label("Cuánto suele durar la regla"),
-      stepper(period, 2, 10, "días de regla", (v) => { period = v; }),
-      label("Cada cuánto llega"),
-      muted("Del primer día de una regla al primer día de la siguiente. Si no lo sabes, deja 28; se ajustará con lo que anotes."),
-      stepper(cycle, 15, 60, "días de ciclo", (v) => { cycle = v; }),
+      card(
+        heading("droplet", "Cuánto suele durar la regla"),
+        stepper(period, 2, 10, "días de regla", (v) => { period = v; })),
+      card(
+        heading("refresh_cw", "Cada cuánto llega"),
+        stepper(cycle, 15, 60, "días de ciclo", (v) => { cycle = v; }),
+        fold("Cómo se cuenta", "info",
+          muted("Del primer día de una regla al primer día de la siguiente. Si no lo sabes, deja 28; se ajustará con lo que anotes."))),
       done,
     ];
   }

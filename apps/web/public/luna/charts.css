@@ -1,0 +1,37 @@
+.strip { position: relative; display: flex; gap: 2px; height: 14px; width: 100%; }
+.strip-part { flex-basis: 0; min-width: 4px; border-radius: 4px; }
+.strip-part.is-period { background: var(--period); }
+.strip-part.is-fertile { background: var(--fertile); }
+.strip-part.is-ovulation { background: var(--ovulation); }
+.strip-part.is-rest { background: var(--line); }
+.strip-part.is-predicted { background: transparent; border: 1.5px dashed var(--period); }
+.strip-marker { position: absolute; top: -5px; bottom: -5px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 2px var(--bg); }
+
+.gauges { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.gauge { display: grid; justify-items: center; grid-template-rows: auto auto; margin: 0; }
+.gauge svg { grid-area: 1 / 1; width: 112px; height: 112px; }
+.gauge-track, .gauge-fill { fill: none; stroke-width: 8; }
+.gauge-track { stroke: var(--line); }
+.gauge-fill { stroke: var(--accent); stroke-linecap: round; }
+.tone-period .gauge-fill { stroke: var(--period); }
+.tone-fertile .gauge-fill { stroke: var(--fertile); }
+.tone-ovulation .gauge-fill { stroke: var(--ovulation); }
+.gauge-value { grid-area: 1 / 1; place-self: center; font: 600 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.gauge figcaption { margin-top: 6px; color: var(--muted); font-size: 13px; text-align: center; }
+
+.chart { display: flex; flex-direction: column; gap: 8px; }
+.columns { position: relative; display: flex; align-items: stretch; gap: 2px; height: 160px; }
+.column { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; }
+.column-value { height: 20px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.column-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.column-bar { width: min(22px, 100%); border-radius: 4px 4px 0 0; background: var(--accent); }
+.column-name { height: 20px; padding-top: 4px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.columns-average { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--muted); pointer-events: none; }
+.chart-note { font-size: 13px; }
+
+.fold { border-top: 1px solid var(--line); }
+.fold summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; list-style: none; font-weight: 600; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold[open] summary > :last-child { transform: rotate(180deg); }
+.fold-body { display: flex; flex-direction: column; gap: 10px; padding-bottom: 14px; }
+.gauges > :only-child { grid-column: 1 / -1; }

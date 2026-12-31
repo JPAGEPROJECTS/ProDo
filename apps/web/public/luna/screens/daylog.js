@@ -5,9 +5,64 @@ import {
   h, icon, label, muted, card, empty, primaryButton, secondaryButton, iconButton,
   choices, multiChoices, switchRow, field, confirmDialog, fmtWeekday,
 } from "/luna/ui.js";
+import { fold } from "/luna/charts.js";
 import { onSwipe } from "/luna/gestures.js";
 
-const byIndex = (list) => Object.fromEntries(list.map((text, i) => [String(i), text]));
+// One icon per option, in the order of the catalog. Flow drops also grow with the level.
+const FLOW_SIZE = [22, 12, 18, 23, 28];
+const PAIN_ICON = ["smile", "meh", "frown", "zap"];
+const MOOD_ICON = {
+  happy: "smile", calm: "leaf", sensitive: "flower_2", sad: "frown",
+  anxious: "waves", irritable: "triangle_alert", tired: "bed", energetic: "sun",
+};
+
+/** A grid of large toggle buttons. options: [{ code, text, art }]; isOn and onTap receive the code. */
+function tiles(name, className, options, isOn, onTap) {
+  const buttons = options.map(({ code, text, art }) => {
+    const button = h("button", { type: "button", class: "log-tile", "data-code": code },
+      h("span", { class: "log-art", "aria-hidden": "true" }, art), h("span", { class: "log-tile-text" }, text));
+    button.addEventListener("click", () => { onTap(code); paint(); });
+    return button;
+  });
+  const paint = () => buttons.forEach((b) => b.setAttribute("aria-pressed", String(isOn(b.dataset.code))));
+  paint();
+  return h("div", { class: `log-tiles ${className}`, role: "group", "aria-label": name }, buttons);
+}
+
+/** Three small bars, filled up to the level. */
+const meter = (level) => h("span", { class: "log-meter" }, [1, 2, 3].map((n) => h("span", { class: n <= level ? "is-on" : "" })));
+
+function flowTiles(selected, onSelect) {
+  let value = selected;
+  return tiles("Sangrado", "log-flow",
+    Catalog.FLOW.map((text, i) => ({ code: String(i), text, art: icon("droplet", FLOW_SIZE[i]) })),
+    (code) => Number(code) === value, (code) => { value = Number(code); onSelect(value); });
+}
+
+function painTiles(selected, onSelect) {
+  let value = selected;
+  return tiles("Dolor", "log-pain",
+    Catalog.PAIN.map((text, i) => ({ code: String(i), text, art: [icon(PAIN_ICON[i], 26), meter(i)] })),
+    (code) => Number(code) === value, (code) => { value = Number(code); onSelect(value); });
+}
+
+function moodTiles(selected, onChange) {
+  const current = new Set(selected);
+  return tiles("Ánimo", "log-mood",
+    Object.entries(Catalog.MOODS).map(([code, text]) => ({ code, text, art: icon(MOOD_ICON[code] ?? "circle", 26) })),
+    (code) => current.has(code), (code) => {
+      if (!current.delete(code)) current.add(code);
+      onChange([...current]);
+    });
+}
+
+/** A secondary field: collapsed until it holds something. */
+function extra(key, title, iconName, filled, ...content) {
+  const box = fold(title, iconName, ...content);
+  box.dataset.log = key;
+  box.open = filled;
+  return box;
+}
 
 /** A temperature typed with comma or point, or null outside 34 to 42 °C. */
 function temperature(text) {
@@ -18,7 +73,7 @@ function temperature(text) {
 
 /** The form is redrawn when its data changes from outside, never over something being written. */
 export function dayLog(ctx, isoDay) {
-  const el = h("div", { class: "page" });
+  const el = h("div", { class: "page log-page" });
   const snapshot = () => {
     const { profile, intimacies } = getState();
     return JSON.stringify([getLog(isoDay), profile, intimacies.filter((i) => i.day === isoDay), getEnded()]);
@@ -27,8 +82,11 @@ export function dayLog(ctx, isoDay) {
   let form;
   const draw = () => {
     shown = snapshot();
+    // A redraw with synced data must not close what she had opened.
+    const opened = [...el.querySelectorAll("details[open]")].map((d) => d.dataset.log);
     form = dayForm(ctx, isoDay);
     el.replaceChildren(...form.nodes);
+    for (const d of el.querySelectorAll("details")) if (opened.includes(d.dataset.log)) d.open = true;
   };
   const stop = subscribe(() => {
     if (!el.isConnected) stop();
@@ -109,18 +167,23 @@ function dayForm(ctx, isoDay) {
 
   const nodes = [
     top,
-    section("Sangrado", choices(byIndex(Catalog.FLOW), String(log.flow), (v) => edit({ flow: Number(v) }))),
-    section("Dolor", choices(byIndex(Catalog.PAIN), String(log.pain), (v) => { edit({ pain: Number(v) }); painNote(Number(v)); }), pain),
-    section("Ánimo", multiChoices(Catalog.MOODS, [...log.moods], (moods) => edit({ moods: [...moods] }))),
+    section("Sangrado", flowTiles(log.flow, (flow) => edit({ flow }))),
+    section("Dolor", painTiles(log.pain, (value) => { edit({ pain: value }); painNote(value); }), pain),
+    section("Ánimo", moodTiles(log.moods, (moods) => edit({ moods }))),
     section("Síntomas", multiChoices(Catalog.SYMPTOMS, [...log.symptoms], (symptoms) => edit({ symptoms: [...symptoms] }))),
-    section("Moco cervical", muted("Toca de nuevo para quitar."), choices(Catalog.MUCUS, log.mucus, (mucus) => edit({ mucus }), { toggle: true })),
-    section("Temperatura basal (°C)", temp, tempHint),
-    minor ? null : section("Prueba de ovulación (LH)", choices(Catalog.TEST, log.lh_test, (lh_test) => edit({ lh_test }), { toggle: true })),
-    section("Prueba de embarazo",
-      choices(Catalog.TEST, log.pregnancy_test, (value) => { edit({ pregnancy_test: value }); pregnancyNote(value); }, { toggle: true }),
-      pregnancy),
     state.profile.method === "pill" ? switchRow("Tomé la pastilla", log.pill_taken, (pill_taken) => edit({ pill_taken })) : null,
-    section("Notas", field("Solo tú las ves", log.note, (note) => edit({ note: note.slice(0, 1000) }), { multiline: true, maxlength: 1000 })),
+    h("div", { class: "log-extras" },
+      extra("mucus", "Moco cervical", "droplets", Boolean(log.mucus),
+        muted("Toca de nuevo para quitar."), choices(Catalog.MUCUS, log.mucus, (mucus) => edit({ mucus }), { toggle: true })),
+      extra("temperature", "Temperatura basal (°C)", "thermometer", log.bbt != null, temp, tempHint),
+      extra("tests", minor ? "Prueba de embarazo" : "Pruebas", "flask_conical",
+        Boolean(log.pregnancy_test || (!minor && log.lh_test)),
+        minor ? null : section("Prueba de ovulación (LH)", choices(Catalog.TEST, log.lh_test, (lh_test) => edit({ lh_test }), { toggle: true })),
+        section(minor ? "Resultado" : "Prueba de embarazo",
+          choices(Catalog.TEST, log.pregnancy_test, (value) => { edit({ pregnancy_test: value }); pregnancyNote(value); }, { toggle: true }),
+          pregnancy)),
+      extra("note", "Notas", "notebook_pen", Boolean(log.note),
+        field("Solo tú las ves", log.note, (note) => edit({ note: note.slice(0, 1000) }), { multiline: true, maxlength: 1000 }))),
     // While a relation is being added its own button is the only "save", so it is not lost.
     minor ? null : relations(isoDay, (adding) => { addingRelation = adding; saveButton.hidden = adding; }),
     saveButton,
@@ -131,14 +194,15 @@ function dayForm(ctx, isoDay) {
 function futureDay(state, day, today, minor) {
   const a = analyze(state, today, getEnded());
   const kind = dayKind(a, state, day);
-  const text = kind === "PREDICTED_PERIOD" || kind === "PERIOD" ? "Se estima que puedes tener la regla."
-    : kind === "FERTILE" && !minor ? "Cae dentro de la ventana fértil estimada."
-      : kind === "OVULATION" ? "Se estima la ovulación."
-        : "Sin nada especial estimado.";
+  const [tone, iconName, text] = kind === "PREDICTED_PERIOD" || kind === "PERIOD" ? ["period", "droplet", "Se estima que puedes tener la regla."]
+    : kind === "FERTILE" && !minor ? ["fertile", "sprout", "Cae dentro de la ventana fértil estimada."]
+      : kind === "OVULATION" ? ["ovulation", "egg", "Se estima la ovulación."]
+        : ["none", "calendar", "Sin nada especial estimado."];
   return [
     card(
-      label("Estimación"),
-      h("p", { class: "subhead" }, text),
+      h("div", { class: "log-estimate" },
+        h("span", { class: `log-badge is-${tone}` }, icon(iconName, 30)),
+        h("div", { class: "grow" }, label("Estimación"), h("p", { class: "subhead" }, text))),
       muted(minor ? "Puede cambiar con lo que vayas anotando." : "Puede cambiar con lo que vayas anotando. Ningún día es seguro frente a un embarazo.")),
     empty("clock", "Podrás anotar este día cuando llegue."),
   ];
