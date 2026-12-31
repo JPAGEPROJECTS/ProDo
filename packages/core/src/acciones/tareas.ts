@@ -21,7 +21,8 @@ export const buscarTareas = definirAccion({
   descripcion:
     "Busca tareas que el usuario puede ver. Filtra por texto (en el título y en el contenido de sus bloques), " +
     "grupo, etiqueta, persona asignada y estado (pendientes, completadas, vencidas o todas). " +
-    "Úsala para encontrar el id de una tarea por su nombre antes de editarla o borrarla.",
+    "Úsala para encontrar el id de una tarea por su nombre antes de editarla o borrarla. " +
+    "Cada tarea trae en_hoy: true si el usuario la puso hoy en la vista Hoy (\"Mi día\").",
   soloLectura: true,
   entrada: z.object({
     texto: z.string().optional().describe("Texto a buscar"),
@@ -114,9 +115,29 @@ export const buscarTareas = definirAccion({
       .order("posicion")
       .order("creado_en", { ascending: false })
       .limit(a.limite ?? 50);
-    return revisar(await q);
+    const [tareas, hoy] = await Promise.all([q, idsEnHoy(supabase, usuarioId)]);
+    return revisar(tareas).map((t) => ({ ...t, en_hoy: hoy.has(t.id) }));
   },
 });
+
+/** Ids de "Mi día" para el día local de la persona. Si falla, la búsqueda sigue sin esa marca. */
+async function idsEnHoy(supabase: ClienteSupabase, usuarioId: string): Promise<Set<string>> {
+  try {
+    const perfil = revisarQuiza(
+      await supabase.from("perfiles").select("zona_horaria").eq("id", usuarioId).maybeSingle(),
+    );
+    const filas = revisar(
+      await supabase
+        .from("mi_dia")
+        .select("tarea_id")
+        .eq("usuario_id", usuarioId)
+        .eq("fecha", diaLocal(perfil?.zona_horaria)),
+    );
+    return new Set(filas.map((f) => f.tarea_id));
+  } catch {
+    return new Set();
+  }
+}
 
 async function descendientes(supabase: ClienteSupabase, raiz: string): Promise<string[]> {
   const grupos = revisar(await supabase.from("grupos").select("id, padre_id"));
@@ -253,21 +274,30 @@ export const completarTarea = definirAccion({
   nombre: "completar_tarea",
   descripcion:
     "Marca una tarea como completada (o pendiente otra vez con completada=false). " +
-    "Si la tarea se repite, al completarla se crea sola la siguiente con la próxima fecha.",
+    "Si la tarea se repite, al completarla se crea sola la siguiente con la próxima fecha. " +
+    "Repetir la llamada no cambia nada: no duplica la repetición ni vuelve a avisar.",
   entrada: z.object({
     id: zId("la tarea"),
     completada: z.boolean().optional().describe("Por defecto true"),
   }),
   async ejecutar({ id, completada }, { supabase }) {
+    const objetivo = completada ?? true;
+    // Solo cambia si está en el otro estado: una llamada repetida no vuelve a escribir
     const r = revisar(
       await supabase
         .from("tareas")
-        .update({ completada: completada ?? true, actualizado_en: new Date().toISOString() })
+        .update({ completada: objetivo, actualizado_en: new Date().toISOString() })
         .eq("id", id)
+        .neq("completada", objetivo)
         .select("id, titulo, completada"),
     );
-    if (r.length === 0) throw new ErrorAccion("No encontré esa tarea o no puedes editarla.");
-    return r[0];
+    if (r.length > 0) return r[0];
+    const actual = revisarQuiza(
+      await supabase.from("tareas").select("id, titulo, completada").eq("id", id).maybeSingle(),
+    );
+    if (actual?.completada !== objetivo)
+      throw new ErrorAccion("No encontré esa tarea o no puedes editarla.");
+    return actual;
   },
 });
 

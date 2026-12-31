@@ -1,6 +1,9 @@
 // Consultas que solo usa la interfaz (no son herramientas para la IA).
 import { revisar, revisarQuiza, type ClienteSupabase } from "./definicion";
 import type { Database } from "./tipos-db";
+import { esquemaApariencia, type AparienciaPerfil } from "./apariencia";
+
+export * from "./apariencia";
 
 export type Tabla<T extends keyof Database["prodo"]["Tables"]> =
   Database["prodo"]["Tables"][T]["Row"];
@@ -69,11 +72,24 @@ export async function actualizarPerfil(
       | "recordatorio_pantalla_completa"
       | "posponer_min"
     >
-  >,
+  > & { apariencia?: AparienciaPerfil | null },
 ) {
-  return revisar(
-    await supabase.from("perfiles").update(cambios).eq("id", usuarioId).select("*").single(),
-  );
+  const { apariencia, ...resto } = cambios;
+  const valores = {
+    ...resto,
+    ...(apariencia !== undefined && {
+      apariencia: apariencia && esquemaApariencia.parse(apariencia),
+    }),
+  };
+  const guardar = (v: typeof valores) =>
+    supabase.from("perfiles").update(v).eq("id", usuarioId).select("*").single();
+  const r = await guardar(valores);
+  // Base sin la columna apariencia todavía (migración 20261231 sin aplicar): se guarda lo demás
+  if (apariencia !== undefined && ["PGRST204", "42703"].includes(r.error?.code ?? "")) {
+    if (Object.keys(resto).length) return revisar(await guardar(resto));
+    return revisar(await supabase.from("perfiles").select("*").eq("id", usuarioId).single());
+  }
+  return revisar(r);
 }
 
 export async function buscarPerfiles(supabase: ClienteSupabase, texto: string) {

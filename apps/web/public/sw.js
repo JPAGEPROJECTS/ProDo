@@ -36,6 +36,7 @@ const PUBLICOS = [
   ...FONDOS,
 ];
 const OFFLINE = "/offline.html";
+const ABRIR = "/abrir"; // destino del widget de iPhone: debe abrir también sin red
 
 // ---------- Utilidades ----------
 
@@ -99,6 +100,19 @@ async function guardarShell(respuesta) {
   await recortar(CACHE_ESTATICOS, MAX_ESTATICOS);
 }
 
+/** Guarda /abrir y sus recursos ("lo mejor posible"). */
+async function guardarAbrir() {
+  try {
+    const r = await fetch(ABRIR, { cache: "no-store", credentials: "same-origin" });
+    if (!r.ok) return;
+    const html = await r.clone().text();
+    await (await caches.open(CACHE_SHELL)).put(ABRIR, r);
+    await guardarFaltantes(CACHE_ESTATICOS, recursosDe(html));
+  } catch {
+    /* sin red: se guarda en la próxima visita */
+  }
+}
+
 function conTiempoLimite(promesa, ms) {
   return new Promise((resolver, rechazar) => {
     const t = setTimeout(() => rechazar(new Error("timeout")), ms);
@@ -130,6 +144,7 @@ self.addEventListener("install", (event) => {
       } catch {
         /* sin red al instalar: se completa en la próxima visita */
       }
+      await guardarAbrir();
       await self.skipWaiting();
     })(),
   );
@@ -180,6 +195,7 @@ self.addEventListener("message", (event) => {
         } catch {
           /* sin red: se guarda lo que se pueda */
         }
+        await guardarAbrir();
         const propias = (datos.urls || []).filter((u) => {
           try {
             const url = new URL(u, self.location.origin);

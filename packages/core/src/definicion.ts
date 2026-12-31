@@ -25,6 +25,8 @@ export interface Accion<E extends z.ZodType = z.ZodType, S = unknown> {
   entrada: E;
   /** true si la acción solo lee datos. */
   soloLectura?: boolean;
+  /** true si solo se ofrece por MCP (el chat de Gemini no la ve). */
+  soloMcp?: boolean;
   /** true si la IA debe confirmar con el usuario antes de ejecutarla. */
   requiereConfirmacion?: boolean;
   ejecutar: (args: z.output<E>, ctx: Contexto) => Promise<S>;

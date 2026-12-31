@@ -233,14 +233,14 @@ isOneToOne: false
                   ]
                 },"perfiles": {
                   Row: {
-                    "avatar": string | null,"correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"posponer_min": number,"recordatorio_antes": number | null,"recordatorio_pantalla_completa": boolean,"usuario": string | null,"zona_horaria": string
+                    "apariencia": Json | null,"avatar": string | null,"correo": string,"fondo": string | null,"id": string,"nombre": string | null,"notif_asignaciones": boolean,"notif_compartidos": boolean,"notif_recordatorios": boolean,"posponer_min": number,"recordatorio_antes": number | null,"recordatorio_pantalla_completa": boolean,"usuario": string | null,"zona_horaria": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar"?: string | null,"correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
+                    "apariencia"?: Json | null,"avatar"?: string | null,"correo": string,"fondo"?: string | null,"id": string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
                   }
                   Update: {
-                    "avatar"?: string | null,"correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
+                    "apariencia"?: Json | null,"avatar"?: string | null,"correo"?: string,"fondo"?: string | null,"id"?: string,"nombre"?: string | null,"notif_asignaciones"?: boolean,"notif_compartidos"?: boolean,"notif_recordatorios"?: boolean,"posponer_min"?: number,"recordatorio_antes"?: number | null,"recordatorio_pantalla_completa"?: boolean,"usuario"?: string | null,"zona_horaria"?: string
                   }
                   Relationships: [
                     

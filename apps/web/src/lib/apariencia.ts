@@ -122,6 +122,13 @@ export function aplicarAlDocumento(a: Apariencia): IdTema {
   return id;
 }
 
+/** Se lanza en window cuando la persona cambia la apariencia o el acento en este equipo. */
+export const EVENTO_APARIENCIA = "prodo-apariencia";
+
+export function avisarApariencia() {
+  window.dispatchEvent(new Event(EVENTO_APARIENCIA));
+}
+
 export function guardarApariencia(a: Apariencia) {
   const ls = localStorage;
   ls.setItem(CLAVES.tema, a.tema);
@@ -132,6 +139,7 @@ export function guardarApariencia(a: Apariencia) {
   if (a.reducirMovimiento) ls.setItem(CLAVES.movimiento, "reducir");
   else ls.removeItem(CLAVES.movimiento);
   ls.setItem(CLAVES.fuente, a.fuente);
+  avisarApariencia();
 }
 
 /** meta theme-color = fondo del tema (barra del navegador / PWA). */

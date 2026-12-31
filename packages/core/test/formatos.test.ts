@@ -41,7 +41,8 @@ describe("registro de acciones", () => {
 
   it("MCP y Gemini salen de la misma definición", () => {
     // listar_cuentas y el parámetro cuenta son solo del MCP
-    const mcp = herramientasMcp().filter((t) => t.name !== "listar_cuentas");
+    const soloMcp = ["listar_cuentas", ...ACCIONES.filter((a) => a.soloMcp).map((a) => a.nombre)];
+    const mcp = herramientasMcp().filter((t) => !soloMcp.includes(t.name));
     const gem = functionDeclarationsGemini();
     expect(mcp.map((t) => t.name)).toEqual(gem.map((f) => f.name));
     mcp.forEach((t, i) => {

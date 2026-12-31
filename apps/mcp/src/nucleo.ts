@@ -101,7 +101,13 @@ export function crearServidorMcp(ctx: Contexto, token: string) {
       );
       // Sin cuentas vinculadas la respuesta es la de siempre
       const salida = cuenta === undefined ? resultado : { cuenta, resultado };
-      return { content: [{ type: "text", text: JSON.stringify(salida ?? null, null, 2) }] };
+      return {
+        content: [{ type: "text", text: JSON.stringify(salida ?? null, null, 2) }],
+        // Solo en el resumen del widget: siempre es un objeto y así no se duplica el resto de respuestas
+        ...(req.params.name === "resumen_widget"
+          ? { structuredContent: salida as Record<string, unknown> }
+          : {}),
+      };
     } catch (e) {
       return { isError: true, content: [{ type: "text", text: (e as Error).message }] };
     }

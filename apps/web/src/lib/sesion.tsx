@@ -3,6 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { asegurarPerfil, type Contexto } from "@prodo/core";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAparienciaEnPerfil } from "./aparienciaPerfil";
 import { esErrorDeRed, limpiarDatosLocales, sesionGuardada } from "./sinConexion";
 import { supabase } from "./supabase";
 import { limpiarWidgets } from "./widgetsPlugin";
@@ -81,6 +82,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     });
     return () => data.subscription.unsubscribe();
   }, [qc]);
+  useAparienciaEnPerfil(estado.sesion?.user, qc);
   return (
     <Ctx.Provider value={{ ...estado, recuperando: recuperando && Boolean(estado.sesion) }}>
       {children}

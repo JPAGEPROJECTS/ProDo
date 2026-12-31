@@ -8,6 +8,7 @@ import * as bloques from "./acciones/bloques";
 import * as compartir from "./acciones/compartir";
 import * as plantillas from "./acciones/plantillas";
 import * as recordatorios from "./acciones/recordatorios";
+import * as widget from "./acciones/widget";
 
 export const ACCIONES = [
   grupos.listarGrupos,
@@ -43,6 +44,7 @@ export const ACCIONES = [
   recordatorios.listarRecordatorios,
   recordatorios.editarRecordatorio,
   recordatorios.quitarRecordatorio,
+  widget.resumenWidget,
 ] as unknown as Accion[];
 
 export const ACCIONES_POR_NOMBRE: ReadonlyMap<string, Accion> = new Map(
@@ -137,6 +139,8 @@ export function herramientasMcp() {
       annotations: {
         readOnlyHint: Boolean(a.soloLectura),
         destructiveHint: Boolean(a.requiereConfirmacion),
+        // Repetirla no cambia nada más (ver acciones/tareas.ts)
+        ...(a.nombre === "completar_tarea" && { idempotentHint: true }),
       },
     };
   });
@@ -155,7 +159,7 @@ export function herramientasMcp() {
 
 /** functionDeclarations de Gemini (usa parametersJsonSchema). */
 export function functionDeclarationsGemini() {
-  return ACCIONES.map((a) => ({
+  return ACCIONES.filter((a) => !a.soloMcp).map((a) => ({
     name: a.nombre,
     description: descripcionCompleta(a),
     parametersJsonSchema: esquemaJson(a),

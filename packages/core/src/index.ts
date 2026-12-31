@@ -5,6 +5,7 @@ export * from "./consultas";
 export * from "./utiles";
 export * from "./acciones/grupos";
 export * from "./acciones/tareas";
+export * from "./acciones/widget";
 export * from "./acciones/bloques";
 export * from "./acciones/compartir";
 export * from "./acciones/plantillas";

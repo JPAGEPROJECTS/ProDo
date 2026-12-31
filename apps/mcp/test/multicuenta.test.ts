@@ -422,6 +422,32 @@ describe.skipIf(!meta?.registration_endpoint)("MCP con cuentas vinculadas", () =
     expect(cuentas.data).toEqual([{ alias: "lili", propia: true }]);
   });
 
+  it("las lecturas del widget no llenan la actividad y su actuación no sirve para escribir", async () => {
+    const r = await mcp.callTool({ name: "resumen_widget", arguments: { cuenta: "lili" } });
+    expect(r.isError).toBeFalsy();
+    expect(r.structuredContent).toEqual(JSON.parse((r.content as { text: string }[])[0].text));
+
+    const actividad = await lili.sb.rpc("actividad_en_mi_cuenta", { p_limite: 200 });
+    const herramientas = (actividad.data as { herramienta: string }[]).map((f) => f.herramienta);
+    expect(herramientas).toContain("crear_tarea");
+    expect(herramientas).not.toContain("resumen_widget");
+
+    const autorizacion = { Authorization: `Bearer ${token}` };
+    const abierta = await createClient(SB, ANON, opciones(autorizacion)).rpc("abrir_actuacion", {
+      p_alias: "lili",
+      p_herramienta: "resumen_widget",
+    });
+    const widget = createClient(
+      SB,
+      ANON,
+      opciones({ ...autorizacion, "x-prodo-actuacion": abierta.data as string }),
+    );
+    expect((await widget.from("tareas").select("id")).error).toBeNull();
+    const escrita = await widget.from("tareas").update({ titulo: "oculta" }).eq("dueno_id", lili.id);
+    expect(escrita.error).toBeTruthy();
+    expect((await tareasDe(lili)).map((t) => t.titulo)).not.toContain("oculta");
+  });
+
   it("una cabecera inventada o de un vínculo revocado es un error, nunca la cuenta propia", async () => {
     const autorizacion = { Authorization: `Bearer ${token}` };
     const conCabecera = (actuacion: string) =>

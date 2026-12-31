@@ -4,6 +4,7 @@ import {
   diaLocal,
   ESQUEMA,
   idsDeMiDia,
+  juntarHoy,
   listarNotificaciones,
   mapaCompartidos,
   misAsignadas,
@@ -113,14 +114,13 @@ async function consultarTareas(
     return accion("buscar_tareas", { etiqueta: ruta.etiqueta, estado: "todas", limite: 200 });
   switch (ruta.vista) {
     case "hoy": {
-      // Hoy = con fecha límite hasta hoy (o vencidas) + las que la persona puso en "Mi día"
+      // Hoy = con fecha límite hasta hoy (o vencidas) + las de "Mi día" (regla en core: juntarHoy)
       const [porFecha, miDia] = await Promise.all([
         tareasEntre(sb, null, finDeHoy()) as Promise<TareaConEtiquetas[]>,
         // Si falla (por ejemplo, sin la tabla mi_dia todavía), Hoy sigue mostrando las de fecha
         tareasDeMiDia(sb, diaLocal()).catch(() => [] as TareaConEtiquetas[]),
       ]);
-      const ids = new Set(porFecha.map((t) => t.id));
-      return [...porFecha, ...miDia.filter((t) => !ids.has(t.id))];
+      return juntarHoy(porFecha, miDia);
     }
     case "proximas": {
       const hasta = finDeHoy();

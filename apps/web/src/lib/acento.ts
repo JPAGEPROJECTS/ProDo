@@ -1,4 +1,6 @@
 "use client";
+import { avisarApariencia } from "./apariencia";
+
 // Color de acento elegido en Ajustes → Apariencia (por defecto, lima). `tinta` = color legible sobre la muestra. Se guarda en el equipo, como el tema.
 // Los valores de cada color están en globals.css ([data-acento="…"]) para claro y oscuro.
 export const ACENTOS = [
@@ -25,4 +27,5 @@ export function aplicarAcento(a: Acento) {
   localStorage.setItem(CLAVE, a);
   if (a === "lima") document.documentElement.removeAttribute("data-acento");
   else document.documentElement.setAttribute("data-acento", a);
+  avisarApariencia();
 }
