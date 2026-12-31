@@ -1,5 +1,5 @@
 // Sign in, sign up and "my account". Mirrors Account.kt; on the web the account is required.
-import { getState, getEmail, isSignedIn, signIn, signOut, requestSync } from "/luna/data.js";
+import { getState, getEmail, isSignedIn, signIn, signOut, requestSync, changePassword, getLastSync } from "/luna/data.js";
 import {
   h, label, muted, card, header, primaryButton, secondaryButton, field, confirmDialog, installHint,
 } from "/luna/ui.js";
@@ -29,6 +29,31 @@ export function account(ctx) {
       buttons.forEach((b) => { b.disabled = false; });
       button.lastChild.textContent = text;
     }
+  }
+
+  function passwordCard() {
+    let next = "";
+    const note = h("p", { class: "d-message", role: "status" });
+    const input = field("Contraseña nueva", "", (v) => { next = v; }, { type: "password", autocomplete: "new-password" });
+    input.input.name = "new-password";
+    const user = h("input", { type: "email", autocomplete: "username", hidden: true });
+    user.value = getEmail() ?? "";
+    const change = secondaryButton("Cambiar contraseña", { icon: "key_round", type: "submit" });
+    return card(
+      label("Contraseña"),
+      muted("Es la misma cuenta que ProDo: el cambio vale para las dos."),
+      h("form", {
+        class: "stack", novalidate: true,
+        onsubmit: async (e) => {
+          e.preventDefault();
+          if (next.length < 6) { note.textContent = "La contraseña debe tener 6 caracteres o más."; return; }
+          change.disabled = true;
+          const error = await changePassword(next);
+          change.disabled = false;
+          note.textContent = error ?? "Contraseña cambiada.";
+          if (!error) { input.input.value = ""; next = ""; }
+        },
+      }, user, input, change, note));
   }
 
   function signedIn() {
@@ -66,6 +91,8 @@ export function account(ctx) {
       card(label("Sesión iniciada"), h("p", { class: "d-email" }, getEmail() ?? ""), saved),
       primaryButton("Compartir mi ciclo", { icon: "users", onclick: () => ctx.go("#/compartir") }),
       sync,
+      getLastSync() ? muted(`Última sincronización: ${new Intl.DateTimeFormat("es", { dateStyle: "medium", timeStyle: "short" }).format(getLastSync())}`) : null,
+      passwordCard(),
       leave,
       status,
     ];
@@ -106,12 +133,17 @@ export function account(ctx) {
 
     enterButton = primaryButton("Entrar", { icon: "log_in", type: "submit" });
     createButton = secondaryButton("Crear cuenta", { icon: "user_plus", type: "button", onclick: () => submit(true) });
+    const mail = field("Correo", email, (v) => { email = v; }, { type: "email", inputmode: "email", autocomplete: "username" });
+    mail.input.name = "email";
+    const secret = field("Contraseña", password, (v) => { password = v; }, { type: "password", autocomplete: "current-password" });
+    secret.input.name = "password";
     const form = h("form", { class: "stack", novalidate: true, onsubmit: (e) => { e.preventDefault(); submit(false); } },
-      field("Correo", email, (v) => { email = v; }, { type: "email", inputmode: "email", autocomplete: "username" }),
-      field("Contraseña", password, (v) => { password = v; }, { type: "password", autocomplete: "current-password" }),
+      mail,
+      secret,
       status,
       enterButton,
-      createButton);
+      createButton,
+      muted("¿Olvidaste tu contraseña? Si tu iPhone la guardó, búscala en Ajustes, Contraseñas."));
 
     return [
       header("Luna"),

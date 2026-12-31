@@ -1,8 +1,9 @@
 // Luna service worker: network first, cached app shell without a connection.
 // The cached files are replaced all together, so a deploy never leaves old and new modules mixed. Supabase is never cached.
-const CACHE = "luna-web-v1";
+const CACHE = "luna-web-v2";
 const SHELL = [
   "/luna", "/luna/styles.css", "/luna/app.js", "/luna/ui.js", "/luna/icons.js", "/luna/data.js", "/luna/engine.js",
+  "/luna/push.js", "/luna/gestures.js",
   "/luna/manifest.webmanifest", "/luna/icon-192.png", "/luna/apple-touch-icon.png",
   ...["c", "d", "e"].map((n) => `/luna/screens/${n}.css`),
   ...["today", "calendar", "daylog", "onboarding", "account", "settings", "insights", "sharing", "partner"]
@@ -12,7 +13,11 @@ const CONFIG = "/api/luna-config"; // Public values only.
 
 /** Downloads the whole shell and stores it only if every file arrived. */
 async function refreshShell() {
-  const responses = await Promise.all(SHELL.map((url) => fetch(url, { cache: "no-cache" })));
+  // Each body is read as it arrives: unread responses can hold every connection and stall the rest.
+  const responses = await Promise.all(SHELL.map(async (url) => {
+    const r = await fetch(url, { cache: "no-cache" });
+    return new Response(await r.blob(), { status: r.status, headers: r.headers });
+  }));
   if (!responses.every((r) => r.ok)) throw new Error("incomplete shell");
   const cache = await caches.open(CACHE);
   await Promise.all(responses.map((r, i) => cache.put(SHELL[i], r)));
@@ -59,4 +64,24 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => (await caches.match(key, { cacheName: CACHE })) ?? Response.error()),
   );
+});
+
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data?.json() ?? {};
+  } catch {
+    // A push without readable content still has to show something.
+  }
+  event.waitUntil(self.registration.showNotification(data.title || "Luna", {
+    body: data.body || "Tienes un recordatorio.", tag: data.tag, icon: "/luna/icon-192.png",
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+    const open = windows.find((w) => new URL(w.url).pathname === "/luna");
+    return open ? open.focus() : self.clients.openWindow("/luna");
+  }));
 });

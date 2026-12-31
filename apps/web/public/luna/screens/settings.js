@@ -1,12 +1,14 @@
-// Profile, account, appearance, data and about. Mirrors Settings.kt without reminders and lock.
+// Profile, account, appearance, data and about. Mirrors Settings.kt without the lock.
 import { isMinor, toDay, todayDay, toIso } from "/luna/engine.js";
 import {
   Catalog, getState, subscribe, getPref, setPref, isSignedIn, saveProfile, signOut, wipeRemote, exportJson, exportCsv,
 } from "/luna/data.js";
 import {
   h, title, label, muted, card, primaryButton, secondaryButton, choices, field, confirmDialog, applyAppearance,
+  switchRow,
   fmtDate,
 } from "/luna/ui.js";
+import * as push from "/luna/push.js";
 
 const ACCENTS = { "#B4543A": "Terracota", "#8A3B5C": "Ciruela", "#2F6B52": "Botella", "#946312": "Ámbar", "#2F6178": "Tinta" };
 
@@ -20,6 +22,8 @@ export function settings(ctx) {
     secondaryButton("Mi cuenta", { icon: "user", onclick: () => ctx.go("#/cuenta") }),
     secondaryButton(minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
       { icon: "users", onclick: () => ctx.go("#/compartir") }),
+    label("Recordatorios"),
+    reminderCard(),
     label("Apariencia"),
     appearanceCard(),
     label("Mis datos"),
@@ -136,6 +140,62 @@ function profileCard() {
       if (shown) stop();
     } else if (JSON.stringify(getState().profile) !== drawn) draw();
   });
+  return box;
+}
+
+function reminderCard() {
+  const box = card();
+  const status = h("p", { class: "d-message", role: "status" });
+  const say = (text) => { status.textContent = text ?? ""; };
+  const minor = isMinor(getState().profile);
+  const keep = (patch) => push.save(patch).then(() => say(""), () => say("No se pudo guardar. Se reintentará con conexión."));
+
+  async function draw() {
+    if (push.needsInstall()) {
+      box.replaceChildren(muted("En iPhone los avisos solo funcionan con Luna instalada: en Safari toca Compartir y Añadir a pantalla de inicio, y abre Luna desde ese icono."));
+      return;
+    }
+    if (!push.supported()) {
+      box.replaceChildren(muted("Este navegador no admite notificaciones. En iPhone hace falta iOS 16.4 o posterior."));
+      return;
+    }
+    if (!(await push.isOn().catch(() => false))) {
+      const start = primaryButton("Activar avisos", {
+        icon: "bell",
+        onclick: async () => {
+          start.disabled = true;
+          const error = await push.enable();
+          start.disabled = false;
+          say(error);
+          if (!error) draw();
+        },
+      });
+      box.replaceChildren(muted("Recibe un aviso cuando se acerque tu regla o para anotar tu día."), start, status);
+      return;
+    }
+    const options = push.settings();
+    const time = (text, key) => {
+      const input = field(text, options[key], (value) => { if (value) keep({ [key]: value }); }, { type: "time" });
+      return input;
+    };
+    const rows = [
+      switchRow("Regla próxima", options.period, (period) => keep({ period })),
+      !minor && switchRow("Días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Estimados, no sirven como anticonceptivo" }),
+      switchRow("Registrar mi día", options.log, (log) => keep({ log })),
+      time("Hora de los avisos", "at"),
+      switchRow("Pastilla", options.pill, (pill) => keep({ pill }).then(draw)),
+      options.pill && time("Hora de la pastilla", "pillAt"),
+      switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), {
+        subtitle: minor ? "Los avisos no mencionan la regla" : "Los avisos no mencionan la regla ni los días fértiles",
+      }),
+      muted("Las fechas se actualizan cada vez que abres Luna."),
+      secondaryButton("Desactivar avisos", { icon: "x", onclick: async () => { await push.disable(); draw(); } }),
+      status,
+    ];
+    box.replaceChildren(...rows.filter(Boolean));
+  }
+
+  draw();
   return box;
 }
 

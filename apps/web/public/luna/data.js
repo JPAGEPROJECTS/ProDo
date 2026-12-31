@@ -2,7 +2,7 @@
 // Every storage key starts with "luna-web:" because ProDo shares this origin.
 import { ageOf, todayDay, toIso } from "./engine.js";
 
-const KEY = { state: "luna-web:state", session: "luna-web:session", config: "luna-web:config", ended: "luna-web:ended" };
+const KEY = { state: "luna-web:state", session: "luna-web:session", config: "luna-web:config", ended: "luna-web:ended", synced: "luna-web:synced", push: "luna-web:push" };
 const PREF = "luna-web:pref:";
 const OFFLINE = "Sin conexión. Inténtalo de nuevo.";
 const SIGNED_OUT = "Inicia sesión para usar esta función.";
@@ -295,7 +295,20 @@ export async function signIn(email, password, create) {
   }
 }
 
+/** Milliseconds of the last complete sync on this device, or 0. */
+export const getLastSync = () => Number(read(KEY.synced)) || 0;
+
+/** Stops this device's notifications. Unsubscribing also works offline or with a dead session. */
+async function dropPush() {
+  const registration = await globalThis.navigator?.serviceWorker?.getRegistration("/luna");
+  const subscription = await registration?.pushManager?.getSubscription();
+  await subscription?.unsubscribe();
+}
+
 function clearDeviceData(tell = true) {
+  dropPush().catch(() => {});
+  write(KEY.push, null);
+  write(KEY.synced, null);
   write(KEY.ended, null);
   state = emptyState();
   write(KEY.state, state);
@@ -324,6 +337,36 @@ export async function wipeRemote() {
     return e instanceof Problem ? e.message : FAILED;
   } finally {
     wiping = false;
+  }
+}
+
+/** VAPID public key of the project, or "" if the server has none. */
+export const getVapidKey = async () => (await loadConfig()).vapid ?? "";
+
+/** Reminder settings of this device, or null. Forgotten on sign out. */
+export const getPushSettings = () => read(KEY.push);
+export const setPushSettings = (value) => write(KEY.push, value);
+
+export async function callFunction(name, args) {
+  const r = await rest("POST", `rpc/${name}`, args);
+  if (!r.ok) throw new Problem(FAILED);
+  return r.json;
+}
+
+/** Changes the password of the account (the same one ProDo uses). Null = ok. */
+export async function changePassword(password) {
+  try {
+    if (!session.access) return SIGNED_OUT;
+    if (expiry(session.access) - Date.now() / 1000 < 60) await refresh(session.access);
+    if (!session.access) return EXPIRED;
+    const r = await call("PUT", "/auth/v1/user", { password }, { Authorization: `Bearer ${session.access}` });
+    if (r.ok) return null;
+    if (r.json?.error_code === "same_password") return "Esa ya es tu contraseña actual.";
+    if (r.json?.error_code === "weak_password") return "La contraseña es muy débil. Usa al menos 6 caracteres.";
+    if (/reauth/i.test(r.text)) return "Por seguridad, cierra sesión, vuelve a entrar y repite el cambio.";
+    return FAILED;
+  } catch (e) {
+    return e instanceof Problem ? e.message : FAILED;
   }
 }
 
@@ -398,6 +441,7 @@ async function run() {
     intimacies: intimacies.map(intimacyRow),
   };
   const next = replay(server, state.outbox);
+  write(KEY.synced, Date.now());
   if (JSON.stringify(next) !== JSON.stringify(state)) commit(next);
   return true;
 }

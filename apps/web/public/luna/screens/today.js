@@ -2,7 +2,7 @@
 import { analyze, dayKind, isMinor, adviceForPhase, toIso, todayDay, PHASES, CONFIDENCE, HORMONAL } from "/luna/engine.js";
 import { getState, getLog, saveLog, getEnded, setEnded, Catalog } from "/luna/data.js";
 import {
-  h, icon, title, label, muted, card, empty, primaryButton, secondaryButton, iconButton, installHint,
+  h, icon, title, label, muted, card, empty, primaryButton, secondaryButton, iconButton, installHint, choices, multiChoices,
   fmtDate, fmtWeekday, fmtRange, fmtDays,
 } from "/luna/ui.js";
 import { svg, legendItem } from "/luna/screens/calendar.js";
@@ -64,6 +64,23 @@ export function today(ctx) {
   const logTitle = log ? "Editar el registro de hoy" : "Registrar cómo estoy hoy";
   const tips = a.phase ? adviceForPhase(a.phase, minor) : [];
 
+  // One tap each, saved at once; the full form stays one button below.
+  function quickLog() {
+    const today = () => getLog(toIso(now));
+    const set = (patch) => saveLog({ ...today(), ...patch });
+    const byIndex = (list) => Object.fromEntries(list.map((text, i) => [String(i), text]));
+    const value = today();
+    return card(
+      label("Registro rápido de hoy"),
+      h("strong", {}, "Sangrado"),
+      choices(byIndex(Catalog.FLOW), String(value.flow), (v) => set({ flow: Number(v) })),
+      h("strong", {}, "Dolor"),
+      choices(byIndex(Catalog.PAIN), String(value.pain), (v) => set({ pain: Number(v) })),
+      h("strong", {}, "Ánimo"),
+      multiChoices(Catalog.MOODS, [...value.moods], (moods) => set({ moods })),
+      muted("Se guarda al tocar."));
+  }
+
   return h("div", { class: "page" },
     h("div", { class: "row" },
       h("div", { class: "grow" }, label(fmtWeekday(now)), title(`Hola, ${profile.name || "tú"}`)),
@@ -94,6 +111,7 @@ export function today(ctx) {
         : null,
     a.alerts.map((text) => card(h("div", { class: "note-line alert" }, icon("triangle_alert", 20, "Aviso"), h("span", {}, text)))),
     cycleDay !== null ? periodAction() : null,
+    quickLog(),
     // Without a first period, marking it is the main action.
     cycleDay === null ? secondaryButton(logTitle, logOptions) : primaryButton(logTitle, logOptions),
     tips.length

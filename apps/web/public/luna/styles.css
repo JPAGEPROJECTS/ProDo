@@ -236,6 +236,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 
 /* iOS Safari: no double-tap zoom on controls, and date inputs that keep their width and height. */
 button, a, input, textarea { touch-action: manipulation; }
+.field input[type="time"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; }
 .field input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; }
 .field input[type="date"]::-webkit-date-and-time-value { min-height: 1.45em; margin: 0; text-align: left; }
 /* The visible height, without the browser bars. */
@@ -245,3 +246,15 @@ button, a, input, textarea { touch-action: manipulation; }
 
 /* The hidden attribute must win over display rules such as .card. */
 [hidden] { display: none !important; }
+
+/* Pull to refresh and offline notices. */
+.pull, .offline {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 20;
+  display: flex; align-items: center; gap: 6px; max-width: calc(100% - 24px);
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: var(--radius-l);
+  background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; pointer-events: none;
+}
+.pull { top: calc(8px + env(safe-area-inset-top)); }
+.offline { bottom: calc(76px + env(safe-area-inset-bottom)); }
+body:not(.with-tabs) .offline { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.cal-grid { touch-action: pan-y; }

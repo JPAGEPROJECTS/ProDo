@@ -5,6 +5,7 @@ import {
   h, icon, label, muted, card, empty, primaryButton, secondaryButton, iconButton,
   choices, multiChoices, switchRow, field, confirmDialog, fmtWeekday,
 } from "/luna/ui.js";
+import { onSwipe } from "/luna/gestures.js";
 
 const byIndex = (list) => Object.fromEntries(list.map((text, i) => [String(i), text]));
 
@@ -36,6 +37,7 @@ export function dayLog(ctx, isoDay) {
   // The router also calls this when the tab is hidden, so it only saves.
   el.onLeave = () => form.save();
   draw();
+  onSwipe(el, () => form.go(1), () => form.go(-1));
   return el;
 }
 
@@ -65,13 +67,15 @@ function dayForm(ctx, isoDay) {
     dispatchEvent(new HashChangeEvent("hashchange"));
   };
 
+  const go = (step) => { if (!addingRelation) open(day + step); };
+
   const top = h("div", { class: "row day-top" },
     iconButton("arrow_left", "Volver", () => ctx.back()),
     h("h1", { class: "day-title grow" }, fmtWeekday(day)),
     iconButton("chevron_left", "Día anterior", () => open(day - 1)),
     iconButton("chevron_right", "Día siguiente", () => open(day + 1)));
 
-  if (future) return { nodes: [top, ...futureDay(state, day, today, minor)], save, busy };
+  if (future) return { nodes: [top, ...futureDay(state, day, today, minor)], save, busy, go };
 
   const log = current();
   const section = (text, ...content) => h("section", { class: "stack" }, label(text), ...content);
@@ -121,7 +125,7 @@ function dayForm(ctx, isoDay) {
     minor ? null : relations(isoDay, (adding) => { addingRelation = adding; saveButton.hidden = adding; }),
     saveButton,
   ].filter(Boolean);
-  return { nodes, save, busy };
+  return { nodes, save, busy, go };
 }
 
 function futureDay(state, day, today, minor) {

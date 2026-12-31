@@ -2,6 +2,7 @@
 import { analyze, dayKind, isMinor, toIso, toDay, todayDay } from "/luna/engine.js";
 import { getState, getEnded } from "/luna/data.js";
 import { h, icon, title, label, muted, card, iconButton, secondaryButton, fmtDate, fmtMonth } from "/luna/ui.js";
+import { onSwipe } from "/luna/gestures.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -68,6 +69,8 @@ export function calendar(ctx) {
       logged ? mark("LOGGED", "cal-logged") : null,
       related.has(iso) ? h("span", { class: "cal-heart" }, icon("heart", 11)) : null));
   }
+
+  onSwipe(grid, () => move(offset + 1), () => move(offset - 1));
 
   return h("div", { class: "page" },
     title("Calendario"),

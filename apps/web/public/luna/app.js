@@ -1,5 +1,7 @@
 // Hash router. Screens return an element; this file decides which one is visible.
-import { getState, subscribe, isSignedIn, requestSync } from "/luna/data.js";
+import { getState, subscribe, isSignedIn, requestSync, getLastSync } from "/luna/data.js";
+import { startGestures } from "/luna/gestures.js";
+import { startReminders } from "/luna/push.js";
 import { todayDay } from "/luna/engine.js";
 import { h, icon, applyAppearance } from "/luna/ui.js";
 import { today } from "/luna/screens/today.js";
@@ -162,10 +164,49 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+// Offline and unsent changes, so she knows nothing was lost.
+const banner = h("div", { class: "offline", role: "status", hidden: true });
+document.body.append(banner);
+let bannerTimer;
+function paintBanner() {
+  const pending = isSignedIn() ? getState().outbox.length : 0;
+  const offline = !navigator.onLine;
+  const count = pending === 1 ? "1 cambio sin enviar" : `${pending} cambios sin enviar`;
+  const text = [offline ? "Sin conexión" : "", pending ? count : ""].filter(Boolean).join(". ");
+  banner.replaceChildren(icon(offline ? "cloud_off" : "cloud", 16), h("span", null, text));
+  banner.hidden = !text;
+}
+/** With a connection, a change normally leaves in a moment: only mention it if it stays. */
+function checkBanner() {
+  clearTimeout(bannerTimer);
+  if (!navigator.onLine || !banner.hidden) paintBanner();
+  else bannerTimer = setTimeout(paintBanner, 4000);
+}
+subscribe(checkBanner);
+addEventListener("online", checkBanner);
+addEventListener("offline", checkBanner);
+// A sync that empties the queue does not notify: look again now and then.
+setInterval(() => { if (!banner.hidden) paintBanner(); }, 3000);
+checkBanner();
+
+const clock = (ms) => new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit" }).format(new Date(ms));
+startGestures({
+  canBack: () => isSignedIn() && !resolve().tab && !document.querySelector("dialog[open]"),
+  back: () => ctx.back(),
+  canRefresh: () => isSignedIn() && LIVE.has(resolve().name) && !document.querySelector("dialog[open]"),
+  refresh: async () => {
+    const ok = await requestSync();
+    checkBanner();
+    if (ok) return `Actualizado a las ${clock(getLastSync())}`;
+    return getLastSync() ? `Sin conexión. Última vez: ${clock(getLastSync())}` : "Sin conexión";
+  },
+});
+
 history.replaceState({ depth: 0 }, "");
 applyAppearance();
 render(true);
 requestSync();
+startReminders();
 
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/luna/sw.js", { scope: "/luna" }).catch(() => {});
