@@ -3,6 +3,10 @@
 Rama `widget-iphone`, carpeta `C:\JPROJECTS\ProDo-widget`. Plan en `PLAN_WIDGET.md`, pedido en `PROMPT_WIDGET.md`.
 Estado al 31/12/2026. **Todavía sin publicar.**
 
+## Publicado el 2026-12-31
+
+Migraciones `20261231000000` y `20261231000100` aplicadas en producción y verificadas; web, MCP y APK publicados (incluye Luna 1.4); commit y push hechos. Comprobado en producción: `/abrir` responde 200 y `buscar_tareas` devuelve `en_hoy`. Falta: probar en iPhone, llamar `resumen_widget` con una cuenta vinculada y correr las pruebas que necesitan Supabase local. Donde más abajo diga que no está publicado, vale esta nota.
+
 ## Estado por fase
 
 | Fase | Qué | En el código |
