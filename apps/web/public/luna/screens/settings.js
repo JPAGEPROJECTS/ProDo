@@ -1,0 +1,250 @@
+// Profile, account, appearance, data and about. Mirrors Settings.kt without reminders and lock.
+import { isMinor, toDay, todayDay, toIso } from "/luna/engine.js";
+import {
+  Catalog, getState, subscribe, getPref, setPref, isSignedIn, saveProfile, signOut, wipeRemote, exportJson, exportCsv,
+} from "/luna/data.js";
+import {
+  h, title, label, muted, card, primaryButton, secondaryButton, choices, field, confirmDialog, applyAppearance,
+  fmtDate,
+} from "/luna/ui.js";
+
+const ACCENTS = { "#B4543A": "Terracota", "#8A3B5C": "Ciruela", "#2F6B52": "Botella", "#946312": "Ámbar", "#2F6178": "Tinta" };
+
+export function settings(ctx) {
+  const minor = isMinor(getState().profile);
+  return h("div", { class: "page" },
+    title("Ajustes"),
+    label("Mi perfil"),
+    profileCard(),
+    label("Cuenta"),
+    secondaryButton("Mi cuenta", { icon: "user", onclick: () => ctx.go("#/cuenta") }),
+    secondaryButton(minor ? "Compartir con una persona de confianza" : "Compartir con mi pareja",
+      { icon: "users", onclick: () => ctx.go("#/compartir") }),
+    label("Apariencia"),
+    appearanceCard(),
+    label("Mis datos"),
+    dataCard(ctx),
+    label("Acerca de Luna"),
+    aboutCard(minor));
+}
+
+function profileCard() {
+  /** Only what she changed here: saving must not write back values that a sync has replaced. */
+  let edits = {};
+  const status = h("p", { class: "d-message", role: "status" });
+  const box = card();
+  let drawn = "";
+  const value = (key) => edits[key] ?? getState().profile[key];
+  const edit = (key, v) => {
+    edits[key] = v;
+    status.textContent = "";
+  };
+
+  function text(name, key, maxlength) {
+    return field(name, value(key) ?? "", (v) => edit(key, v), { maxlength, autocomplete: "nickname" });
+  }
+
+  function number(name, key) {
+    const wrap = field(name, String(value(key)), (v) => {
+      const digits = v.replace(/\D/g, "").slice(0, 2);
+      if (digits !== v) wrap.input.value = digits;
+      edit(key, digits);
+    }, { inputmode: "numeric", maxlength: 2 });
+    return wrap;
+  }
+
+  function birthRow() {
+    const birth = getState().profile.birth_date;
+    if (birth) return muted(`Fecha de nacimiento: ${fmtDate(toDay(birth))} de ${birth.slice(0, 4)}. No se puede cambiar.`);
+    let chosen = "";
+    const year = new Date().getFullYear();
+    const wrap = field("Fecha de nacimiento", "", (v) => { chosen = v; }, { type: "date" });
+    wrap.input.min = `${year - 80}-01-01`;
+    wrap.input.max = `${year - 8}-12-31`;
+    return h("div", { class: "stack" }, wrap, secondaryButton("Guardar fecha de nacimiento", {
+      icon: "calendar",
+      onclick: async () => {
+        if (!chosen || chosen < wrap.input.min || chosen > wrap.input.max) {
+          status.textContent = "Elige una fecha válida.";
+          return;
+        }
+        const ok = await confirmDialog("Confirma la fecha",
+          `Naciste el ${fmtDate(toDay(chosen))} de ${chosen.slice(0, 4)}. Después no se podrá cambiar.`, "Guardar");
+        if (!ok) return;
+        const becomesMinor = isMinor({ birth_date: chosen });
+        saveProfile(becomesMinor ? { birth_date: chosen, goal: "track" } : { birth_date: chosen });
+        draw();
+      },
+    }));
+  }
+
+  function save() {
+    const minor = isMinor(getState().profile);
+    const patch = {};
+    const limits = [
+      ["cycle_length", 15, 60, "El ciclo debe estar entre 15 y 60 días."],
+      ["period_length", 1, 14, "La regla debe durar entre 1 y 14 días."],
+      ["luteal_length", 9, 18, "La fase lútea debe estar entre 9 y 18 días."],
+    ];
+    for (const [key, min, max, message] of limits) {
+      if (edits[key] === undefined) continue;
+      const n = Number(edits[key]);
+      if (!(n >= min && n <= max)) {
+        status.textContent = message;
+        return;
+      }
+      patch[key] = n;
+    }
+    if (edits.name !== undefined) patch.name = edits.name.trim();
+    if (edits.method !== undefined) patch.method = edits.method;
+    if (minor) patch.goal = "track";
+    else if (edits.goal !== undefined) patch.goal = edits.goal;
+    edits = {};
+    saveProfile(patch);
+    draw();
+    status.textContent = "Perfil guardado.";
+  }
+
+  function draw() {
+    const profile = getState().profile;
+    const minor = isMinor(profile);
+    drawn = JSON.stringify(profile);
+    const methods = { ...Catalog.METHODS };
+    if (minor) delete methods.condom;
+    box.replaceChildren(...[
+      text("Nombre", "name", 40),
+      birthRow(),
+      number("Duración del ciclo (días)", "cycle_length"),
+      number("Duración de la regla (días)", "period_length"),
+      number("Fase lútea (días)", "luteal_length"),
+      muted("La fase lútea va de la ovulación a la regla; si no la conoces, deja 14. Con varios ciclos registrados, Luna usa tus datos."),
+      !minor && h("p", {}, "Mi objetivo"),
+      !minor && choices(Catalog.GOALS, value("goal"), (code) => edit("goal", code)),
+      h("p", {}, minor ? "Tratamiento hormonal o DIU" : "Método anticonceptivo"),
+      choices(methods, value("method"), (code) => edit("method", code)),
+      primaryButton("Guardar perfil", { icon: "check", onclick: save }),
+      status,
+    ].filter(Boolean));
+  }
+
+  draw();
+  // A sync that finishes while the screen is open refreshes the untouched fields.
+  let shown = false;
+  const stop = subscribe(() => {
+    shown ||= box.isConnected;
+    if (!box.isConnected) {
+      if (shown) stop();
+    } else if (JSON.stringify(getState().profile) !== drawn) draw();
+  });
+  return box;
+}
+
+function appearanceCard() {
+  const set = (key, value) => {
+    setPref(key, value);
+    applyAppearance();
+  };
+  return card(
+    h("p", {}, "Tema"),
+    choices({ system: "Del sistema", light: "Claro", dark: "Oscuro" }, getPref("theme") || "system", (v) => set("theme", v)),
+    h("p", {}, "Color"),
+    choices(ACCENTS, getPref("accent") || "#B4543A", (v) => set("accent", v)));
+}
+
+/** The share sheet is the reliable way to keep a file from an installed web app on iPhone. */
+async function save(name, type, content) {
+  const file = new File([content], name, { type });
+  // iPad reports itself as a Mac.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return "Archivo listo.";
+    } catch (e) {
+      if (e.name === "AbortError") return "";
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const link = h("a", { href: url, download: name });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return "Archivo guardado.";
+}
+
+function dataCard(ctx) {
+  const status = h("p", { class: "d-message", role: "status" });
+  const stamp = () => toIso(todayDay());
+  const run = async (name, type, make) => {
+    try {
+      status.textContent = await save(name, type, make());
+    } catch {
+      status.textContent = "No se pudo guardar el archivo.";
+    }
+  };
+
+  const wipe = secondaryButton("Borrar mis datos", {
+    icon: "trash_2",
+    onclick: async () => {
+      status.textContent = "";
+      if (!isSignedIn()) {
+        status.textContent = "Para borrar tus datos, entra primero en tu cuenta.";
+        return;
+      }
+      const first = await confirmDialog("Borrar mis datos",
+        "Se borrarán tus registros de Luna en la nube y en este dispositivo, y se cerrará la sesión. Tu usuario (el mismo de ProDo) no se elimina.",
+        "Continuar");
+      if (!first) return;
+      const days = Object.keys(getState().logs).length;
+      const second = await confirmDialog("¿Seguro que quieres borrar todo?",
+        "Esto no se puede deshacer" + (days === 0 ? "." : `. Tienes ${days} días registrados.`),
+        "Borrar definitivamente");
+      if (!second) return;
+      wipe.disabled = true;
+      status.textContent = "Borrando…";
+      let error;
+      try {
+        // Local data stays if the cloud copy could not be deleted, so she can try again.
+        error = await wipeRemote();
+        if (!error) await signOut();
+      } catch {
+        error = "No se pudo completar. Revisa tu conexión e inténtalo otra vez.";
+      }
+      wipe.disabled = false;
+      if (error) {
+        status.textContent = error;
+        return;
+      }
+      ctx.go("#/cuenta");
+      ctx.rerender();
+    },
+  });
+
+  return card(
+    muted("El archivo exportado no tiene contraseña: guárdalo en un lugar privado."),
+    secondaryButton("Exportar copia completa (JSON)", {
+      icon: "download",
+      onclick: () => run(`luna-${stamp()}.json`, "application/json", exportJson),
+    }),
+    secondaryButton("Exportar para hoja de cálculo (CSV)", {
+      icon: "download",
+      onclick: () => run(`luna-${stamp()}.csv`, "text/csv", exportCsv),
+    }),
+    wipe,
+    status);
+}
+
+function aboutCard(minor) {
+  return card(
+    muted("Luna calcula estimaciones a partir de lo que registras. Los ciclos cambian y las fechas pueden fallar."),
+    muted(minor
+      ? "Luna no reemplaza a un profesional de salud: si algo te preocupa, coméntalo con un adulto de confianza o con un médico."
+      : "No es un método anticonceptivo ni ayuda a saber que un día no hay riesgo de embarazo. Tampoco reemplaza a un profesional de salud: si algo te preocupa, consúltalo."),
+    muted("Tus datos se guardan en este dispositivo y en la nube (el mismo servidor y usuario que ProDo, en un espacio propio de Luna)."),
+    muted("La persona con quien compartes ve solo lo que actives; tus notas nunca."),
+    muted("La versión web no tiene recordatorios, bloqueo con PIN, widgets ni asistente."),
+    /Android/.test(navigator.userAgent) &&
+      h("a", { class: "btn", href: "/descargas/Luna.apk" }, "Descargar la app para Android"));
+}

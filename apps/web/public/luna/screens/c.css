@@ -1,0 +1,71 @@
+/* Today, calendar and day log. */
+
+.headline { margin: 0; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.subhead { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.3; }
+
+.note-line { display: flex; gap: 12px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
+.note-line svg { flex: none; }
+.note-line.alert svg { color: var(--ovulation); }
+.note-line.tip svg { color: var(--fertile); }
+
+button.entry { display: flex; flex-direction: row; align-items: center; gap: 14px; width: 100%; min-height: 64px; text-align: left; font: inherit; color: var(--text); cursor: pointer; }
+.entry .grow { display: flex; flex-direction: column; }
+.entry .muted { display: block; }
+.entry svg { flex: none; }
+.entry-icon, .relation-icon, .legend-heart { display: inline-flex; color: var(--accent); }
+
+/* Cycle dial */
+.dial { position: relative; width: 100%; max-width: 320px; aspect-ratio: 1; margin-inline: auto; }
+.dial > svg { display: block; width: 100%; height: 100%; }
+.dial line { stroke-linecap: round; }
+.dial-rim { fill: none; stroke: var(--line); stroke-width: 1; }
+.dial-period { stroke: var(--period); }
+.dial-predicted { fill: none; stroke: var(--period); stroke-width: 1.5; }
+.dial-ovulation { fill: none; stroke: var(--ovulation); stroke-width: 3; }
+.dial-fertile { stroke: var(--fertile); }
+.dial-hidden { stroke: var(--line); }
+.dial-none { stroke: var(--muted); opacity: 0.55; }
+.dial-pointer { stroke: var(--accent); }
+.dial-today { fill: var(--accent); }
+.dial-text { position: absolute; inset: 21%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.dial-number { font-family: var(--font-display); font-size: 68px; font-weight: 600; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.dial-phase { font-family: var(--font-display); font-size: 20px; font-weight: 600; line-height: 1.2; color: var(--accent); }
+
+/* Marks and legend */
+.mark { display: block; flex: none; overflow: visible; }
+.mark-period circle { fill: var(--period); }
+.mark-predicted circle { fill: none; stroke: var(--period); stroke-width: 2; stroke-dasharray: 7 5; }
+.mark-fertile line { stroke: var(--fertile); stroke-width: 4; stroke-linecap: round; }
+.mark-ovulation circle { fill: none; stroke: var(--ovulation); stroke-width: 3; }
+.mark-ovulation circle + circle { stroke-width: 1; }
+.mark-logged circle { fill: var(--text); }
+.mark-today rect { fill: none; stroke: var(--accent); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.legend-center { justify-content: center; }
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-item .mark { width: 14px; height: 14px; }
+.legend-item .mark-logged { width: 6px; height: 6px; }
+.legend-item .mark-predicted circle { stroke-width: 4; }
+.legend-item .mark-ovulation circle { stroke-width: 6; }
+.legend-item .mark-ovulation circle + circle { display: none; }
+.legend-item .mark-fertile line { stroke-width: 8; }
+.legend-item .mark-today rect { stroke-width: 4; }
+
+/* Month grid: full width, so seven targets fit on small phones. */
+.cal-month { margin: 0; font-family: var(--font-display); font-size: 20px; text-align: center; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-inline: -6px; }
+.cal-head { text-align: center; font-size: 12px; font-weight: 700; color: var(--muted); padding-block: 4px; }
+.cal-day { position: relative; height: 56px; min-width: 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cal-num { position: absolute; top: 10px; left: 50%; width: 36px; height: 36px; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; }
+.cal-num .mark { position: absolute; inset: 0; width: 36px; height: 36px; }
+.cal-num span { position: relative; }
+.kind-period .cal-num { color: var(--bg); }
+.is-today { font-weight: 700; }
+.cal-today { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); }
+.cal-logged { position: absolute; bottom: 4px; left: calc(50% - 2.5px); width: 5px; height: 5px; }
+.cal-heart { position: absolute; top: 4px; right: 4px; display: inline-flex; color: var(--accent); }
+
+/* Day log */
+.day-top { margin-inline: -8px; gap: 2px; }
+.day-title { margin: 0; min-width: 0; padding-inline: 4px; font-family: var(--font-display); font-size: 18px; line-height: 1.2; }
+.day-save { position: sticky; bottom: 0; padding-block: 10px calc(10px + env(safe-area-inset-bottom)); background: var(--bg); }

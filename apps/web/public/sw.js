@@ -149,7 +149,7 @@ self.addEventListener("activate", (event) => {
         }
       }
       await Promise.all(
-        claves.filter((k) => !CACHES_VIGENTES.includes(k)).map((k) => caches.delete(k)),
+        claves.filter((k) => k.startsWith("prodo-") && !CACHES_VIGENTES.includes(k)).map((k) => caches.delete(k)),
       );
       if (self.registration.navigationPreload) await self.registration.navigationPreload.enable().catch(() => null);
       await self.clients.claim();
@@ -222,6 +222,9 @@ self.addEventListener("fetch", (event) => {
     if (esStorageSupabase(url)) event.respondWith(cachePrimero(req, CACHE_IMAGENES, MAX_IMAGENES));
     return;
   }
+
+  // Luna (/luna) es otra app con su propio service worker: aquí no se guarda nada suyo
+  if (url.pathname === "/luna" || url.pathname.startsWith("/luna/")) return;
 
   // Nunca: API, MCP, OAuth, descargas (el APK pesa) ni datos de desarrollo
   if (/^\/(api|mcp|oauth|descargas|auth)(\/|$)/.test(url.pathname) || url.pathname.startsWith("/_next/webpack-hmr"))

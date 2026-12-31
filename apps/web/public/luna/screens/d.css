@@ -1,0 +1,44 @@
+/* Onboarding, account and settings. */
+.d-moon { color: var(--accent); margin-top: 24px; }
+.d-lead { font-size: 18px; line-height: 1.45; }
+.d-fact { display: flex; gap: 12px; font-size: 14px; line-height: 1.45; }
+.d-fact svg { flex: none; color: var(--accent); }
+.d-fact p { margin: 0; }
+.d-strong { font-weight: 700; }
+.d-email { font-size: 18px; overflow-wrap: anywhere; }
+.d-message { color: var(--accent); font-size: 14px; }
+.d-message:empty { display: none; }
+
+.d-top { display: flex; align-items: center; gap: 8px; }
+.d-progress { display: flex; flex: 1; gap: 6px; }
+.d-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.d-progress span.on { background: var(--accent); }
+
+.d-date { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.d-date > * { min-width: 0; }
+.d-date input { width: 100%; box-sizing: border-box; }
+
+.d-month { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: 18px; }
+.d-spacer { width: 44px; }
+.d-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; }
+.d-weekday { color: var(--muted); font-size: 12px; font-weight: 700; }
+.d-day {
+  width: 100%;
+  max-width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.d-day[aria-pressed="true"] { background: var(--period); color: var(--bg); }
+.d-day:disabled { opacity: 0.35; cursor: default; }
+
+.d-stepper { display: flex; align-items: center; gap: 8px; }
+.d-value { flex: 1; font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.d-stepper .d-sign { flex: none; width: 64px; justify-content: center; font-size: 20px; }

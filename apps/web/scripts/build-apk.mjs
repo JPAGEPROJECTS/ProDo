@@ -47,6 +47,8 @@ const envBuild = {
 correr("npx next build", { env: envBuild });
 // El APK publicado para descargar (public/descargas) no debe ir dentro del propio APK
 rmSync(join(web, "out/descargas"), { recursive: true, force: true });
+// La web de Luna solo vive en Vercel
+rmSync(join(web, "out/luna"), { recursive: true, force: true });
 
 // ---------- 2. Proyecto Android ----------
 if (!existsSync(join(web, "android"))) correr("npx cap add android");
