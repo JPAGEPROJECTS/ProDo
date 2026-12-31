@@ -1,5 +1,7 @@
 // Port of screens/Partner.kt: read-only view of what someone shares with me.
 import { getState, emptyLog, sharedView, Catalog } from "/luna/data.js";
+import { dial, legend } from "/luna/screens/today.js";
+import { dayEditor, relationsCard, analysisCards } from "/luna/screens/shared-tools.js";
 import { analyze, dayKind, todayDay, toIso, ageOf, adviceForPartner, PHASES, CONFIDENCE } from "/luna/engine.js";
 import {
   h, icon, label, muted, card, header, empty, secondaryButton, iconButton, fmtDate, fmtMonth,
@@ -27,7 +29,7 @@ function complete(state) {
 }
 
 /** [part] is "summary" or "calendar" for the companion tabs; [heading] replaces the back header. */
-export function partner(ctx, shareId, { part = "all", heading } = {}) {
+export function partner(ctx, shareId, { part = "all", heading, footer } = {}) {
   const page = h("div", { class: "page" });
   const today = todayDay();
   const now = new Date(today * 86400000);
@@ -61,7 +63,11 @@ export function partner(ctx, shareId, { part = "all", heading } = {}) {
         showFertile && a.fertile && muted("Es una estimación. No sirve para evitar un embarazo."));
     }
     const tips = phase ? adviceForPartner(hidden ? "FOLLICULAR" : phase) : [];
-    return [main, tips.length > 0 && card(label("Cómo acompañar"),
+    const ring = a.cycleDay !== null && [
+      dial(state, a, today, a.cycleDay, !showFertile, { hide: !showFertile, whose: "su" }),
+      legend(!showFertile, showFertile ? a : { ...a, ovulation: null }),
+    ];
+    return [...(ring || []), main, tips.length > 0 && card(label("Cómo acompañar"),
       ...tips.map((tip) => h("div", { class: "e-tip" }, icon("heart_handshake", 20), h("span", {}, tip))))];
   }
 
@@ -114,7 +120,8 @@ export function partner(ctx, shareId, { part = "all", heading } = {}) {
     }
     if (perms.mood && log.moods?.length) lines.push(`Ánimo: ${names(log.moods, Catalog.MOODS)}`);
     return card(label(selected === today ? "Hoy" : fmtDate(selected)),
-      ...(lines.length ? lines.map((l) => h("div", {}, l)) : [muted("Sin registros ese día.")]));
+      ...(lines.length ? lines.map((l) => h("div", {}, l)) : [muted("Sin registros ese día.")]),
+      perms.log_day && selected <= today && dayEditor(shareId, toIso(selected), log, load));
   }
 
   function content() {
@@ -129,26 +136,24 @@ export function partner(ctx, shareId, { part = "all", heading } = {}) {
 
     const withSummary = part !== "calendar";
     const withCalendar = part !== "summary";
+    if (part === "insights") return analysisCards(state, perms.cycle ? analyze(state, today) : null);
     if (a && withSummary) out.push(...summaryCards(a, showFertile));
     // Without the cycle, Today still shows what she wrote today.
-    if (part === "summary" && !a && (perms.symptoms || perms.mood)) out.push(dayCard(perms));
-    if (withCalendar && (perms.cycle || perms.symptoms || perms.mood || showIntimacy)) {
+    if (part === "summary" && (perms.log_day || (!a && (perms.symptoms || perms.mood)))) out.push(dayCard(perms));
+    if (withCalendar && (perms.cycle || perms.symptoms || perms.mood || perms.log_day || showIntimacy)) {
       out.push(...calendar(a, showFertile));
       if (perms.cycle) {
         out.push(muted("Relleno: regla registrada. Borde rojo: regla prevista." +
           (showFertile ? " Borde verde: fértil. Borde ámbar: ovulación." : "")));
       }
-      if (perms.symptoms || perms.mood) out.push(dayCard(perms));
+      if (perms.symptoms || perms.mood || perms.log_day) out.push(dayCard(perms));
     }
-    if (withCalendar && showIntimacy) {
-      const recent = [...state.intimacies].sort((x, y) => y.day.localeCompare(x.day)).slice(0, 10);
-      out.push(card(label("Relaciones"),
-        !recent.length && muted("No hay ninguna registrada."),
-        ...recent.map((i) => h("div", {},
-          `${fmtDate(Date.parse(`${i.day}T00:00:00Z`) / 86400000)}: ${Catalog.PROTECTION[i.protection] ?? i.protection}` +
-          (i.emergency_pill ? ", pastilla de emergencia" : "")))));
+    const canAdd = perms.log_intimacy && viewerAdult;
+    if (showIntimacy || canAdd) {
+      const day = toIso(part === "summary" || selected > today ? today : selected);
+      out.push(relationsCard(shareId, state.intimacies, day, canAdd, load));
     }
-    if (!perms.cycle && !perms.symptoms && !perms.mood && !showIntimacy) {
+    if (!perms.cycle && !perms.symptoms && !perms.mood && !showIntimacy && !perms.log_day && !perms.log_intimacy) {
       out.push(empty("eye_off", "Por ahora no comparte ninguna información."));
     }
     return out;
@@ -165,7 +170,7 @@ export function partner(ctx, shareId, { part = "all", heading } = {}) {
       }
     } else {
       if (error) nodes.push(card(muted(`${error} Estás viendo lo último que se cargó.`)));
-      nodes.push(...content(),
+      nodes.push(...content(), ...(footer ? footer() : []),
         secondaryButton("Actualizar", { icon: "refresh_cw", disabled: loading, onclick: load }),
         muted("Solo lectura. Ves únicamente lo que esta persona activó. Las fechas son estimaciones; no sirven como anticonceptivo ni como consejo médico."));
     }

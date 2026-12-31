@@ -155,6 +155,7 @@ function relations(isoDay, onAdding) {
         h("div", { class: "grow" },
           h("strong", {}, Catalog.PROTECTION[item.protection] ?? item.protection),
           item.emergency_pill ? muted("Con pastilla de emergencia") : null,
+          item.added_by ? muted("Anotada por tu pareja") : null,
           item.note ? muted(item.note) : null),
         iconButton("trash_2", "Borrar este registro", async () => {
           if (!(await confirmDialog("Borrar registro", "Se eliminará esta relación anotada.", "Borrar"))) return;

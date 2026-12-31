@@ -30,8 +30,8 @@ export function settings(ctx) {
       { icon: "users", onclick: () => ctx.go("#/compartir") }),
     label("Modo pareja"),
     mode,
-    !companion && label("Recordatorios"),
-    !companion && reminderCard(),
+    label("Recordatorios"),
+    reminderCard(),
     label("Apariencia"),
     appearanceCard(),
     label("Mis datos"),
@@ -181,7 +181,7 @@ function reminderCard() {
           if (!error) draw();
         },
       });
-      box.replaceChildren(muted("Recibe un aviso cuando se acerque tu regla o para anotar tu día."), start, status);
+      box.replaceChildren(muted(getState().profile.companion ? "Recibe un aviso cuando se acerque su regla o te envíe un mensaje." : "Recibe un aviso cuando se acerque tu regla o para anotar tu día."), start, status);
       return;
     }
     const options = push.settings();
@@ -189,7 +189,16 @@ function reminderCard() {
       const input = field(text, options[key], (value) => { if (value) keep({ [key]: value }); }, { type: "time" });
       return input;
     };
-    const rows = [
+    const companion = getState().profile.companion;
+    const rows = companion ? [
+      switchRow("Su regla se acerca", options.period, (period) => keep({ period }), { subtitle: "Si comparte su ciclo contigo" }),
+      !minor && switchRow("Sus días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Solo si te los comparte" }),
+      time("Hora de los avisos", "at"),
+      switchRow("Modo discreto", options.discreet, (discreet) => keep({ discreet }), { subtitle: "Los avisos no mencionan su ciclo" }),
+      muted("Los mensajes que te envíe también llegan como aviso."),
+      secondaryButton("Desactivar avisos", { icon: "x", onclick: async () => { await push.disable(); draw(); } }),
+      status,
+    ] : [
       switchRow("Regla próxima", options.period, (period) => keep({ period })),
       !minor && switchRow("Días fértiles", options.fertile, (fertile) => keep({ fertile }), { subtitle: "Estimados, no sirven como anticonceptivo" }),
       switchRow("Registrar mi día", options.log, (log) => keep({ log })),

@@ -7,6 +7,7 @@ import {
 } from "/luna/ui.js";
 import { svg, legendItem } from "/luna/screens/calendar.js";
 import { sharedWithMe } from "/luna/screens/companion.js";
+import { inbox, sendToViewer } from "/luna/screens/notes.js";
 
 /** True while asking which was the last day of bleeding. */
 let asking = false;
@@ -87,6 +88,7 @@ export function today(ctx) {
       h("div", { class: "grow" }, label(fmtWeekday(now)), title(`Hola, ${profile.name || "tú"}`)),
       iconButton("share_2", shareTitle, () => ctx.go("#/compartir"))),
     installHint(),
+    inbox(),
     sharedWithMe(ctx),
     cycleDay === null
       ? [
@@ -119,6 +121,7 @@ export function today(ctx) {
     tips.length
       ? card(label("Para estos días"), tips.map((t) => h("div", { class: "note-line tip" }, icon("leaf", 18), h("span", {}, t))))
       : null,
+    sendToViewer(),
     h("button", { type: "button", class: "card entry", onclick: () => ctx.go("#/compartir") },
       h("span", { class: "entry-icon" }, icon("heart_handshake", 24)),
       h("span", { class: "grow" }, h("strong", {}, shareTitle), muted("Tú eliges qué puede ver. También puedes ver lo que compartan contigo.")),
@@ -141,11 +144,12 @@ function nextPeriod(a, now, open) {
 }
 
 /** One mark per day of the current cycle, like the face of a paper dial. */
-function dial(state, a, now, cycleDay, minor) {
+/** [hide] leaves fertile days and ovulation out of a shared dial that may not show them. */
+export function dial(state, a, now, cycleDay, minor, { hide = false, whose = "tu" } = {}) {
   const total = Math.min(Math.max(a.cycleLength, cycleDay, 1), 90);
   const first = now - (cycleDay - 1);
   // No phase while predictions are paused (positive test or no period for months).
-  const phase = a.phase ? PHASES[a.phase] : "En pausa";
+  const phase = hide && a.phase === "OVULATION" ? "Mitad del ciclo" : a.phase ? PHASES[a.phase] : "En pausa";
   const mid = 160;
   const outer = 152;
   const inner = outer - 24;
@@ -168,7 +172,8 @@ function dial(state, a, now, cycleDay, minor) {
   root.append(svg("circle", { class: "dial-rim", cx: mid, cy: mid, r: inner - 10 }));
   const width = Math.min(((2 * Math.PI * band) / total) * 0.55, 9);
   for (let i = 0; i < total; i++) {
-    const kind = dayKind(a, state, first + i);
+    let kind = dayKind(a, state, first + i);
+    if (hide && (kind === "FERTILE" || kind === "OVULATION")) kind = "NONE";
     if (kind === "PERIOD") line("dial-period", i, inner, outer, width);
     else if (kind === "PREDICTED_PERIOD") {
       dot("dial-predicted", i, outer, width / 2);
@@ -184,7 +189,7 @@ function dial(state, a, now, cycleDay, minor) {
   line("dial-pointer", here, inner - 22, inner - 6, 3);
   dot("dial-today", here, inner - 10, 6);
 
-  return h("div", { class: "dial", role: "img", "aria-label": `Día ${cycleDay} de tu ciclo, ${fmtDate(now)}. ${phase}.` },
+  return h("div", { class: "dial", role: "img", "aria-label": `Día ${cycleDay} de ${whose} ciclo, ${fmtDate(now)}. ${phase}.` },
     root,
     h("div", { class: "dial-text", "aria-hidden": "true" },
       label("Día del ciclo"),
@@ -192,7 +197,7 @@ function dial(state, a, now, cycleDay, minor) {
       h("span", { class: "dial-phase" }, phase)));
 }
 
-const legend = (minor, a) =>
+export const legend = (minor, a) =>
   h("div", { class: "legend legend-center" },
     legendItem("PERIOD", "Regla"),
     a.nextPeriodDay !== null || a.bleeding ? legendItem("PREDICTED", "Regla estimada") : null,

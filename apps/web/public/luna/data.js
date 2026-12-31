@@ -438,7 +438,8 @@ async function run() {
     // Without a profile in the account, the one being filled in here stays.
     profile: profiles.length ? profileRow(profiles[0]) : state.profile,
     logs: Object.fromEntries(logs.map((l) => [l.day, logRow(l)])),
-    intimacies: intimacies.map(intimacyRow),
+    // added_by is read only: the queue never sends it back.
+    intimacies: intimacies.map((i) => ({ ...intimacyRow(i), ...(i.added_by ? { added_by: i.added_by } : {}) })),
   };
   const next = replay(server, state.outbox);
   write(KEY.synced, Date.now());
@@ -468,6 +469,7 @@ const message = (promise) => promise.then(() => null, (e) => e.message);
 const perms = (o) => ({
   cycle: Boolean(o.cycle), fertile: Boolean(o.fertile), symptoms: Boolean(o.symptoms),
   mood: Boolean(o.mood), intimacy: Boolean(o.intimacy),
+  log_day: Boolean(o.log_day), log_intimacy: Boolean(o.log_intimacy),
 });
 
 export const createInvite = (chosen) =>
@@ -477,6 +479,7 @@ export const createInvite = (chosen) =>
     const p = perms(chosen);
     const r = expect(await rpc("create_invite", {
       p_cycle: p.cycle, p_fertile: p.fertile, p_symptoms: p.symptoms, p_mood: p.mood, p_intimacy: p.intimacy,
+      p_log_day: p.log_day, p_log_intimacy: p.log_intimacy,
     }));
     return { code: r.json.code, expires_at: r.json.expires_at };
   });
@@ -520,6 +523,24 @@ export const updateShare = (id, chosen) =>
 export const removeShare = (id) =>
   message(guard(async () =>
     changed(await rest("DELETE", `shares?id=eq.${encodeURIComponent(id)}`, undefined, RETURN_ROWS))));
+
+// What a partner may write, and the short messages between both.
+const run_ = (name, args) => message(guard(async () => { await callFunction(name, args); }));
+
+export const partnerSaveIntimacy = (share, item) => run_("partner_save_intimacy", {
+  p_share: share, p_id: item.id ?? globalThis.crypto.randomUUID(), p_day: item.day,
+  p_protection: item.protection, p_emergency: item.emergency_pill,
+});
+export const partnerDeleteIntimacy = (share, id) => run_("partner_delete_intimacy", { p_share: share, p_id: id });
+export const partnerSaveLog = (share, day, log) => run_("partner_save_log", {
+  p_share: share, p_day: day, p_flow: log.flow, p_pain: log.pain, p_moods: log.moods,
+});
+export const sendGesture = (share, text) => message(guard(async () => {
+  const r = expect(await rpc("send_gesture", { p_share: share, p_message: text }));
+  if (r.json === "limit") throw new Problem("Ya enviaste varios mensajes. Espera un rato.");
+}));
+export const myGestures = () => guard(async () => expect(await rpc("my_gestures")).json ?? []);
+export const seeGestures = () => run_("see_gestures", {});
 
 export const sharedView = (id) =>
   guard(async () => {

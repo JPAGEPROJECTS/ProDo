@@ -1,12 +1,12 @@
 // Luna service worker: network first, cached app shell without a connection.
 // The cached files are replaced all together, so a deploy never leaves old and new modules mixed. Supabase is never cached.
-const CACHE = "luna-web-v3";
+const CACHE = "luna-web-v4";
 const SHELL = [
   "/luna", "/luna/styles.css", "/luna/app.js", "/luna/ui.js", "/luna/icons.js", "/luna/data.js", "/luna/engine.js",
   "/luna/push.js", "/luna/gestures.js",
   "/luna/manifest.webmanifest", "/luna/icon-192.png", "/luna/apple-touch-icon.png",
   ...["c", "d", "e"].map((n) => `/luna/screens/${n}.css`),
-  ...["today", "calendar", "daylog", "onboarding", "account", "settings", "insights", "sharing", "partner", "companion"]
+  ...["today", "calendar", "daylog", "onboarding", "account", "settings", "insights", "sharing", "partner", "companion", "notes", "shared-tools"]
     .map((n) => `/luna/screens/${n}.js`),
 ];
 const CONFIG = "/api/luna-config"; // Public values only.

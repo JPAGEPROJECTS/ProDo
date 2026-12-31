@@ -4,6 +4,7 @@ import {
   h, title, label, muted, card, empty, primaryButton, secondaryButton, choices, field, confirmDialog,
 } from "/luna/ui.js";
 import { partner } from "/luna/screens/partner.js";
+import { inbox, gestureCard } from "/luna/screens/notes.js";
 
 /** Accepted shares where I am the viewer; kept so tabs do not flash while reloading. */
 let known = null;
@@ -103,9 +104,11 @@ function screen(ctx, part) {
     holder.replaceChildren(partner(ctx, share.id, {
       part,
       heading: (view) => [
-        title(part === "calendar" ? "Su calendario" : view?.ownerName || share.otherName),
+        title(part === "calendar" ? "Su calendario" : part === "insights" ? "Su análisis" : view?.ownerName || share.otherName),
         picker(),
-      ],
+        part === "summary" && inbox(),
+      ].filter(Boolean),
+      footer: part === "summary" ? () => [gestureCard(share)] : undefined,
     }));
   }
 
@@ -131,3 +134,4 @@ function screen(ctx, part) {
 
 export const companionHome = (ctx) => screen(ctx, "summary");
 export const companionCalendar = (ctx) => screen(ctx, "calendar");
+export const companionInsights = (ctx) => screen(ctx, "insights");

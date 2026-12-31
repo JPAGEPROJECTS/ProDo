@@ -13,7 +13,7 @@ import { settings } from "/luna/screens/settings.js";
 import { insights } from "/luna/screens/insights.js";
 import { sharing } from "/luna/screens/sharing.js";
 import { partner } from "/luna/screens/partner.js";
-import { companionHome, companionCalendar } from "/luna/screens/companion.js";
+import { companionHome, companionCalendar, companionInsights } from "/luna/screens/companion.js";
 
 const TABS = [
   ["hoy", "Hoy", "house", today],
@@ -25,6 +25,7 @@ const TABS = [
 const COMPANION_TABS = [
   ["hoy", "Hoy", "house", companionHome],
   ["calendario", "Calendario", "calendar", companionCalendar],
+  ["analisis", "Análisis", "chart_column", companionInsights],
   TABS[3],
 ];
 const accompanies = () => getState().profile.companion;
@@ -96,7 +97,7 @@ function tabBar(active) {
 function refresh() {
   // Her screens load from the network by themselves: a local change must not restart them.
   const { name } = resolve();
-  if (LIVE.has(name) && !(accompanies() && name !== "analisis") && !document.querySelector("dialog[open]")) render(true);
+  if (LIVE.has(name) && !accompanies() && !document.querySelector("dialog[open]")) render(true);
 }
 
 /** Day the screen was drawn for: after midnight, "today" buttons must not write yesterday. */
@@ -118,7 +119,7 @@ function render(force = false) {
   busy = true;
   try {
     const same = keyOf(next) === shownKey;
-    const scroll = same ? window.scrollY : 0;
+    const scroll = same ? root.firstElementChild?.scrollTop ?? 0 : 0;
     leave();
     document.querySelectorAll("dialog").forEach((d) => d.close());
     drawnDay = todayDay();
@@ -126,7 +127,7 @@ function render(force = false) {
     shownKey = keyOf(next);
     root.replaceChildren(screen, ...(next.tab ? [tabBar(next.name)] : []));
     document.body.classList.toggle("with-tabs", !!next.tab);
-    window.scrollTo(0, scroll);
+    if (root.firstElementChild) root.firstElementChild.scrollTop = scroll;
     // A new screen takes the focus, so screen readers start on it.
     if (!same) {
       screen.tabIndex = -1;

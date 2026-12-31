@@ -46,7 +46,7 @@ export function startGestures({ canBack, back, canRefresh, refresh }) {
   addEventListener("touchstart", (e) => {
     const t = e.touches[0];
     start = e.touches.length === 1 && !typing(e.target)
-      ? { x: t.clientX, y: t.clientY, top: window.scrollY <= 0, time: Date.now() } : null;
+      ? { x: t.clientX, y: t.clientY, top: (document.querySelector("#app > :first-child")?.scrollTop ?? 0) <= 0, time: Date.now() } : null;
   }, { passive: true });
   addEventListener("touchmove", (e) => {
     if (!start || loading || !start.top || !canRefresh()) return;

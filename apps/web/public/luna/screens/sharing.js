@@ -9,13 +9,15 @@ import {
 const OFFLINE = "Sin conexión. Inténtalo de nuevo.";
 
 /** Minors never share relations or the fertile window; the window needs the cycle. */
-const clean = (p, minor) => ({ ...p, fertile: p.fertile && p.cycle && !minor, intimacy: p.intimacy && !minor });
-const sharesNothing = (p) => !p.cycle && !p.fertile && !p.symptoms && !p.mood && !p.intimacy;
+const clean = (p, minor) => ({ ...p, fertile: p.fertile && p.cycle && !minor, intimacy: p.intimacy && !minor,
+  log_intimacy: p.log_intimacy && !minor });
+const sharesNothing = (p) => !p.cycle && !p.fertile && !p.symptoms && !p.mood && !p.intimacy && !p.log_day && !p.log_intimacy;
 
 function summary(p) {
   const parts = [p.cycle && "ciclo", p.fertile && "días fértiles", p.symptoms && "síntomas", p.mood && "ánimo",
     p.intimacy && "relaciones"].filter(Boolean);
-  return parts.length ? `Ve: ${parts.join(", ")}.` : "No ve nada.";
+  const writes = [p.log_day && "tu día", p.log_intimacy && "relaciones"].filter(Boolean);
+  return (parts.length ? `Ve: ${parts.join(", ")}.` : "No ve nada.") + (writes.length ? ` Puede anotar: ${writes.join(" y ")}.` : "");
 }
 
 /** Permission switches. They are rebuilt on change because "Días fértiles" depends on "Ciclo". */
@@ -38,6 +40,8 @@ function permSwitches(initial, minor, onChange) {
       row("symptoms", "Síntomas", "Dolor, flujo de la regla y síntomas"),
       row("mood", "Estado de ánimo"),
       !minor && row("intimacy", "Relaciones", "Fechas y protección. Apagado por defecto"),
+      row("log_day", "Puede anotar mi día", "Sangrado, dolor y ánimo; también los verá"),
+      !minor && row("log_intimacy", "Puede registrar relaciones", "Quedan anotadas en tu registro"),
     ].filter(Boolean));
     if (focused >= 0) focusable()[focused]?.focus();
   };

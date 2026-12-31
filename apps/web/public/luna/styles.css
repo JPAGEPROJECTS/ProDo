@@ -261,3 +261,11 @@ body:not(.with-tabs) .offline { bottom: calc(84px + env(safe-area-inset-bottom))
 
 /* The focus moved to a new screen for screen readers must not draw a ring around it. */
 #app > [tabindex="-1"]:focus { outline: none; }
+
+/* App shell: the document never scrolls, so the tab bar cannot move with the iOS rubber band. */
+body { position: fixed; inset: 0; overflow: hidden; }
+#app { height: 100%; display: flex; flex-direction: column; }
+#app > :first-child { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
+.page > * { flex-shrink: 0; }
+.tabs { position: static; flex: none; grid-auto-flow: column; grid-auto-columns: 1fr; grid-template-columns: none; }
+.with-tabs .page { padding-bottom: 28px; }

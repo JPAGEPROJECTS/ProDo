@@ -69,7 +69,7 @@ export function onboarding(ctx) {
   function show(next) {
     step = next;
     render();
-    window.scrollTo(0, 0);
+    root.scrollTop = 0;
   }
   const forward = () => (index() === steps().length - 1 ? finish() : show(steps()[index() + 1]));
 
