@@ -8,6 +8,7 @@ import org.json.JSONObject;
 /**
  * Colores del tema de la app (llegan en el snapshot; ver temaWidget en lib/widgets.ts).
  * Con el tema "Sistema" viene también la paleta de noche, que Android 12+ cambia solo.
+ * Con "Oscuro de noche" viene "horario": dentro de la franja manda su paleta.
  */
 final class Tema {
     private static final String[] CLAVES = {
@@ -35,6 +36,11 @@ final class Tema {
     static Tema de(JSONObject snapshot) {
         JSONObject t = snapshot == null ? null : snapshot.optJSONObject("tema");
         if (!completa(t)) return null;
+        JSONObject horario = t.optJSONObject("horario");
+        if (horario != null && HorarioNocturno.activoAhora(horario.optString("desde"), horario.optString("hasta"))) {
+            JSONObject oscura = horario.optJSONObject("paleta");
+            if (completa(oscura)) return new Tema(oscura, null);
+        }
         JSONObject noche = t.optJSONObject("noche");
         return new Tema(t, completa(noche) ? noche : null);
     }

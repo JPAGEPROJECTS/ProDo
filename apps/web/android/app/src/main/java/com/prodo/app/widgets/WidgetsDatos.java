@@ -45,6 +45,7 @@ public final class WidgetsDatos {
     static void guardar(Context c, String json) {
         prefs(c).edit().putString(CLAVE, json).apply();
         refrescarTodo(c);
+        HorarioReceiver.programar(c);
     }
 
     /** true si el snapshot es de otro día (la app no se abrió hoy). */

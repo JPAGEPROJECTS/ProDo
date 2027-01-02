@@ -160,7 +160,7 @@ const systemDark = matchMedia("(prefers-color-scheme: dark)");
 
 export function applyAppearance() {
   const theme = getPref("theme") || "system";
-  const dark = theme === "dark" || (theme === "system" && systemDark.matches);
+  const dark = nightNow() || theme === "dark" || (theme === "system" && systemDark.matches);
   const root = document.documentElement;
   root.dataset.theme = dark ? "dark" : "light";
   const accent = String(getPref("accent") || "#B4543A").toUpperCase();
@@ -170,6 +170,29 @@ export function applyAppearance() {
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", dark ? "#1A1418" : "#F6EFE4"));
 }
 systemDark.addEventListener("change", applyAppearance);
+// Coming back to the app: "Oscuro de noche" may have started or ended meanwhile.
+document.addEventListener("visibilitychange", applyAppearance);
+addEventListener("pageshow", applyAppearance);
+
+/** "Oscuro de noche" settings of this device. */
+export const nightPrefs = () => ({
+  on: getPref("night") === true,
+  from: getPref("nightFrom") || globalThis.LunaNight.DEFAULT_FROM,
+  to: getPref("nightTo") || globalThis.LunaNight.DEFAULT_TO,
+});
+
+let nightTimer;
+/** True inside the night hours. Also plans the repaint for when they start or end. */
+function nightNow() {
+  clearTimeout(nightTimer);
+  const { on, from, to } = nightPrefs();
+  if (!on) return false;
+  const night = globalThis.LunaNight;
+  const now = new Date();
+  const wait = night.msToBoundary(now, night.minutes(from), night.minutes(to));
+  if (wait !== null) nightTimer = setTimeout(applyAppearance, wait + 500);
+  return night.isNight(now.getHours() * 60 + now.getMinutes(), night.minutes(from), night.minutes(to));
+}
 
 // Install hint. iPhone and iPad only install from the Share menu; Chrome offers its own prompt.
 const HINT_KEY = "luna-web:install-hint";

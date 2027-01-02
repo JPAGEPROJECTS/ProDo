@@ -38,6 +38,7 @@ import { esGrupoDeListas, NOMBRE_TIPO } from "@/lib/listas";
 import { textoRepeticion } from "@/lib/repeticion";
 import { navegar, useRuta, type Ruta, type Vista } from "@/lib/ruta";
 import { abrirEnfoque } from "@/lib/enfoque";
+import { esDeNoche, leerApariencia } from "@/lib/apariencia";
 import { aplicarTema } from "@/lib/tema";
 import { EVENTO_NUEVA_TAREA } from "@/lib/widgets";
 import { AyudaAtajos, TECLA } from "./AyudaAtajos";
@@ -233,6 +234,8 @@ function PaletaComandos({
 
   const comandos: Item[] = useMemo(() => {
     const oscuro = temaOscuro();
+    // Con "Oscuro de noche" activo el cambio no se vería y pisaría el tema guardado: no se ofrece
+    const noche = esDeNoche(leerApariencia());
     return [
       {
         clave: "cmd:nueva",
@@ -268,12 +271,16 @@ function PaletaComandos({
       },
       { clave: "cmd:notificaciones", titulo: "Ver notificaciones", Icono: Bell, ejecutar: cerrarY(onNotificaciones) },
       { clave: "cmd:ajustes", titulo: "Abrir ajustes", Icono: Settings, ejecutar: cerrarY(onAjustes) },
-      {
-        clave: "cmd:tema",
-        titulo: oscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro",
-        Icono: oscuro ? Sun : Moon,
-        ejecutar: cerrarY(() => aplicarTema(temaOscuro() ? "claro" : "oscuro")),
-      },
+      ...(noche
+        ? []
+        : [
+            {
+              clave: "cmd:tema",
+              titulo: oscuro ? "Cambiar a tema claro" : "Cambiar a tema oscuro",
+              Icono: oscuro ? Sun : Moon,
+              ejecutar: cerrarY(() => aplicarTema(temaOscuro() ? "claro" : "oscuro")),
+            },
+          ]),
       {
         clave: "cmd:atajos",
         titulo: "Ver atajos de teclado",

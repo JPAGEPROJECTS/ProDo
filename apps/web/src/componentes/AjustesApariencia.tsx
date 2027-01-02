@@ -1,14 +1,17 @@
 "use client";
 // Ajustes → Apariencia: tema (con miniaturas reales), color de acento, texto, densidad, tipografía y movimiento.
 // Todo se guarda en el equipo (localStorage) y se ve al instante en la vista previa y en la app.
-import { Check, Monitor, Rows3, Rows4, Sparkles } from "lucide-react";
+import { Check, Monitor, MoonStar, Rows3, Rows4, Sparkles } from "lucide-react";
+import { esHora, hora12 } from "@prodo/core";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ACENTOS, aplicarAcento, leerAcento, type Acento } from "@/lib/acento";
 import {
   DENSIDADES,
   FUENTES,
   TAMANOS_TEXTO,
+  EVENTO_APARIENCIA,
   TEMAS,
+  esDeNoche,
   leerApariencia,
   temaEfectivo,
   type Apariencia,
@@ -196,19 +199,24 @@ export function AjustesApariencia() {
   const [sistemaReduce, setSistemaReduce] = useState(false);
   const [efectivo, setEfectivo] = useState<IdTema>(() => temaEfectivo(leerApariencia()));
 
+  const [nocheActiva, setNocheActiva] = useState(() => esDeNoche(leerApariencia()));
+
   useEffect(() => {
     const mqMov = matchMedia("(prefers-reduced-motion: reduce)");
     const mqOsc = matchMedia("(prefers-color-scheme: dark)");
     const f = () => {
       setSistemaReduce(mqMov.matches);
       setEfectivo(temaEfectivo(leerApariencia()));
+      setNocheActiva(esDeNoche(leerApariencia()));
     };
     f();
     mqMov.addEventListener("change", f);
     mqOsc.addEventListener("change", f);
+    window.addEventListener(EVENTO_APARIENCIA, f);
     return () => {
       mqMov.removeEventListener("change", f);
       mqOsc.removeEventListener("change", f);
+      window.removeEventListener(EVENTO_APARIENCIA, f);
     };
   }, []);
 
@@ -217,6 +225,7 @@ export function AjustesApariencia() {
     setAp(nueva);
     aplicarApariencia(nueva);
     setEfectivo(temaEfectivo(nueva));
+    setNocheActiva(esDeNoche(nueva));
   }
 
   function cambiarAcento(a: Acento) {
@@ -336,6 +345,44 @@ export function AjustesApariencia() {
             </div>
           )}
         </Bloque>
+
+        <div className="border-t border-line px-3.5 py-2.5">
+          <div className="flex min-h-11 items-center gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-surface-2 text-text-2">
+              <MoonStar size={16} strokeWidth={2} aria-hidden />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[15px]">Oscuro de noche</span>
+              <span className="text-xs text-muted">
+                {ap.nocheDesde === ap.nocheHasta
+                  ? "Con las dos horas iguales no se activa."
+                  : `De ${hora12(ap.nocheDesde)} a ${hora12(ap.nocheHasta)} la app se ve oscura.`}
+                {ap.noche && nocheActiva && " Ahora está activo."}
+              </span>
+            </span>
+            <Interruptor activo={ap.noche} onCambio={(noche) => cambiar({ noche })} etiqueta="Oscuro de noche" />
+          </div>
+          {ap.noche && (
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {(
+                [
+                  ["nocheDesde", "Desde"],
+                  ["nocheHasta", "Hasta"],
+                ] as const
+              ).map(([campo, nombre]) => (
+                <label key={campo} className="flex min-w-0 flex-col gap-1">
+                  <span className="etiqueta-seccion">{nombre}</span>
+                  <input
+                    type="time"
+                    value={ap[campo]}
+                    onChange={(e) => esHora(e.target.value) && cambiar({ [campo]: e.target.value })}
+                    className="min-h-11 w-full min-w-0 rounded-[12px] border border-line-2 bg-surface-2 px-3 text-base text-text tabular-nums"
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
 
         <Bloque titulo="Color de la app" detalle={ACENTOS.find((a) => a.id === acento)?.nombre}>
           <GrupoRadio

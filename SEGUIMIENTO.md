@@ -4,6 +4,12 @@ Pendientes y estado de tareas abiertas. Lo más reciente arriba.
 
 ## Pendiente
 
+### Oscuro de noche (2027-01-02)
+
+- [x] Ajuste en Ajustes → Apariencia, apagado por defecto; web, APK y widgets. Sin cambios en la base.
+- [ ] Publicar (`pnpm publicar`).
+- [ ] Probar en el teléfono: widgets al empezar y terminar la franja.
+
 ### Todo en una sola nota (2026-12-28, reemplaza "nota arriba, casillas abajo")
 
 - [x] Un solo documento: texto, casillas, separadores, títulos y listas mezclados; asa para arrastrar casillas (tocarla abre color y borrar).

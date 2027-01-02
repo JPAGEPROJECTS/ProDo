@@ -8,7 +8,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { leerAcento } from "./acento";
 import { EVENTO_COMPLETAR } from "./alarmas";
-import { leerApariencia, temaOscuro, type IdTema } from "./apariencia";
+import { EVENTO_APARIENCIA, leerApariencia, temaDeNoche, temaOscuro, type IdTema } from "./apariencia";
 import { useAccion, type TareaDetalle } from "./datos";
 import { esNativo } from "./plataforma";
 import { leerConfig } from "./config";
@@ -154,9 +154,17 @@ function paletaDe(id: IdTema) {
   return colores;
 }
 
-/** Tema y acento de la app. Con "Sistema" van las dos paletas para que el widget siga al teléfono. */
+/**
+ * Tema y acento de la app. Con "Sistema" van las dos paletas para que el widget siga al teléfono.
+ * Con "Oscuro de noche" va además el horario y su paleta; el widget elige según la hora.
+ */
 function temaWidget() {
   const a = leerApariencia();
+  if (a.noche) {
+    // Desde la elección guardada: lo que se ve ahora puede ser ya el tema de noche
+    const base = a.tema === "sistema" ? { ...paletaDe(a.temaClaro), noche: paletaDe(a.temaOscuro) } : paletaDe(a.tema);
+    return { ...base, horario: { desde: a.nocheDesde, hasta: a.nocheHasta, paleta: paletaDe(temaDeNoche(a)) } };
+  }
   if (a.tema === "sistema") return { ...paletaDe(a.temaClaro), noche: paletaDe(a.temaOscuro) };
   const el = document.body.appendChild(document.createElement("i"));
   const colores = paleta(el);
@@ -278,6 +286,8 @@ export function useWidgets() {
       const k = e.query.queryKey[0];
       if (k === "tareas" || k === "tarea" || k === "grupos" || k === "mi_dia") programar();
     });
+    // Cambiar el horario nocturno fuera de su franja no toca <html>
+    window.addEventListener(EVENTO_APARIENCIA, programar);
     const tema = new MutationObserver(programar);
     tema.observe(document.documentElement, { attributeFilter: ["data-tema", "data-acento", "class"] });
     const { data: auth } = supabase().auth.onAuthStateChange((evento) => {
@@ -293,6 +303,7 @@ export function useWidgets() {
       clearTimeout(t);
       quitar();
       tema.disconnect();
+      window.removeEventListener(EVENTO_APARIENCIA, programar);
       auth.subscription.unsubscribe();
       pausa.then((s) => s.remove());
       vuelta.then((s) => s.remove());

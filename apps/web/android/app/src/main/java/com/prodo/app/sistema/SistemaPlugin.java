@@ -1,5 +1,7 @@
 package com.prodo.app.sistema;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Build;
 import android.view.Window;
@@ -10,6 +12,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.prodo.app.widgets.HorarioNocturno;
 
 /**
  * Pinta las barras del sistema (estado y navegación) con el fondo de la app, según el tema
@@ -17,6 +20,24 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  */
 @CapacitorPlugin(name = "ProdoSistema")
 public class SistemaPlugin extends Plugin {
+
+    private static final String PREFS = "prodo_noche";
+
+    /** Horario nocturno (vacío = apagado) para abrir ya oscuro, antes de cargar la web. */
+    @PluginMethod
+    public void horarioNoche(PluginCall call) {
+        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("desde", call.getString("desde", ""))
+            .putString("hasta", call.getString("hasta", ""))
+            .apply();
+        call.resolve();
+    }
+
+    /** true si al abrir toca verse oscuro por el horario. */
+    public static boolean deNoche(Context c) {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        return HorarioNocturno.activoAhora(p.getString("desde", ""), p.getString("hasta", ""));
+    }
 
     @PluginMethod
     public void colores(PluginCall call) {

@@ -24,7 +24,10 @@ public class MainActivity extends BridgeActivity {
             getWindow().setNavigationBarContrastEnforced(false);
         }
         int fondo = androidx.core.content.ContextCompat.getColor(this, R.color.prodo_fondo);
+        // Oscuro de noche: sin destello claro mientras carga la web
+        if (SistemaPlugin.deNoche(this)) fondo = android.graphics.Color.parseColor("#0B0B0D");
         getWindow().getDecorView().setBackgroundColor(fondo);
         getWindow().setNavigationBarColor(fondo);
+        if (getBridge() != null) getBridge().getWebView().setBackgroundColor(fondo);
     }
 }

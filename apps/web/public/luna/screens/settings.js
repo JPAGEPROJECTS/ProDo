@@ -6,7 +6,7 @@ import {
 import {
   h, title, label, muted, card, primaryButton, secondaryButton, choices, field, confirmDialog, applyAppearance,
   switchRow,
-  fmtDate, icon,
+  fmtDate, icon, nightPrefs,
 } from "/luna/ui.js";
 import { fold } from "/luna/charts.js";
 import * as push from "/luna/push.js";
@@ -263,7 +263,34 @@ function appearanceCard() {
       (code) => icon(themeIcons[code], 20)),
     h("p", {}, "Color"),
     tiles("Color", Object.entries(ACCENTS), getPref("accent") || "#B4543A", "accent",
-      (code) => h("span", { class: "in-swatch", style: `background:${code}`, "aria-hidden": "true" })));
+      (code) => h("span", { class: "in-swatch", style: `background:${code}`, "aria-hidden": "true" })),
+    nightSettings(set));
+}
+
+/** "Oscuro de noche": the switch and, when on, its two times. */
+function nightSettings(set) {
+  const box = h("div", { class: "stack" });
+  const draw = () => {
+    const { on, from, to } = nightPrefs();
+    const help = () => {
+      const now = nightPrefs();
+      return now.from === now.to
+        ? "Las dos horas son iguales: no se activa."
+        : `De ${globalThis.LunaNight.label(now.from)} a ${globalThis.LunaNight.label(now.to)} la app se ve oscura.`;
+    };
+    const row = withIcon("moon", switchRow("Oscuro de noche", on, (value) => {
+      set("night", value);
+      draw();
+    }, { subtitle: help() }));
+    const time = (text, key, value) => field(text, value, (chosen) => {
+      if (!chosen) return;
+      set(key, chosen);
+      row.querySelector(".muted").textContent = help();
+    }, { type: "time" });
+    box.replaceChildren(...[row, on && time("Desde", "nightFrom", from), on && time("Hasta", "nightTo", to)].filter(Boolean));
+  };
+  draw();
+  return box;
 }
 
 /** The share sheet is the reliable way to keep a file from an installed web app on iPhone. */

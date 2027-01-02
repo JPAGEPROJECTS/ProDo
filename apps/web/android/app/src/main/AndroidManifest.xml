@@ -64,6 +64,8 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_tarea_info" />
         </receiver>
+        <!-- Oscuro de noche: redibuja los widgets al empezar y terminar la franja -->
+        <receiver android:name=".widgets.HorarioReceiver" android:exported="false" />
         <service
             android:name=".widgets.TareaServicio"
             android:exported="false"

@@ -14,3 +14,4 @@ export * from "./acciones/recordatorios";
 export * from "./respaldo";
 export * from "./nota";
 export * from "./historial";
+export * from "./noche";
